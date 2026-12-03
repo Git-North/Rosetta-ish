@@ -248,7 +248,14 @@ Open questions for the aarchx prototype (I don't know the answers):
 - Homebrew: `mingw-w64 bison flex fontforge gpatch`; font tools in `scratch/fontvenv` (`afdko==4.0.3 fonttools==4.66.1`).
 - Order: `make dobby all overlay-shim npload iconmaker appinfo`, `PATH=$PWD/scratch/fontvenv/bin:$PATH make fonts`,
   `make bridge`, `make app` (runs `app-payload`). Output: `out/Proton-ish.app`, `out/protonish.dylib`.
-- Build check result: see the end of this section (added after the build finished).
+- `make bridge` needs `CX_ROOT` set when more than one runner clone exists (it is only used with `--install`);
+  it was set to an empty scratch path so the real runners stay untouched.
+- Result (2026-12-04): everything builds. `out/Proton-ish.app` (1.0.74, arm64, `codesign --verify --strict` passes),
+  `out/protonish.dylib` (arm64 + x86_64 stub), helpers arm64, bridge: lsteamclient.dll (i386, x86_64),
+  lsteamclient.so (arm64, x86_64), steam.exe (x86_64).
+- Launch check: the app was started from `out/` with a throwaway `HOME`, stayed running and opened a window. The window
+  content (Status screen) could not be captured, because this shell has no screen-recording permission, so it was
+  not seen. Not installed anywhere; Steam not touched; Swift tests (`make app-tests`) not run.
 
 ## 9. Tests to keep green when changing these places
 
