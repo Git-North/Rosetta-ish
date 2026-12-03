@@ -48,6 +48,14 @@ under CC0-1.0 (third_party/highball-db/LICENSE). Its commit is recorded in the f
 field. highball-db's ODbL-licensed predictions (db/derived) and its MIT-licensed anti-cheat map
 are not included.
 
+AArchX
+======
+
+The aarchx compatibility tools start Highball's x86_64 Wine with ocerz from AArchX by mont127,
+https://github.com/mont127/AArchX, licensed under LGPL-2.1-or-later. AArchX is not bundled or
+modified: users install it themselves (brew install --cask mont127/aarchx/aarchx), and the run
+script only runs it as a separate program.
+
 Proton-ish modifications
 ========================
 
