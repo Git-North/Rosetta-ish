@@ -1233,6 +1233,30 @@ if [ "$np_runtime" = highball ]; then
   [ ! -d "$CX_ROOT/renderers/dxmt/wine" ] || export WINEDLLPATH_PREPEND="$CX_ROOT/renderers/dxmt/wine"
   export CX_FWD_COMPAT_GL_CTX=1 WINEUSERNAME=steamuser
 fi # highball
+# AArchX: the same x86_64 loader and server, started by ocerz -native instead of Rosetta. Wine's own
+# children and its wineserver inherit native mode through exec, so only the two paths this script runs
+# itself get wrappers (template env -i, wineserver -k/-w, the game bundle). Highball trees only: they
+# are the x86_64 Wine it was tried with. refuse_without_aarchx alerts when no ocerz is found.
+# [Claude Sonnet 5.5, 2026-12-04]
+np_aarchx_ready=""
+if [ "$np_flavor" = aarchx ] && [ "$np_runtime" = highball ] && [ -n "$np_tool_dir" ]; then
+  np_ocerz=""
+  for np_c in /opt/homebrew/bin/ocerz /usr/local/bin/ocerz "$HOME/.aarchx/bin/ocerz" \
+    /Applications/AArchX.app/Contents/Resources/aarchx/ocerz; do
+    if [ -x "$np_c" ]; then np_ocerz=$np_c; break; fi
+  done
+  np_aarchx_wrap() {
+    printf '#!/bin/sh\nexec "%s" -native "%s" "$@"\n' "$np_ocerz" "$2" > "$1.tmp" \
+      && chmod 755 "$1.tmp" && mv -f "$1.tmp" "$1"
+  }
+  if [ -n "$np_ocerz" ] && mkdir -p "$np_tool_dir/aarchx" \
+    && np_aarchx_wrap "$np_tool_dir/aarchx/wine" "$wine_unix/wine" \
+    && np_aarchx_wrap "$np_tool_dir/aarchx/wineserver" "$CX_ROOT/bin/wineserver"; then
+    WINELOADER="$np_tool_dir/aarchx/wine"
+    WINESERVER="$np_tool_dir/aarchx/wineserver"
+    np_aarchx_ready=1
+  fi
+fi
 export WINELOADER WINESERVER
 
 np_from_defaults() {
@@ -2280,6 +2304,8 @@ rosetta_runs() {
 }
 
 refuse_without_rosetta() {
+  # AArchX runs the x86_64 loader without Rosetta. [Claude Sonnet 5.5, 2026-12-04]
+  [ "$np_flavor" != aarchx ] || return 0
   [ "${wine_unix##*/}" = x86_64-unix ] && on_apple_silicon && ! rosetta_runs || return 0
   echo "=== Rosetta 2 is not installed and $np_display runs x86_64 Wine, install it with: softwareupdate --install-rosetta --agree-to-license ===" >> "$log" 2>&1 || true
   show_alert "Rosetta 2 is not installed" "$(alert_safe "$np_display") needs Rosetta 2 to run Windows games on this Mac. Install it in Terminal with: softwareupdate --install-rosetta --agree-to-license. Then launch the game again."
@@ -2295,6 +2321,17 @@ fi
 echo "runner: build $np_build ($np_display) at $CX_ROOT" >> "$log" 2>&1 || true
 stage_step="rosetta check"
 refuse_without_rosetta
+
+# Stops an AArchX tool when no ocerz was found, saying how to install it. Why: AArchX is installed
+# separately, never bundled. [Claude Sonnet 5.5, 2026-12-04]
+refuse_without_aarchx() {
+  [ "$np_flavor" = aarchx ] && [ -z "$np_aarchx_ready" ] || return 0
+  echo "=== AArchX (ocerz) is not installed and $np_display runs Wine under it, install it with: brew install --cask mont127/aarchx/aarchx ===" >> "$log" 2>&1 || true
+  show_alert "AArchX is not installed" "$(alert_safe "$np_display") runs Windows games with AArchX instead of Rosetta 2. Install it in Terminal with: brew install --cask mont127/aarchx/aarchx. Then launch the game again."
+  exit 1
+}
+stage_step="aarchx check"
+refuse_without_aarchx
 
 # wineserver refuses to start when its directory is open to other users, which happens when
 # another tool created it with the default umask
