@@ -1,0 +1,256 @@
+# Adding a runner kind (fork notes)
+
+Notes for adding two Rosetta-free runners to this fork:
+
+- **open-fex**: MetalSharp-Wine, an arm64 Wine with its own FEX for x86 code.
+- **aarchx**: Proton-ish's existing x86_64 Highball Wine, started as `ocerz -native <wine> ...` instead of under Rosetta.
+
+Written 2026-12-04 against `main` at `34bd573` (v1.0.74 plus 17 commits). Line numbers are for that commit.
+Everything here comes from reading the code and the installed setup. None of it has been run with a new runner yet.
+
+## 1. Words the code uses
+
+Three separate ideas. Keep them apart, because each one is checked somewhere else.
+
+| Idea | Values today | Where it is defined |
+|---|---|---|
+| **runtime**: which Wine distribution the runner tree came from | `crossover`, `highball` | `RuntimeKind` in `app/Sources/NotProtonApp/Model/WineRuntime.swift:5` |
+| **flavor**: how the Wine loader is started (which CPU path) | `fex` (arm64 loader in `aarch64-unix`), `rosetta` (x86_64 loader in `x86_64-unix`) | `CompatTool.Flavor` in `app/Sources/NotProtonApp/Model/SupportedRunner.swift:63` |
+| **build**: one pinned runner, by id | `27.0.0.41073-fex`, `x64-crossover26.3-r27`, ... | `SupportedRunners.all` in `SupportedRunner.swift:139` |
+
+One build can serve several tools. CrossOver's FEX build gives `protonish-fex-41073` (flavor `fex`) and
+`protonish-fex-rosetta-41073` (flavor `rosetta`), both from `runners/crossover-27.0.0.41073-fex/root`.
+
+### Name rules that a new kind must follow
+
+- **Runtime names may only be lowercase letters.** The run script falls back to `crossover` for anything else
+  (`dylib/feats/compat_run.sh:359`, `case "$np_runtime" in ''|*[!a-z]*) np_runtime=crossover`). The runner folder
+  is `<runtime>-<build>`, and the app splits it at the first `<runtime>-` prefix (`RuntimeKind.of(runner:)`,
+  `WineRuntime.swift:22`; `RunnerStore.clonedBuilds`, `RunnerStore.swift:54`). So `open-fex` **cannot** be a
+  runtime name. Use e.g. `metalsharp` or `openfex`.
+- Build ids: `[A-Za-z0-9.-]`, at most 63 characters (`np_is_build_id`, `dylib/util/buildid.h:10`), and no `+`
+  (variants use `+`, `RunnerStore.swift:42`).
+- Tool names must start with `protonish` and use only `[A-Za-z0-9._-]` (`is_tool_name`, `dylib/feats/compat.c:440`;
+  `TOOL_DIR_NAME`, `compat.c:26`). Display names must not contain `"`, `\` or control characters (`compat.c:444`).
+
+## 2. Where the `tools` lines and runner folders come from
+
+### The `tools` file (`~/Library/Application Support/protonish/tools`)
+
+Written by the **app**, read by the **dylib** inside Steam.
+
+- **Written:** `CompatToolList.sync` (`app/Sources/NotProtonApp/Model/RunnerStore.swift:165`). It builds the list with
+  `CompatToolList.resolved` (`:126`), which takes the installed builds (`RunnerStore.installedBuilds`, `:95`, i.e. every
+  `runners/<runtime>-<build>/root/lib/wine` whose build id is in `SupportedRunners.all`) and expands each build's
+  `tools` array with `SupportedRunners.tools(for:)` (`SupportedRunner.swift:114`). Each line is formatted in
+  `CompatToolList.contents` (`RunnerStore.swift:112`):
+  `name \t build \t flavor \t runtime \t display`. The runtime column comes from
+  `SupportPaths.runtime(forBuild:)` (`app/Sources/NotProtonApp/Support/SupportPaths.swift:59`), which looks for an
+  existing `runners/<runtime>-<build>` folder for each `RuntimeKind.allCases`.
+- `sync` is called after a runner is set up (`RunnerSetup.prepare`, `app/Sources/NotProtonApp/Model/RunnerSetup.swift:93`),
+  on install/repair (`SteamInstaller.swift:142`) and when a clone is removed (`RunnerInstaller.swift:122`).
+- Tools are ordered by `SupportedRunners.toolPreference` (`SupportedRunner.swift:97`). FEX tools are hidden before
+  macOS 26 (`CompatTool.Flavor.fexAvailable`, `:71`).
+- **Read:** `load_tool_list` → `np_compat_load_tool_list` (`dylib/feats/compat.c:619` and `:486`), once per Steam
+  start. Each line goes through `parse_tool_line` (`compat.c:458`), which **rejects** any flavor other than
+  `fex`/`rosetta` and any runtime other than `crossover`/`highball` (`is_runtime`, `compat.c:452`). A rejected line is
+  logged and skipped, so a new kind is invisible to Steam until the dylib is rebuilt **and deployed into Steam.app**.
+- For each tool the dylib writes `~/Library/Application Support/Steam/compatibilitytools.d/<tool>/` with
+  `compatibilitytool.vdf`, `toolmanifest.vdf`, `run` (the embedded `compat_run.sh`), and one-line files `flavor`,
+  `build`, `runtime` (`write_tool`, `compat.c:640`). The run script reads those three files.
+- Tool folders not in the list but with `build`/`flavor` files are "adopted" (`np_compat_adopt_tools`, `compat.c:576`);
+  also limited to `fex`/`rosetta`.
+
+Installed state on this Mac (for reference):
+
+```
+protonish-fex-41073                       27.0.0.41073-fex       fex      crossover  CrossOver 2026 10 15-ARM64 - FEX
+protonish-fex-rosetta-41073               27.0.0.41073-fex       rosetta  crossover  CrossOver 2026 10 15-ARM64 - Rosetta
+protonish-highball-x64-crossover26.3-r27  x64-crossover26.3-r27  rosetta  highball   Highball Wine 11 (r27)
+```
+
+### Runner folders (`~/Library/Application Support/protonish/runners/<runtime>-<build>/root`)
+
+- Paths: `SupportPaths.runnerRoot(forBuild:)` and `clonedRoot(forBuild:)` (`SupportPaths.swift:67`, `:75`).
+- **CrossOver:** `RunnerInstaller.clone(from: CrossOverInstall)` (`app/Sources/NotProtonApp/Model/RunnerInstaller.swift:10`)
+  copies `CrossOver.app/Contents/SharedSupport/CrossOver` out of the bundle (`copyRunner`, `:49`). The build is
+  recognised by the SHA-256 of its unix loader (`SupportedRunners.build(loaderSHA256:)`, `SupportedRunner.swift:501`).
+- **Highball:** `RunnerInstaller.clone(from: HighballEngine)` (`RunnerInstaller.swift:288`) copies
+  `<Highball home>/engines/<id>/engine` with `cp -c -R` (`copyPayload`, `:346`), adds `frameworks`, `renderers`,
+  `manifest.json`, strips quarantine/provenance xattrs (`scrubDownloadMarkers`, `:371`) and writes `root/runtime.env`
+  from the manifest's `baseEnv` (`writeRuntimeEnv`, `:325`). Engines are found by `HighballSource.discover`
+  (`app/Sources/NotProtonApp/Model/HighballSource.swift:36`), matched by manifest id **and** launcher hash (`inspect`, `:58`).
+- `verifyClone` (`RunnerInstaller.swift:377`) checks the loader hash and the clean ntdll hashes of the copy.
+
+## 3. How a runner is downloaded, set up and patched
+
+### Download
+
+- CrossOver is never downloaded; the user's own install is copied.
+- Highball engines are downloaded by the bundled helper `highball-env install --manifest <json> [--accept-d3dmetal]`
+  (`app/Sources/highball-env/main.swift`, `HighballEnvCore/EngineInstall.swift:13`), driven by
+  `HighballInstaller` (`app/Sources/NotProtonApp/Model/HighballInstaller.swift`) from
+  `SystemStatus.downloadHighballEngine` (`app/Sources/NotProtonApp/SystemStatus.swift:505`). The manifests are copied
+  into the app payload by `make app-payload` from the pinned Highball package (`HIGHBALL_ENGINES` in the `Makefile`).
+  The engine lands in Highball's own home, then `SystemStatus.setUpHighball` (`SystemStatus.swift:450`) clones it.
+- There is no generic "download a zip" path. A new kind needs its own downloader, or a manual step (point the app at an
+  unpacked folder, as "Add CrossOver…" does).
+
+### Setup pipeline (same for every kind)
+
+`RunnerSetup.run(from:)` (`RunnerSetup.swift:32`/`:46`) → clone → `RunnerSetup.prepare` (`:56`):
+
+1. `accessStatus` of the build's runtime (CrossOver licence check; Highball: none) (`:81`).
+2. `verifyClone` (`:86`).
+3. **Stage ntdll:** `NtdllPatcher.stage` (`app/Sources/NotProtonApp/Model/NtdllPatcher.swift:892`).
+4. **Install into the runner:** `RunnerPatcher.install` (`app/Sources/NotProtonApp/Model/RunnerPatcher.swift:40`).
+5. `CompatToolList.sync`, and a first `run` script per new tool in Steam's `compatibilitytools.d` (`:93`-`:107`).
+
+### How `ntdll-patch` is applied
+
+- Patches are **per build, keyed by exact hashes**. `NtdllPatcher.byBuild[build.id]` (`NtdllPatcher.swift:54`) holds one
+  `NtdllPatch` per Windows arch: hook RVA and stolen bytes, cave RVA, payload resource name and hash, image base.
+  `RunnerBuild.cleanNtdll` / `patchedNtdll` (`SupportedRunner.swift:28`) pin the input and output SHA-256.
+- `NtdllPatcher.write` (`:843`) refuses an input that does not hash to `cleanNtdll`, applies the detour (`apply`, `:546`;
+  some builds append a `.npdet` section, `placement: .section`), and refuses an output that does not hash to
+  `patchedNtdll`. The result is staged at `protonish/bridge/wine/<build>/<arch>/ntdll.dll` (`stagedCopy`, `:929`).
+- `RunnerPatcher.install` then:
+  - copies the staged ntdll over `root/lib/wine/<arch>/ntdll.dll`, keeping the original as `ntdll.dll.notproton-orig`
+    (`installNtdll`, `:94`; `keepClean`, `:273`);
+  - copies the bridge builtins `lsteamclient.dll` (`i386-windows`, `x86_64-windows`) and `lsteamclient.so` for each
+    `*-unix` dir that has a loader (`installBuiltins`, `:121`; `builtins(in:)`, `:16`);
+  - **re-signs the unix loader** to add `com.apple.security.cs.allow-dyld-environment-variables`
+    (`grantLoaderEntitlement`, `:143`): ad-hoc, hardened runtime, old file kept as `wine.notproton-orig`. It **skips**
+    a loader that carries `com.apple.developer.cross-architecture-support` (CrossOver's FEX loader) and one that already
+    has the dyld entitlement with a valid signature. A loader with no entitlements is only re-signed for Highball
+    (`freshEntitlements`, `:192`); any other runtime throws "carries no entitlements to extend".
+
+  > Correction to the shared brief: Highball's x86_64 loader **is** re-signed. On this Mac,
+  > `runners/highball-x64-crossover26.3-r27/root/lib/wine/x86_64-unix/wine` is `adhoc,runtime` with the dyld and
+  > disable-library-validation entitlements, and `wine.notproton-orig` sits next to it. CrossOver's FEX loader is left alone.
+- Making payloads for a new Wine build: run `ntdll-patch/resolve.py <ntdll.dll>` (needs `pip3 install capstone`) to
+  derive hook site, cave and export addresses, then `ntdll-patch/build-ntdll.sh <variant>`, which calls `build.sh`
+  (x86_64), `build32.sh` (i386) and `build64.sh` (aarch64). x86_64 and i386 use Homebrew `mingw-w64`; aarch64 uses
+  Xcode `clang` with target `aarch64-unknown-none-elf`. Add the `.bin` files to
+  `app/Sources/NotProtonApp/Resources/`, a `byBuild` entry, and the hashes in a `RunnerBuild`. The
+  `.github/workflows/ntdll-payloads.yml` workflow rebuilds payloads for Highball builds.
+- The bridge binaries themselves come from `make bridge` (`bridge/setup-wine-tree.sh`, `lsteamclient/build.sh`,
+  `steam-shim/build.sh`), compiled against **stock Wine 11.15** (`WINE_TAG`/`WINE_COMMIT` in `setup-wine-tree.sh`).
+
+## 4. How the run script picks fex vs rosetta and builds the Wine command line
+
+The run script is `dylib/feats/compat_run.sh`. It is embedded into the dylib (`dylib/embed_script.py` → `RUN_SCRIPT`)
+and rewritten into every tool folder at each Steam start, and also shipped as `payload/run` for first setup.
+**Changing it means rebuilding and redeploying the dylib into Steam.**
+
+1. **Identity** (`compat_run.sh:342`-`:362`): reads `flavor`, `build`, `runtime` from the tool folder; display name from
+   `compatibilitytool.vdf`.
+2. **Runner root** (`:1184`): `CX_ROOT=$np_support/runners/$np_runtime-$np_build/root`, or a runner *variant*
+   (`NOTPROTON_RUNNER_VARIANT`, `:1185`-`:1196`; variant folders `runners/<runtime>-<build>+<names>@<hash>`).
+3. **Loader and server** (`:1205`-`:1236`):
+   - default: `WINELOADER=$CX_ROOT/lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine`,
+     `WINESERVER=$CX_ROOT/bin/wineserver-arm64` (CrossOver's FEX layout);
+   - if `flavor = rosetta`, or either of those is missing: `lib/wine/x86_64-unix/wine` and `bin/wineserver`
+     (or `bin/wineserver-x86`);
+   - if `runtime = highball`: always `lib/wine/x86_64-unix/wine` + `bin/wineserver`, then exports every
+     `KEY=VALUE` from `root/runtime.env` the user hasn't set, `WINEDLLPATH_PREPEND` for DXMT,
+     `CX_FWD_COMPAT_GL_CTX=1`, `WINEUSERNAME=steamuser`.
+   - `wine_unix` (the chosen `*-unix` dir) is what later code keys on: `aarch64-unix` means "FEX-like",
+     `x86_64-unix` means "needs Rosetta".
+4. **Per-runner defaults** (`:1243`-`:1250`): `np_defaults_runner` is `fex` or `rosetta` and selects
+   `protonish/defaults-<runner>` (written by the Steam panel). D3DMetal/AVX options are dropped for `aarch64-unix`.
+5. **Rosetta gate** (`refuse_without_rosetta`, `:2282`): exits with an alert when `wine_unix` is `x86_64-unix` and
+   `arch -x86_64 /usr/bin/true` fails.
+6. **Prefix template** id `runner_id=$np_runtime-$np_build-${wine_unix##*/}` (`:2322`); templates are built with
+   `in_template_env` (`:2325`), which runs `$WINELOADER wineboot --init` with a clean env.
+7. **Highball environment** (`highball_environment`, `:2914`, called at `:3122` when `runtime = highball`): runs
+   `$np_support/highball-env --prefix … --engine $np_build --appid … --db highball-db.json …` with a 10 s limit and
+   imports its `KEY=VALUE` lines into `$STEAM_COMPAT_DATA_PATH/protonish-highball.env`. It skips
+   `WINEPREFIX|WINELOADER|WINESERVER|WINEDLLPATH|PATH|WINEUSERNAME|CX_ROOT|WINEDEBUG|WINEMSYNC` (`:2986`).
+8. **Launch** (from `:3325`):
+   - helper verbs (not `waitforexitandrun`): `"$WINELOADER" "$@"` or `"$WINELOADER" c:\windows\system32\steam.exe "$@"`
+     (`:3343`-`:3358`);
+   - games, non-Highball (`:3398`, `game_runner` set): a per-game `runner/lib/wine/<unix>/wine.app` copy is started
+     directly: `exec <game_app>/Contents/MacOS/wine <shim_exe> "$@"` with env exported in a subshell (`:3925`-`:3955`);
+   - games, Highball (`game_runner` empty): the loader is hard-linked into a per-game launcher bundle
+     (`:3449`), a `launcher` script is written that re-exports `DYLD_FALLBACK_*` from `runtime.env` and the
+     highball-env file and ends in `exec "$WINELOADER" "$@"` (`:3453`-`:3491`), and the game starts with
+     `open -n -W -a "$loader_app" --env … --args <shim_exe> "$@"` (`:3956`-`:4001`).
+   - `NOTPROTON_*` knobs the script reads include `NOTPROTON_RUNNER_VARIANT`, `NOTPROTON_RETINA[_DPI]`,
+     `NOTPROTON_RAW_CONTROLLERS`, `NOTPROTON_DISABLE_HIDRAW`, `NOTPROTON_GAME_MODE`, `NOTPROTON_HIDE_LAUNCHER_TILE`,
+     `NOTPROTON_ENV_<NAME>` (passes `<NAME>` through), and it sets `NOTPROTON_OVERLAY_SHIM`,
+     `NOTPROTON_FEATURE_DYLIBS`, `NOTPROTON_GAME_CWD`, `NOTPROTON_PLUGIN_LIBS` for the child.
+   - With an arm64 loader, `DYLD_INSERT_LIBRARIES` (overlay shim, plugin dylibs) is dropped (`:3933`-`:3938`).
+
+## 5. Where the UI lists engines
+
+- **App, Status screen:** `app/Sources/NotProtonApp/Views/StatusView.swift`: CrossOver section (`crossOverSection`,
+  `:580`, rows from `SystemStatus.crossOverRows`, `SystemStatus.swift:158`, which filters `runtime == .crossover`) and
+  "Highball (free)" section (`:411`-`:416`, `highballSection`, `:634`, rows from `StatusSnapshot.highball`,
+  `SystemStatus.swift:28`/`:59`). A new kind needs its own section (or rows) here plus a snapshot field.
+- **Default tool:** `DefaultTool.highballTool` (`app/Sources/NotProtonApp/Model/DefaultTool.swift`) and the dylib's
+  `np_compat_apply_default_tool` (`compat.c:1293`) prefer a `highball` tool when Steam has no default.
+- **Prefixes screen:** `PrefixTools` picks tools by `CompatTool.prefixArch` (`SupportedRunner.swift:82`;
+  `fex` → arm64 prefix, else x86_64) and `WineRuntime.layout` (`WineRuntime.swift:42`, `:84`).
+- **Steam's compatibility panel** (injected JS): `dylib/feats/webpatch.c`. It gets the tool list and which tools are
+  FEX (`np_webpatch_set_fex_tools`, `:183`, fed by `np_compat_fex_tools`, `compat.c:1397`, i.e. `flavor == "fex"`),
+  per-runner defaults `{rosetta, fex}` (`np_webpatch_set_defaults`, `:231`), and finds runner folders for variants with
+  a hard-coded `{ "crossover", "highball" }` list (`var_runner_dir`, `:706`). The panel's FEX/Rosetta-only options are
+  in the JS strings around `:1526`-`:1711`.
+
+## 6. Hook points for `open-fex` (MetalSharp-Wine, arm64)
+
+A different Wine distribution, so a **new runtime** (letters only, say `metalsharp`) with flavor **`fex`**.
+
+| Change | Where |
+|---|---|
+| `case metalsharp` in `RuntimeKind`, and a `MetalSharpRuntime: WineRuntime` (loader path, `layout`, `baseEnvironment`, `accessStatus` = no licence) | `WineRuntime.swift:5`, `:27` |
+| `RunnerBuild`(s) with `runtime: .metalsharp`, `flavor: "fex"` (or nil), loader hash, clean/patched ntdll hashes, one `CompatTool(name: "protonish-metalsharp-<ver>", flavor: .fex, …)` | `SupportedRunner.swift:139`, `toolPreference` `:97` |
+| ntdll patches for its `aarch64-windows`, `x86_64-windows`/`arm64ec`, `i386-windows` ntdll (resolve.py + build64/build/build32) | `NtdllPatcher.byBuild` `:54`, resources |
+| Getting the runner: download/unpack the release zip with `ditto`, then copy **only** the Wine tree out of the `.app` (don't modify the `.app`), like `RunnerInstaller.clone(from: HighballEngine)` | new `MetalSharpSource` + `RunnerInstaller.clone(from:)` overload, `RunnerSetup.run(from:)` |
+| Loader signature: `grantLoaderEntitlement` skips a loader only if it has `com.apple.developer.cross-architecture-support`. If MetalSharp's loader lacks it and lacks the dyld entitlement, the patcher throws. Re-signing drops MetalSharp's cross-arch entitlement (its docs), so make sure the skip applies, or skip re-signing for this runtime | `RunnerPatcher.swift:143` |
+| `lsteamclient.so` for `aarch64-unix` is built against Wine 11.15's `ntdll.so`. MetalSharp ships Wine 11.22: check the unix-call ABI still matches, or build the bridge against 11.22 (`WINE_TAG`/`WINE_COMMIT`) | `bridge/setup-wine-tree.sh`, `RunnerPatcher.installBuiltins` |
+| dylib: accept `metalsharp` in `is_runtime` and list it in `var_runner_dir` | `compat.c:452`, `webpatch.c:708` |
+| run script: a `metalsharp` branch next to the Highball one, setting `WINELOADER`/`WINESERVER` to MetalSharp's layout (the default `aarch64-unix/wine.app/...` + `bin/wineserver-arm64` is CrossOver's and probably doesn't match) and any FEX env it needs | `compat_run.sh:1205`-`:1236` |
+| UI: a section/rows in the Status screen, set-up action in `SystemStatus` | `StatusView.swift:411`, `SystemStatus.swift` |
+| NOTICE: MetalSharp-Wine is AGPL-3.0; downloaded, not bundled | `NOTICE` |
+
+## 7. Hook points for `aarchx` (Highball x86_64 Wine under `ocerz -native`)
+
+Same Wine tree and the same ntdll patches as Highball; only the way the loader starts differs. So the simplest fit is
+**runtime `highball`, new flavor `aarchx`**: no second copy of the engine (disk is tight), the existing
+`highballBuild0024`/`0025` patches and `x86_64-unix/lsteamclient.so` apply unchanged.
+(A separate runtime `aarchx` would need a second `runners/aarchx-<build>` copy and duplicate patch entries.)
+
+| Change | Where |
+|---|---|
+| `case aarchx` in `CompatTool.Flavor` (`unixDir` `x86_64-unix`, `name` "AArchX"; `prefixArch` stays x86_64; availability = `ocerz` found) | `SupportedRunner.swift:63`-`:82` |
+| Extra tool on each Highball build: `CompatTool(name: "protonish-highball-aarchx-<id>", flavor: .aarchx, display: "Highball Wine 11 (rNN) - AArchX")` | `SupportedRunners.all` (Highball entries), `toolPreference` |
+| dylib: accept `aarchx` in `parse_tool_line` and `np_compat_adopt_tools`; decide how the panel treats it (rosetta-like defaults) | `compat.c:471`, `:603`; `compatpage.c:21` |
+| run script: after the Highball block, if `np_flavor = aarchx`, point `WINELOADER`/`WINESERVER` at small wrapper scripts that `exec ocerz -native "$CX_ROOT/lib/wine/x86_64-unix/wine" "$@"` / `... bin/wineserver "$@"`; map `np_defaults_runner` | `compat_run.sh:1215`-`:1250` |
+| run script: skip `refuse_without_rosetta` for `aarchx` | `compat_run.sh:2282` |
+| run script: the Highball launch path hard-links `$WINELOADER` into the per-game bundle (`:3449`); with a wrapper script this becomes a copy of the script, which works only if the script uses absolute paths | `compat_run.sh:3449`-`:3491` |
+| Templates: `runner_id` ends in `x86_64-unix`, so `aarchx` and `rosetta` share one prefix template. Probably fine (same Wine), but separate it if AArchX writes anything different | `compat_run.sh:2322` |
+| App launches of Wine outside Steam (prefix tools, winetricks, rebuild) use `WineRuntime.layout`/`PrefixTools`; they would still run the x86_64 loader directly (needs Rosetta) unless taught about `aarchx` | `WineRuntime.swift:84`, `PrefixTools.swift:156` |
+| NOTICE: AArchX is LGPL-2.1+, installed separately (Homebrew cask) | `NOTICE` |
+
+Open questions for the aarchx prototype (I don't know the answers):
+- Does `ocerz -native` follow `exec` of other x86_64 Mach-Os (wine → wine-preloader, wine → wineserver, `start`)?
+  If not, every `WINELOADER`/`WINESERVER` path Wine re-executes must be a wrapper.
+- Does `DYLD_INSERT_LIBRARIES` (overlay shim, Highball's `DYLD_FALLBACK_*`) reach the translated process?
+- Does a hardened-runtime ad-hoc signature on the re-signed loader matter when ocerz loads it?
+
+## 8. Building this fork (what was done on 2026-12-04)
+
+- Xcode 27.2 at `/Applications/Xcode.app`; `xcode-select` points at the Command Line Tools, so every make step ran with
+  `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (no system-wide change).
+- Dobby cloned at `5dfc854` into `vendor/dobby` (untracked, per `vendor/README.md`).
+- Homebrew: `mingw-w64 bison flex fontforge gpatch`; font tools in `scratch/fontvenv` (`afdko==4.0.3 fonttools==4.66.1`).
+- Order: `make dobby all overlay-shim npload iconmaker appinfo`, `PATH=$PWD/scratch/fontvenv/bin:$PATH make fonts`,
+  `make bridge`, `make app` (runs `app-payload`). Output: `out/Proton-ish.app`, `out/protonish.dylib`.
+- Build check result: see the end of this section (added after the build finished).
+
+## 9. Tests to keep green when changing these places
+
+`make runcheck runnervariantcheck routecheck envcheck settingscheck bridgecheck launchercheck` (run-script checks in
+`dylib/tests/*.sh`), `make compatcheck featcheck panel-behavior`, `make app-tests` (Swift), `make brandcheck`.
