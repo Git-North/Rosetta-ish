@@ -253,7 +253,7 @@ Open questions for the aarchx prototype (I don't know the answers):
 - Result (2026-12-04): everything builds. `out/Proton-ish.app` (1.0.74, arm64, `codesign --verify --strict` passes),
   `out/protonish.dylib` (arm64 + x86_64 stub), helpers arm64, bridge: lsteamclient.dll (i386, x86_64),
   lsteamclient.so (arm64, x86_64), steam.exe (x86_64).
-- Launch check: the app was started from `out/` with a throwaway `HOME`, stayed running and opened a window. The window
+- Launch check: the app was started from `out/` with `HOME` set to a scratch folder, but it ignored that and read the real support folder (it appended to `protonish/app.log`; nothing was installed). It stayed running and opened a window. The window
   content (Status screen) could not be captured, because this shell has no screen-recording permission, so it was
   not seen. Not installed anywhere; Steam not touched; Swift tests (`make app-tests`) not run.
 
