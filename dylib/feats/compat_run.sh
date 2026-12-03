@@ -1233,6 +1233,16 @@ if [ "$np_runtime" = highball ]; then
   [ ! -d "$CX_ROOT/renderers/dxmt/wine" ] || export WINEDLLPATH_PREPEND="$CX_ROOT/renderers/dxmt/wine"
   export CX_FWD_COMPAT_GL_CTX=1 WINEUSERNAME=steamuser
 fi # highball
+# MetalSharp-Wine: the inner loader bundle (it carries the profile for the cross-architecture
+# entitlement), its arm64 wineserver in bin, and WineForge's Steam bridge built into its ntdll,
+# which loads the runner's own lsteamclient when a game loads steamclient(64).dll.
+# [Claude Sonnet 5.5, 2026-12-04]
+if [ "$np_runtime" = metalsharp ]; then
+  wine_unix="$CX_ROOT/lib/wine/aarch64-unix"
+  WINELOADER="$wine_unix/wine.app/Contents/MacOS/wine"
+  WINESERVER="$CX_ROOT/bin/wineserver"
+  export WINEFORGE_STEAM_BRIDGE=1
+fi # metalsharp
 export WINELOADER WINESERVER
 
 np_from_defaults() {
@@ -3148,6 +3158,8 @@ verify_runner() {
       *) name="lsteamclient.dll" ;;
     esac
     [ -f "$CX_ROOT/lib/wine/$arch/$name" ] && continue
+    # MetalSharp's x86_64 lsteamclient is the ARM64X one in aarch64-windows. [Claude Sonnet 5.5, 2026-12-04]
+    [ "$np_runtime" = metalsharp ] && [ "$arch" = x86_64-windows ] && continue
     echo "=== runner is missing $arch/$name, set up the runner in Proton-ish ===" >> "$log" 2>&1 || true
   done
 }
@@ -3598,7 +3610,9 @@ install_game_runner() (
       done
     fi
     rm -rf "$clone_app/Contents/_CodeSignature" || exit 1
-    if [ -d "$clone/lib/wine/aarch64-windows" ]; then
+    # MetalSharp has no x86_64-windows: its aarch64-windows lsteamclient is its own ARM64X build.
+    # [Claude Sonnet 5.5, 2026-12-04]
+    if [ -d "$clone/lib/wine/aarch64-windows" ] && [ "$np_runtime" != metalsharp ]; then
       cp -c "$clone/lib/wine/x86_64-windows/lsteamclient.dll" "$clone/lib/wine/aarch64-windows/" || exit 1
     fi
     printf '%s\n' "$stamp" > "$clone/.stamp" || exit 1
