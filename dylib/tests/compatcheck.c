@@ -542,6 +542,7 @@ static void tool_list_cases(void) {
           "protonish-fex-rosetta\t27.0.0.40921-fex\trosetta\tcrossover\tCrossOver Preview (Rosetta)\n"
           "protonish-26.3\t26.3.0.39832\trosetta\tCrossOver 26.3\n"
           "protonish-highball-x64-crossover26.3-r19\tx64-crossover26.3-r19\trosetta\thighball\tHighball Wine 11 (r19)\n"
+          "protonish-highball-aarchx-x64-crossover26.3-r19\tx64-crossover26.3-r19\taarchx\thighball\tHighball Wine 11 (r19) - AArchX\n"
           "protonish\t26.3.0.39832\trosetta\tcrossover\tDuplicate\n"
           "proton-other\t1\trosetta\tcrossover\tForeign\n"
           "protonish-x\t1\tarm\tcrossover\tBad flavor\n"
@@ -555,7 +556,10 @@ static void tool_list_cases(void) {
     int kept = np_compat_load_tool_list(path, "/tools");
     unlink(path);
 
-    check(kept == 5, "only well-formed, unique, protonish-named lines are kept");
+    check(kept == 6, "only well-formed, unique, protonish-named lines are kept");
+    // Fails if the dylib drops the AArchX tool, so Steam would never list it. [Claude Sonnet 5.5, 2026-12-04]
+    check(strcmp(g_tools[5].flavor, "aarchx") == 0
+          && strcmp(g_tools[5].build, "x64-crossover26.3-r19") == 0, "an aarchx tool keeps its flavor");
     check(strcmp(g_tools[4].runtime, "highball") == 0
           && strcmp(g_tools[4].build, "x64-crossover26.3-r19") == 0, "a highball tool keeps its runtime");
     check(strcmp(g_tools[0].name, "protonish") == 0
