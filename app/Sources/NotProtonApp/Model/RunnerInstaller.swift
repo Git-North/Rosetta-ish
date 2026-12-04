@@ -285,6 +285,24 @@ enum RunnerInstaller {
         }
     }
 
+    // Copies MetalSharp-Wine.app's Contents (bin, lib, share beside the app's own files) as the runner
+    // root, leaving the app itself untouched: its inner loader bundle keeps its signature and provisioning
+    // profile. Same staging and move as the Highball clone below. [Claude Sonnet 5.5, 2026-12-04]
+    static func clone(fromMetalSharp app: URL, build: RunnerBuild, replacingExisting: Bool = false,
+                      runners: URL = SupportPaths.runners) throws -> RunnerBuild {
+        let fm = FileManager.default
+        let target = runners.appending(path: "\(build.runtime.rawValue)-\(build.id)")
+        if !hasClone(forBuild: build.id, runners: runners) || replacingExisting {
+            let staging = runners.appending(path: ".\(target.lastPathComponent).new")
+            try? fm.removeItem(at: staging)
+            try copyPayload(from: app.appending(path: "Contents"), to: staging)
+            if fm.fileExists(atPath: target.path(percentEncoded: false)) { try fm.removeItem(at: target) }
+            try fm.moveItem(at: staging, to: target)
+        }
+        try verifyClone(build: build, root: target.appending(path: SupportPaths.clonedFolder))
+        return build
+    }
+
     static func clone(from engine: HighballEngine, replacingExisting: Bool = false,
                       runners: URL = SupportPaths.runners) throws -> RunnerBuild {
         guard case .supported(let build) = engine.support else {

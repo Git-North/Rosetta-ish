@@ -326,4 +326,36 @@ struct RunnerInstallerTests {
         #expect(RunnerStore.state(runners: runners, verify: { _, _ in [] })
             == .ready(builds: [version]))
     }
+
+    // Fails if the MetalSharp copy lands anywhere but metalsharp-<build>/root, or skips the loader
+    // check. [Claude Sonnet 5.5, 2026-12-04]
+    @Test("A MetalSharp app's Contents becomes the runner root, checked by its loader hash")
+    func metalSharpCloneFromApp() throws {
+        let scratch = try scratchDirectory("ms-clone")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let contents = scratch.appending(path: "MetalSharp-Wine.app/Contents")
+        func write(_ path: String, _ text: String) throws -> String {
+            let file = contents.appending(path: path)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: file)
+            return try Digest.sha256(of: file)
+        }
+        let loader = try write("lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine", "loader")
+        let build = RunnerBuild(
+            bundleVersion: "0.1", releaseVersion: "0.1", flavor: "fex", loaderSHA256: loader,
+            cleanNtdll: [:], patchedNtdll: [:], runtime: .metalsharp)
+        let runners = scratch.appending(path: "runners")
+        try FileManager.default.createDirectory(at: runners, withIntermediateDirectories: true)
+
+        _ = try RunnerInstaller.clone(fromMetalSharp: contents.deletingLastPathComponent(), build: build, runners: runners)
+        #expect(FileManager.default.fileExists(
+            atPath: runners.appending(path: "metalsharp-0.1-fex/root/lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine")
+                .path(percentEncoded: false)))
+
+        _ = try write("lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine", "someone else's loader")
+        #expect(throws: StepFailure.self) {
+            try RunnerInstaller.clone(fromMetalSharp: contents.deletingLastPathComponent(), build: build,
+                                      replacingExisting: true, runners: runners)
+        }
+    }
 }
