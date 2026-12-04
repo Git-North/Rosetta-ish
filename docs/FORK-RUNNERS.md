@@ -256,6 +256,12 @@ Open questions for the aarchx prototype (I don't know the answers):
 - Launch check: the app was started from `out/` with `HOME` set to a scratch folder, but it ignored that and read the real support folder (it appended to `protonish/app.log`; nothing was installed). It stayed running and opened a window. The window
   content (Status screen) could not be captured, because this shell has no screen-recording permission, so it was
   not seen. Not installed anywhere; Steam not touched; Swift tests (`make app-tests`) not run.
+- Merge (2026-12-04): `feat/open-fex-runner` and `feat/aarchx-runner` merged into `protonish-fork` (`c6f8694`, `4b44df7`).
+  Conflicts only in NOTICE and `dylib/feats/compat_run.sh`, where each branch added its own block at the same spot; both kept.
+  The merged tree builds (app 1.0.74, dylib arm64 + x86_64 with both the `metalsharp` runtime and the `aarchx` flavor).
+  All 13 make checks, `npload-tests` and `overlay-shim-tests` pass; Swift tests 741 with one failure, "Staging reproduces the
+  bridge the python patcher produced", which compares with the bridge the installed Proton-ish staged before v1.0.71's
+  ntdll patch change (environment, not code). Not tested in Steam; not installed; not pushed.
 
 ## 9. Tests to keep green when changing these places
 
