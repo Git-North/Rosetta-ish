@@ -96,3 +96,5 @@ for an engine bug reproduced there. Please don't report Proton-ish setups to Hig
 
 Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Licensing is described in
 [NOTICE](NOTICE).
+
+This fork's own changes are made with the help of Claude Code, Anthropic's AI coding tool.

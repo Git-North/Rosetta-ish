@@ -494,6 +494,21 @@ enum SupportedRunners {
             ],
             runtime: .highball
         ),
+        // MetalSharp-Wine 11.12's arm64 app (Wine 11.22, FEX for x86 code; github.com/metalsharp/MetalSharp-Wine).
+        // Nothing is patched: its ntdll has WineForge's Steam bridge built in, so no ntdll is pinned either;
+        // the loader hash identifies the release. [Claude Sonnet 5.5, 2026-12-04]
+        RunnerBuild(
+            bundleVersion: "11.12",
+            releaseVersion: "11.12",
+            flavor: "fex",
+            loaderSHA256: "0935161631098f368760147cd3ef2a183c53959ba4e8f891e1750f9f0cc95b99",
+            cleanNtdll: [:],
+            patchedNtdll: [:],
+            tools: [
+                CompatTool(name: "protonish-metalsharp-11.12", flavor: .fex, display: "MetalSharp Wine 11.12 - FEX"),
+            ],
+            runtime: .metalsharp
+        ),
     ]
 
     // A CrossOver install is known by its loader; Highball engines are matched by manifest id

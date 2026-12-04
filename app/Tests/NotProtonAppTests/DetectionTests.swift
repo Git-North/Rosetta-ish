@@ -17,7 +17,8 @@ struct SupportedRunnerTests {
         }
         for build in SupportedRunners.all + rebuilt {
             expectSHA256(build.loaderSHA256, "loader for \(build.id)")
-            #expect(!build.cleanNtdll.isEmpty, "\(build.id) patches nothing")
+            // A runtime with its own Steam bridge patches nothing by design. [Claude Sonnet 5.5, 2026-12-04]
+            #expect(!build.cleanNtdll.isEmpty || build.runtime.bringsSteamBridge, "\(build.id) patches nothing")
             #expect(Set(build.cleanNtdll.keys) == Set(build.patchedNtdll.keys), "\(build.id) is lopsided")
 
             for (arch, clean) in build.cleanNtdll {

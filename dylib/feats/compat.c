@@ -448,9 +448,10 @@ static int is_display(const char *s) {
     return 1;
 }
 
-// Wine runtimes this build of the dylib knows how to run
+// Wine runtimes this build of the dylib knows how to run. metalsharp: MetalSharp-Wine's arm64 app,
+// run by compat_run.sh's metalsharp branch. [Claude Sonnet 5.5, 2026-12-04]
 static int is_runtime(const char *s) {
-    return s && (strcmp(s, "crossover") == 0 || strcmp(s, "highball") == 0);
+    return s && (strcmp(s, "crossover") == 0 || strcmp(s, "highball") == 0 || strcmp(s, "metalsharp") == 0);
 }
 
 // name, build, flavor, [runtime,] display. Lines without a runtime come from an app

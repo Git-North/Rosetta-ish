@@ -415,6 +415,12 @@ struct StatusView: View {
                 Text("Highball (free)")
             }
 
+            Section {
+                metalSharpRow(snapshot)
+            } header: {
+                Text("MetalSharp Wine (free, no Rosetta)")
+            }
+
             componentsSection(snapshot.payload)
 
             Section("Thanks") {
@@ -628,6 +634,33 @@ struct StatusView: View {
     private static var engineDownloadBytes: Int64 {
         guard let payload = try? InstallPayload.locate(), let build = HighballInstaller.build else { return 0 }
         return HighballInstaller.downloadBytes(manifest: HighballInstaller.manifest(in: payload, build: build))
+    }
+
+    // One row for the pinned MetalSharp release: download it, or reinstall or repair the copy. Same
+    // states as a Highball engine row. [Claude Sonnet 5.5, 2026-12-04]
+    @ViewBuilder
+    private func metalSharpRow(_ snapshot: StatusSnapshot) -> some View {
+        if let build = MetalSharpInstaller.build {
+            let copy = SystemStatus.highballCopy(build.id, installed: snapshot.installedRunners, runner: snapshot.runner)
+            let size = MetalSharpInstaller.release.bytes.formatted(.byteCount(style: .file))
+            let value: String = switch copy {
+            case .notSetUp: String(localized: "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Proton-ish downloads it from GitHub (\(size)).")
+            case .ready: String(localized: "Ready. Pick \(build.tools.first?.display ?? "") under a game's Properties → Compatibility.")
+            case .needsRepair: String(localized: "Parts of the copy are missing.")
+            }
+            StatusRow(
+                title: String(localized: "MetalSharp Wine \(build.releaseVersion)"),
+                value: value,
+                tone: copy == .ready ? .ok : (copy == .notSetUp ? .info : .warning),
+                detail: build.id,
+                trailing: copy == .notSetUp ? nil : buildSize(build.id),
+                action: StatusAction(
+                    label: copy == .notSetUp ? String(localized: "Download") : String(localized: "Reinstall"),
+                    isProminent: copy != .ready,
+                    isEnabled: status.canInstall
+                ) { Task { await status.downloadMetalSharp(replacingExisting: copy != .notSetUp) } }
+            )
+        }
     }
 
     @ViewBuilder

@@ -200,4 +200,28 @@ struct WineRuntimeTests {
         #expect(env["WINELOADER"] == "/S/runners/highball-x64-crossover26.3-r19/root/lib/wine/x86_64-unix/wine")
         #expect(env["CX_ROOT"] == nil)
     }
+
+    // Fails if MetalSharp games would start the outer bin/wine (killed outside its app) or miss the
+    // Steam bridge switch. [Claude Sonnet 5.5, 2026-12-04]
+    @Test("MetalSharp runs its inner loader bundle with bin/wineserver and the WineForge bridge on")
+    func metalSharpLayout() {
+        let root = URL(filePath: "/R/metalsharp-11.12-fex/root")
+        #expect(RuntimeKind.of(runner: root) == .metalsharp)
+        let layout = RuntimeKind.metalsharp.runtime.layout(root: root, flavor: .fex)
+        #expect(layout.loader.path(percentEncoded: false)
+            == "/R/metalsharp-11.12-fex/root/lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine")
+        #expect(layout.server.path(percentEncoded: false) == "/R/metalsharp-11.12-fex/root/bin/wineserver")
+        #expect(RuntimeKind.metalsharp.runtime.baseEnvironment(root: root)["WINEFORGE_STEAM_BRIDGE"] == "1")
+    }
+
+    // Fails if the MetalSharp build loses its FEX tool or gains ntdll patches it cannot take.
+    // [Claude Sonnet 5.5, 2026-12-04]
+    @Test("The MetalSharp build serves one FEX tool and patches no ntdll")
+    func metalSharpBuild() throws {
+        let build = try #require(SupportedRunners.all.first { $0.runtime == .metalsharp })
+        #expect(build.id == "11.12-fex")
+        #expect(build.tools.map(\.flavor) == [.fex])
+        #expect(build.patchedNtdll.isEmpty)
+        #expect(NtdllPatcher.patches(for: build).isEmpty)
+    }
 }

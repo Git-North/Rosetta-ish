@@ -501,6 +501,30 @@ final class SystemStatus {
         }
     }
 
+    // Downloads MetalSharp-Wine's release into a scratch folder, copies its Wine tree out as a runner and
+    // removes the scratch folder (the runner's files are clones, so they outlive it). Why a temporary folder:
+    // the unpacked app is 3.3 GB nobody needs afterwards. [Claude Sonnet 5.5, 2026-12-04]
+    func downloadMetalSharp(replacingExisting: Bool = false) async {
+        await perform(from: MetalSharpInstaller.step) { progress in
+            guard let build = MetalSharpInstaller.build else {
+                throw StepFailure(step: MetalSharpInstaller.step,
+                                  detail: String(localized: "This build of Proton-ish supports no MetalSharp Wine release."))
+            }
+            let work = FileManager.default.temporaryDirectory.appending(path: "protonish-metalsharp")
+            defer { try? FileManager.default.removeItem(at: work) }
+            let app = try await MetalSharpInstaller.fetch(into: work) { progress($0.label) }
+            let lock = try DeploymentContent.acquireInstallationLock()
+            defer { lock.release() }
+            try await requireInstallableContent()
+            let result = try await Task.detached(priority: .userInitiated) {
+                try RunnerSetup.run(fromMetalSharp: app, build: build, replacingExisting: replacingExisting) {
+                    progress($0.label)
+                }
+            }.value
+            return runnerOutcome(result)
+        }
+    }
+
     // Downloads the engine with Highball's own code, then sets it up like a found engine
     func downloadHighballEngine(acceptD3DMetal: Bool) async {
         await perform(from: HighballInstaller.step) { progress in

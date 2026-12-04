@@ -264,4 +264,17 @@ struct RunnerPatcherTests {
 
         #expect(throws: StepFailure.self) { try RunnerPatcher.grantLoaderEntitlement(root: root) }
     }
+
+    // Fails if setting up MetalSharp would overwrite its own lsteamclient with ours, built for an
+    // older Wine. [Claude Sonnet 5.5, 2026-12-04]
+    @Test("A MetalSharp runner gets none of our builtins")
+    func metalSharpKeepsItsOwnBridge() throws {
+        let runners = try scratchDirectory("ms-builtins")
+        defer { try? FileManager.default.removeItem(at: runners) }
+        let root = runners.appending(path: "metalsharp-11.12-fex/root")
+        let loader = root.appending(path: "lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine")
+        try FileManager.default.createDirectory(at: loader.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: loader)
+        #expect(RunnerPatcher.builtins(in: root).isEmpty)
+    }
 }
