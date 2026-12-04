@@ -342,7 +342,8 @@ struct TemplateCleanupTests {
 
         #expect(status.templateCleanupFailure == nil)
         #expect(status.runnerSizes[other] != nil)
-        for flavor in CompatTool.Flavor.allCases {
+        // aarchx shares rosetta's template, so sizes are kept per template flavor. [Claude Sonnet 5.5, 2026-12-04]
+        for flavor in CompatTool.Flavor.templateFlavors {
             #expect(fm.fileExists(atPath: SupportPaths.prefixTemplate(
                 forBuild: replacing, flavor: flavor, in: layout.library).path))
             #expect(try #require(status.templateSizes[other]?[flavor]) >= 65536)
@@ -359,7 +360,8 @@ struct TemplateCleanupTests {
         #expect(status.templateCleanupFailure == nil)
         #expect(!fm.fileExists(atPath: layout.template.path))
         for build in [replacing, other] {
-            for flavor in CompatTool.Flavor.allCases {
+            // Same as above: one size per template flavor. [Claude Sonnet 5.5, 2026-12-04]
+            for flavor in CompatTool.Flavor.templateFlavors {
                 #expect(try #require(status.templateSizes[build]?[flavor]) >= 65536)
             }
         }
