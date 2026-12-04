@@ -16,7 +16,7 @@ enum RunnerPatcher {
     // MetalSharp ships its own lsteamclient for its Wine 11.22 (ARM64X dll, no x86_64-windows folder),
     // which its ntdll loads; ours is built for 11.15 and would replace it. [Claude Sonnet 5.5, 2026-12-04]
     static func builtins(in root: URL) -> [(arch: String, name: String)] {
-        guard RuntimeKind.of(runner: root) != .metalsharp else { return [] }
+        guard !RuntimeKind.of(runner: root).bringsSteamBridge else { return [] }
         return windowsBuiltins + unixArches(in: root).map { (arch: $0, name: "lsteamclient.so") }
     }
 

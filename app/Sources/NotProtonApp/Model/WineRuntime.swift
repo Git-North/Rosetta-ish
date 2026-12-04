@@ -26,6 +26,10 @@ extension RuntimeKind {
         return allCases.first { parent.hasPrefix("\($0.rawValue)-") } ?? .crossover
     }
 
+    // MetalSharp's ntdll and lsteamclient carry their own Steam bridge, so its builds patch no ntdll
+    // and get none of our builtins. [Claude Sonnet 5.5, 2026-12-04]
+    var bringsSteamBridge: Bool { self == .metalsharp }
+
     var runtime: any WineRuntime {
         switch self {
         case .crossover: CrossOverRuntime()
