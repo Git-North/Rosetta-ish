@@ -58,6 +58,14 @@ app and runs it as a separate program. Its own material is licensed under AGPL-3
 and its Steam bridge are LGPL-2.1-or-later, FEX is MIT, lsteamclient carries the Steamworks SDK
 license, and its other parts keep the licenses listed in its docs/LICENSES.md and share/licenses/.
 
+AArchX
+======
+
+The aarchx compatibility tools start Highball's x86_64 Wine with ocerz from AArchX by mont127,
+https://github.com/mont127/AArchX, licensed under LGPL-2.1-or-later. AArchX is not bundled or
+modified: users install it themselves (brew install --cask mont127/aarchx/aarchx), and the run
+script only runs it as a separate program.
+
 Proton-ish modifications
 ========================
 

@@ -454,6 +454,12 @@ static int is_runtime(const char *s) {
     return s && (strcmp(s, "crossover") == 0 || strcmp(s, "highball") == 0 || strcmp(s, "metalsharp") == 0);
 }
 
+// How a runner's loader is started. aarchx runs the x86_64 loader under ocerz -native instead of
+// Rosetta. Why: one list for the tools file and adopted tools. [Claude Sonnet 5.5, 2026-12-04]
+static int is_flavor(const char *s) {
+    return s && (strcmp(s, "fex") == 0 || strcmp(s, "rosetta") == 0 || strcmp(s, "aarchx") == 0);
+}
+
 // name, build, flavor, [runtime,] display. Lines without a runtime come from an app
 // that predates it and are CrossOver tools.
 static int parse_tool_line(char *line, tool_entry_t *out) {
@@ -469,7 +475,7 @@ static int parse_tool_line(char *line, tool_entry_t *out) {
     const char *display = field[n - 1];
 
     if (!is_tool_name(field[0]) || !np_is_build_id(field[1])
-        || (strcmp(field[2], "fex") != 0 && strcmp(field[2], "rosetta") != 0)
+        || !is_flavor(field[2])
         || !is_runtime(runtime) || !is_display(display))
         return 0;
     if (strlen(field[0]) >= sizeof(out->name) || strlen(field[1]) >= sizeof(out->build)
@@ -601,7 +607,7 @@ int np_compat_adopt_tools(const char *tools_dir) {
         char flavor[sizeof(t.flavor)] = "";
         read_word(t.dir, "flavor", flavor, sizeof(flavor));
         snprintf(t.flavor, sizeof(t.flavor), "%s",
-                 strcmp(flavor, "fex") == 0 || strcmp(flavor, "rosetta") == 0 ? flavor : runner);
+                 is_flavor(flavor) ? flavor : runner);
 
         g_adopted[g_adopted_count++] = t;
         NP_LOG("np_compat_adopt_tools: %s runs build %s (%s)", t.name, t.build, t.flavor);

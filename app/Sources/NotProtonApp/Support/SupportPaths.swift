@@ -77,7 +77,7 @@ enum SupportPaths {
     }
 
     static func prefixTemplates(forBuild build: String, in library: SteamLibrary) -> [URL] {
-        CompatTool.Flavor.allCases.map { prefixTemplate(forBuild: build, flavor: $0, in: library) }
+        CompatTool.Flavor.templateFlavors.map { prefixTemplate(forBuild: build, flavor: $0, in: library) }
     }
 
     static func prefixTemplate(forBuild build: String, flavor: CompatTool.Flavor, in library: SteamLibrary) -> URL {

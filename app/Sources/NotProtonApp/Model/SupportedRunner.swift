@@ -49,6 +49,14 @@ struct RunnerBuild: Sendable, Equatable, Identifiable {
 
     var flavorName: String { flavor?.uppercased() ?? "Rosetta" }
 
+    // The build's tools, plus an AArchX tool for each Highball build after its own. Why one rule here: every
+    // Highball build runs under ocerz the same way, and a line per entry would repeat it. [Claude Sonnet 5.5, 2026-12-04]
+    var servedTools: [CompatTool] {
+        guard runtime == .highball, let first = tools.first else { return tools }
+        let name = first.name.replacingOccurrences(of: "protonish-highball-", with: "protonish-highball-aarchx-")
+        return tools + [CompatTool(name: name, flavor: .aarchx, display: "\(first.display) - AArchX")]
+    }
+
     var displayVersion: String { "\(releaseVersion) \(flavorName)" }
 }
 
@@ -63,9 +71,21 @@ struct CompatTool: Sendable, Hashable, Identifiable {
     enum Flavor: String, Sendable, CaseIterable {
         case rosetta
         case fex
+        // Highball's x86_64 Wine started by AArchX (ocerz -native) instead of Rosetta. [Claude Sonnet 5.5, 2026-12-04]
+        case aarchx
 
-        var name: String { self == .fex ? "FEX" : "Rosetta" }
+        var name: String {
+            switch self {
+            case .fex: "FEX"
+            case .rosetta: "Rosetta"
+            case .aarchx: "AArchX"
+            }
+        }
         var unixDir: String { self == .fex ? "aarch64-unix" : "x86_64-unix" }
+
+        // Flavors with a prefix template of their own. aarchx runs the same x86_64 Wine as rosetta and
+        // shares its x86_64-unix template, so counting it would list that folder twice. [Claude Sonnet 5.5, 2026-12-04]
+        static let templateFlavors: [Flavor] = allCases.filter { $0 != .aarchx }
 
         // CrossOver's FEX build needs Tahoe. Its Rosetta tool runs on Sequoia.
         static let fexAvailable = ProcessInfo.processInfo.isOperatingSystemAtLeast(
@@ -121,7 +141,7 @@ enum SupportedRunners {
         case .nobody: nil
         }
         let served = all.filter { installed.contains($0.id) }.flatMap { build in
-            build.tools.enumerated().map { index, tool in
+            build.servedTools.enumerated().map { index, tool in
                 let name = build.id == holder && index == 0 ? legacyToolName : tool.name
                 return InstalledTool(
                     tool: CompatTool(name: name, flavor: tool.flavor, display: tool.display), build: build.id
