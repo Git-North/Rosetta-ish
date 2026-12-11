@@ -5422,6 +5422,62 @@
         }
       }
     },
+    "Download" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download"
+          }
+        }
+      }
+    },
+    "Download MetalSharp Wine" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download MetalSharp Wine"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download MetalSharp Wine"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download MetalSharp Wine"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download MetalSharp Wine"
+          }
+        }
+      }
+    },
     "Download missing Valve binaries." : {
       "localizations" : {
         "de" : {
@@ -7382,6 +7438,62 @@
         }
       }
     },
+    "MetalSharp Wine %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalSharp Wine %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalSharp Wine %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalSharp Wine %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalSharp Wine %@"
+          }
+        }
+      }
+    },
+    "MetalSharp Wine (free, no Rosetta)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalSharp Wine (free, no Rosetta)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalSharp Wine (free, no Rosetta)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalSharp Wine (free, no Rosetta)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalSharp Wine (free, no Rosetta)"
+          }
+        }
+      }
+    },
     "Missing %@" : {
       "localizations" : {
         "de" : {
@@ -8222,6 +8334,34 @@
         }
       }
     },
+    "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Proton-ish downloads it from GitHub (%@)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Proton-ish downloads it from GitHub (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Proton-ish downloads it from GitHub (%@)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Proton-ish downloads it from GitHub (%@)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Proton-ish downloads it from GitHub (%@)."
+          }
+        }
+      }
+    },
     "Not installed. Proton-ish can download it; the Highball app is not needed." : {
       "localizations" : {
         "de" : {
@@ -8722,6 +8862,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顺序"
+          }
+        }
+      }
+    },
+    "Parts of the copy are missing." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Parts of the copy are missing."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Parts of the copy are missing."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Parts of the copy are missing."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Parts of the copy are missing."
           }
         }
       }
@@ -9820,6 +9988,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "就绪。最新引擎；可在每个游戏的“属性 → 兼容性”中选择。"
+          }
+        }
+      }
+    },
+    "Ready. Pick %@ under a game's Properties → Compatibility." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ready. Pick %@ under a game's Properties → Compatibility."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ready. Pick %@ under a game's Properties → Compatibility."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ready. Pick %@ under a game's Properties → Compatibility."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ready. Pick %@ under a game's Properties → Compatibility."
           }
         }
       }
@@ -13834,6 +14030,34 @@
         }
       }
     },
+    "The download has no %@ with a Wine tree in it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download has no %@ with a Wine tree in it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download has no %@ with a Wine tree in it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download has no %@ with a Wine tree in it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download has no %@ with a Wine tree in it."
+          }
+        }
+      }
+    },
     "The engine downloaded, but Proton-ish cannot use it. Open Proton-ish's log for details." : {
       "localizations" : {
         "de" : {
@@ -14250,6 +14474,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此版本的 Proton-ish 不支持任何 Highball 引擎。"
+          }
+        }
+      }
+    },
+    "This build of Proton-ish supports no MetalSharp Wine release." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This build of Proton-ish supports no MetalSharp Wine release."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This build of Proton-ish supports no MetalSharp Wine release."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This build of Proton-ish supports no MetalSharp Wine release."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This build of Proton-ish supports no MetalSharp Wine release."
           }
         }
       }
