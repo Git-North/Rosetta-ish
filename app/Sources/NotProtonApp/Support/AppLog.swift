@@ -16,7 +16,7 @@ enum AppLog {
         queue.async {
             isOn = true
             try? FileManager.default.createDirectory(at: SupportPaths.support, withIntermediateDirectories: true)
-            append("--- Proton-ish \(AppVersion.bundled) started ---\n")
+            append("--- Rosetta-ish \(AppVersion.bundled) started ---\n")
         }
     }
 

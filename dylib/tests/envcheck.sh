@@ -172,7 +172,7 @@ WINELOADER=/ours/wine
 highball_environment
 is "Highball's renderer folders replace the DXMT default" "/HB/d3dmetal/wine:/HB/dxmt/wine" "$WINEDLLPATH_PREPEND"
 is "Highball's variables are exported" "/HB/d3dmetal/external" "$CX_D3DMETALPATH"
-is "the loader stays Proton-ish's" "/ours/wine" "$WINELOADER"
+is "the loader stays Rosetta-ish's" "/ours/wine" "$WINELOADER"
 is "DYLD values wait for the launcher" "" "${DYLD_FALLBACK_FRAMEWORK_PATH:-}"
 is "the DYLD value is kept for the launcher" "1" "$(grep -c '^DYLD_FALLBACK_FRAMEWORK_PATH=/HB/external' "$np_hb_env_file")"
 is "a lowercase name is refused" "" "${lower:-}"

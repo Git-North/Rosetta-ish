@@ -853,7 +853,7 @@ np_variant_read() {
     return 1
   fi
   if np_v_hit=$(np_variant_bridge_hit "$np_v_src" "$np_v_dst" "$np_v_removes"); then
-    np_variant_say "$1 would change $np_v_hit, which carries Proton-ish's Steam bridge, so it is refused"
+    np_variant_say "$1 would change $np_v_hit, which carries Rosetta-ish's Steam bridge, so it is refused"
     return 1
   fi
   if [ -z "$np_v_builds" ] && np_v_hit=$(np_variant_wine_hit "$np_v_src" "$np_v_dst") \
@@ -2012,7 +2012,7 @@ APPLESCRIPT
   esac
   executable=$(cat "$np_support/app-executable" 2>/dev/null) || executable=""
   if [ ! -x "$executable" ]; then
-    show_alert "Couldn't find the Proton-ish app" "The prefix wasn't rebuilt and the game wasn't launched, because the Proton-ish app was moved or deleted since it was installed, or was installed from a disk image or Downloads. Move Proton-ish to Applications, open it and click Install again, then launch the game."
+    show_alert "Couldn't find the Rosetta-ish app" "The prefix wasn't rebuilt and the game wasn't launched, because the Rosetta-ish app was moved or deleted since it was installed, or was installed from a disk image or Downloads. Move Rosetta-ish to Applications, open it and click Install again, then launch the game."
     exit 1
   fi
   if ! run_rebuild "$executable" "$backup"; then
@@ -2040,12 +2040,12 @@ refuse_unseeded_prefix() {
   [ -d "$WINEPREFIX/dosdevices" ] && [ ! -L "$WINEPREFIX/dosdevices" ] || return 0
   [ ! -e "$WINEPREFIX/dosdevices/c:" ] && [ ! -L "$WINEPREFIX/dosdevices/c:" ] || return 0
   [ ! -f "$WINEPREFIX/drive_c/windows/system32/ntdll.dll" ] || return 0
-  echo "=== an earlier seed left this prefix without drive C:, rebuild the prefix in Proton-ish ===" >> "$log" 2>&1 || true
+  echo "=== an earlier seed left this prefix without drive C:, rebuild the prefix in Rosetta-ish ===" >> "$log" 2>&1 || true
   case "${wine_unix##*/}" in
     aarch64-unix) now_arch=aa64 ;;
     *) now_arch=8664 ;;
   esac
-  rebuild_prefix "This game needs its prefix rebuilt" "An earlier version of Proton-ish couldn't finish setting up this game's prefix, so the game can't start.
+  rebuild_prefix "This game needs its prefix rebuilt" "An earlier version of Rosetta-ish couldn't finish setting up this game's prefix, so the game can't start.
 
 Do you want to rebuild the prefix for $(running_name "$np_display" "$(tool_name "$now_arch")")? Your save games will be preserved and not lost."
 }
@@ -2057,7 +2057,7 @@ refuse_foreign_prefix() {
   esac
   have=$(prefix_machine) || return 0
   [ "$have" = "$want" ] && return 0
-  echo "=== prefix ntdll is $have and this compatibility tool wants $want, rebuild the prefix in Proton-ish ===" >> "$log" 2>&1 || true
+  echo "=== prefix ntdll is $have and this compatibility tool wants $want, rebuild the prefix in Rosetta-ish ===" >> "$log" 2>&1 || true
   had_tool=$(tool_name "$have")
   want_tool=$(tool_name "$want")
   explanation="$had_tool prefixes cannot be used with versions of CrossOver that run through $want_tool unless they are rebuilt."
@@ -2747,8 +2747,8 @@ refuse_without_rosetta() {
 
 stage_step="runner check"
 if [ -z "$np_build" ] || [ ! -d "$CX_ROOT/lib/wine" ]; then
-  echo "=== build ${np_build:-(none recorded)} behind this compatibility tool is not set up, set it up in Proton-ish ===" >> "$log" 2>&1 || true
-  show_alert "CrossOver is not set up" "The CrossOver build behind $(alert_safe "$np_display") is not set up. Set it up in Proton-ish, or pick another compatibility tool for this game."
+  echo "=== build ${np_build:-(none recorded)} behind this compatibility tool is not set up, set it up in Rosetta-ish ===" >> "$log" 2>&1 || true
+  show_alert "CrossOver is not set up" "The CrossOver build behind $(alert_safe "$np_display") is not set up. Set it up in Rosetta-ish, or pick another compatibility tool for this game."
   exit 1
 fi
 echo "runner: build $np_build ($np_display) at $CX_ROOT" >> "$log" 2>&1 || true
@@ -3384,7 +3384,7 @@ highball_environment() {
   # A copy that kept the download's quarantine mark is refused by Gatekeeper, which would ask and
   # leave the game waiting; Repair on Proton-ish's Status page installs a clean copy (#79)
   if xattr -p com.apple.quarantine "$hb_helper" >/dev/null 2>&1; then
-    echo "highball-env: macOS quarantined it with the download, using the engine defaults; open Proton-ish and press Repair on the Status page" >> "$log" 2>&1 || true
+    echo "highball-env: macOS quarantined it with the download, using the engine defaults; open Rosetta-ish and press Repair on the Status page" >> "$log" 2>&1 || true
     return 0
   fi
   # The game's executable lets Highball spot a DirectX 12-only program; the install path, marker
@@ -3560,7 +3560,7 @@ if [ -n "$STEAM_COMPAT_DATA_PATH" ]; then
   seed_prefix_from_template
   stage_step="profile layout"
   if ! lay_out_proton_profile; then
-    show_alert "Saved-game folders need attention" "Proton-ish left the conflicting files in place. Open this prefix's protonish-run.log for details before trying again."
+    show_alert "Saved-game folders need attention" "Rosetta-ish left the conflicting files in place. Open this prefix's protonish-run.log for details before trying again."
     exit 1
   fi
   [ "$verb" != waitforexitandrun ] || echo "video: RetinaMode=${NOTPROTON_RETINA:-0}" >> "$log" 2>&1 || true
@@ -3589,7 +3589,7 @@ bridge_src="$np_support/bridge"
 prefix_steam="$WINEPREFIX/drive_c/Program Files (x86)/Steam"
 verify_runner() {
   if [ ! -d "$bridge_src/wine/$np_build" ]; then
-    echo "=== no patched ntdll for build $np_build in the bridge, set it up in Proton-ish ===" >> "$log" 2>&1 || true
+    echo "=== no patched ntdll for build $np_build in the bridge, set it up in Rosetta-ish ===" >> "$log" 2>&1 || true
     return
   fi
   for arch in x86_64-windows i386-windows aarch64-windows; do
@@ -3597,9 +3597,9 @@ verify_runner() {
     live="$CX_ROOT/lib/wine/$arch/ntdll.dll"
     [ -f "$staged" ] || continue
     if [ ! -f "$live" ]; then
-      echo "=== runner has no $arch ntdll, set up the runner in Proton-ish ===" >> "$log" 2>&1 || true
+      echo "=== runner has no $arch ntdll, set up the runner in Rosetta-ish ===" >> "$log" 2>&1 || true
     elif ! cmp -s "$staged" "$live"; then
-      echo "=== runner $arch ntdll is not the patched copy, set up the runner in Proton-ish ===" >> "$log" 2>&1 || true
+      echo "=== runner $arch ntdll is not the patched copy, set up the runner in Rosetta-ish ===" >> "$log" 2>&1 || true
     fi
   done
   for arch in i386-windows x86_64-windows "${wine_unix##*/}"; do
@@ -3609,7 +3609,7 @@ verify_runner() {
     esac
     [ -f "$CX_ROOT/lib/wine/$arch/$name" ] && continue
     [ "$np_runtime" = metalsharp ] && [ "$arch" = x86_64-windows ] && continue # fork: MetalSharp's x86_64 lsteamclient is the ARM64X one in aarch64-windows [Claude Sonnet 5.5, 2026-12-04]
-    echo "=== runner is missing $arch/$name, set up the runner in Proton-ish ===" >> "$log" 2>&1 || true
+    echo "=== runner is missing $arch/$name, set up the runner in Rosetta-ish ===" >> "$log" 2>&1 || true
   done
 }
 install_lsteamclient_trigger() {
@@ -3738,7 +3738,7 @@ if [ -d "$bridge_src" ] && [ -n "$WINEPREFIX" ]; then
       fi
     done
     if [ "$unstaged" -eq 1 ]; then
-      show_alert "Steam files could not be copied" "Proton-ish could not copy a file into this game's prefix. Open this prefix's protonish-run.log for details."
+      show_alert "Steam files could not be copied" "Rosetta-ish could not copy a file into this game's prefix. Open this prefix's protonish-run.log for details."
       exit 1
     fi
   fi
@@ -3756,12 +3756,12 @@ if [ -d "$bridge_src" ] && [ -n "$WINEPREFIX" ]; then
   if [ -f "$bridge_src/steam.exe" ] && ! cmp -s "$bridge_src/steam.exe" "$sys32_steam" \
     && ! place_bridge_file steam.exe "$sys32_steam"; then
     echo "=== could not copy steam.exe to $sys32_steam ===" >> "$log" 2>&1 || true
-    show_alert "Steam files could not be copied" "Proton-ish could not copy a file into this game's prefix. Open this prefix's protonish-run.log for details."
+    show_alert "Steam files could not be copied" "Rosetta-ish could not copy a file into this game's prefix. Open this prefix's protonish-run.log for details."
     exit 1
   fi
   verify_runner
   if ! install_lsteamclient_trigger; then
-    show_alert "Steam files could not be copied" "Proton-ish could not copy a file into this game's prefix. Open this prefix's protonish-run.log for details."
+    show_alert "Steam files could not be copied" "Rosetta-ish could not copy a file into this game's prefix. Open this prefix's protonish-run.log for details."
     exit 1
   fi
   install_legacy_steam_dll
@@ -4097,7 +4097,7 @@ elif install_game_runner; then
   install_bundle || { echo "game tile not installed" >> "$log" 2>&1 || true; rm -rf "$loader_work"; }
 else
   rm -rf "$loader_work"
-  show_alert "Couldn't start the game" "Proton-ish ran into an error. Please check the protonish-run.log in this game's prefix for details."
+  show_alert "Couldn't start the game" "Rosetta-ish ran into an error. Please check the protonish-run.log in this game's prefix for details."
   exit 1
 fi
 

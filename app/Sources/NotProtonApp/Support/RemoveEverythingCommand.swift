@@ -19,9 +19,9 @@ enum RemoveEverythingCommand {
             }
             output.say(
                 result.partialRemoval ?? (result.steamNeedsRedownload
-                    ? "Proton-ish has been removed. Steam could not be restored. "
+                    ? "Rosetta-ish has been removed. Steam could not be restored. "
                         + "Reinstall Steam from steampowered.com before using it again."
-                    : "Proton-ish has been removed.")
+                    : "Rosetta-ish has been removed.")
             )
             return result.partialRemoval == nil ? 0 : 1
         } catch {

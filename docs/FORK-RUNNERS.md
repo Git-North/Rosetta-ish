@@ -307,3 +307,26 @@ Hooks in upstream's files (what to re-check after each upstream merge):
 - NOTICE and README: the fork's sections are separate paragraphs.
 
 After a merge: build, run every upstream CI check (section 9), and `git grep -n 'fork:'` to confirm the hooks survived.
+
+## 11. The name: Rosetta-ish
+
+The fork shows the name **Rosetta-ish** (chosen 2026-12-11). Upstream's text says "Proton-ish" on hundreds of lines
+it keeps editing, so the name is not edited by hand: `scripts/fork/rename.py` applies it and `--undo` takes it off
+again, exactly (upstream never says "Rosetta-ish", so the swap is reversible). `--check` exits 1 if anything still
+needs renaming.
+
+- Renamed: text in Swift, C, shell and JS (not comment lines), the string catalog's keys and values together, the
+  app's `CFBundleName`, the built `.app` and `.zip` names (Makefile, CI workflows) and the Sparkle feed URL, which now
+  points at `Git-North/Rosetta-ish` releases so the app never offers Proton-ish's builds as updates. The feed's
+  `SUPublicEDKey` is still upstream's: before the fork publishes an update, it needs its own key.
+- Kept, because an installed copy depends on them or because they credit upstream: the support folder, dylib and
+  Steam tool ids (`protonish…`), the bundle id `com.magnuspladsen.protonish` (so it replaces Proton-ish in place and
+  keeps its settings), the keychain certificate "Proton-ish Local Signing", icon file names, links, and every
+  "X is a fork of Y" sentence with its translations. The fork's own credit is `Fork/ForkCredits.swift`.
+- README's preamble, NOTICE's last section and this file are written by hand.
+
+**Syncing with upstream:** `scripts/fork/sync-upstream.sh` (default `upstream/main`, else `origin/main`). In a
+temporary worktree next to the checkout it undoes the rename, merges upstream, redoes the rename, and puts the result
+on the current branch as one merge commit whose parents are the branch and upstream. Lines that only differ by the name
+therefore never conflict. If a fork hook conflicts, it stops and says where to resolve it; then run it again with
+`--continue`. Afterwards: build and run the checks of section 9.

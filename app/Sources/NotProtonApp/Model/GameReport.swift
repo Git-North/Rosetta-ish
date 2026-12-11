@@ -34,7 +34,7 @@ struct GameReport: Sendable, Equatable {
             URLQueryItem(name: "version", value: version),
             // Highball's ingest copies Session into the notes when the player leaves Notes empty,
             // so this is how its maintainer tells a Proton-ish report apart
-            URLQueryItem(name: "session", value: "Played through Proton-ish (macOS Steam), Highball engine \(engine)."),
+            URLQueryItem(name: "session", value: "Played through Rosetta-ish (macOS Steam), Highball engine \(engine)."),
         ]
         if let renderer { items.append(URLQueryItem(name: "renderer", value: renderer)) }
         if let settings { items.append(URLQueryItem(name: "settings", value: settings)) }
@@ -45,8 +45,8 @@ struct GameReport: Sendable, Equatable {
     }
 
     private var version: String {
-        guard let kitVersion else { return "Proton-ish \(appVersion)" }
-        return "Proton-ish \(appVersion), HighballKit \(kitVersion)"
+        guard let kitVersion else { return "Rosetta-ish \(appVersion)" }
+        return "Rosetta-ish \(appVersion), HighballKit \(kitVersion)"
     }
 
     // Engine ids are <arch>-<line>-r<N>; CrossOver builds are dotted numbers

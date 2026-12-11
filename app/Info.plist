@@ -23,7 +23,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Proton-ish</string>
+	<string>Rosetta-ish</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -39,7 +39,7 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>SUFeedURL</key>
-	<string>https://github.com/MagnusPladsen/Proton-ish/releases/download/update-feed/appcast.xml</string>
+	<string>https://github.com/Git-North/Rosetta-ish/releases/download/update-feed/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>79PzyxFS2reMeH0l3dRQkuWZwTSKX7ypBIcdQqBUSyQ=</string>
 </dict>

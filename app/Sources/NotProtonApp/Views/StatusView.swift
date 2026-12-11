@@ -170,7 +170,7 @@ struct StatusView: View {
     @State private var licenceSheet: HighballLicenceSheet.Mode?
 
     private static let updateBlockPrompt =
-        String(localized: "Steam client updates may break Proton-ish. If you don't want to wait for Proton-ish to be updated to be compatible with future Steam versions at the cost of not getting updates to the Steam client, you can stop the Steam client from updating itself.")
+        String(localized: "Steam client updates may break Rosetta-ish. If you don't want to wait for Rosetta-ish to be updated to be compatible with future Steam versions at the cost of not getting updates to the Steam client, you can stop the Steam client from updating itself.")
 
     var body: some View {
         Group {
@@ -223,7 +223,7 @@ struct StatusView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(
-                String(localized: "This will restore Steam itself to its original state but does not remove the support components used by Proton-ish.")
+                String(localized: "This will restore Steam itself to its original state but does not remove the support components used by Rosetta-ish.")
             )
         }
         .confirmationDialog(
@@ -241,7 +241,7 @@ struct StatusView: View {
             Text("CrossOver itself is not removed.")
         }
         .confirmationDialog(
-            String(localized: "Remove everything Proton-ish has created?"),
+            String(localized: "Remove everything Rosetta-ish has created?"),
             isPresented: asking(.removeEverything),
             titleVisibility: .visible
         ) {
@@ -264,7 +264,7 @@ struct StatusView: View {
         } message: {
             Text(
                 CrossOverLicense.notActivatedAdvice
-                    + String(localized: " Proton-ish can be deployed, but the CrossOver compatibility tool cannot be installed without a valid license.")
+                    + String(localized: " Rosetta-ish can be deployed, but the CrossOver compatibility tool cannot be installed without a valid license.")
             )
         }
         .task { if status.snapshot == nil { await status.refresh() } }
@@ -381,7 +381,7 @@ struct StatusView: View {
                 )
                 StatusRow(
                     title: String(localized: "Remove Everything"),
-                    value: String(localized: "Remove Proton-ish and restore Steam to its original state."),
+                    value: String(localized: "Remove Rosetta-ish and restore Steam to its original state."),
                     action: StatusAction(
                         label: String(localized: "Remove"),
                         role: .destructive,
@@ -440,7 +440,7 @@ struct StatusView: View {
         StatusAction(
             label: label,
             isProminent: prominent,
-            help: String(localized: "Install Proton-ish into Steam."),
+            help: String(localized: "Install Rosetta-ish into Steam."),
             isEnabled: status.canInstall
         ) {
             Task { await status.requestInstall() }
@@ -478,22 +478,22 @@ struct StatusView: View {
             }
             deploymentRow(.installed(version: version), payload: payload)
         case .newerInstalled:
-            StatusRow(title: "Proton-ish", value: String(localized: "A newer build is installed."), tone: .neutral,
-                      detail: String(localized: "Use the newer Proton-ish app to update or repair the installed files."))
+            StatusRow(title: "Rosetta-ish", value: String(localized: "A newer build is installed."), tone: .neutral,
+                      detail: String(localized: "Use the newer Rosetta-ish app to update or repair the installed files."))
         case .unavailable(let reason):
-            StatusRow(title: "Proton-ish", value: String(localized: "Could not check installed files."), tone: .warning, detail: reason)
+            StatusRow(title: "Rosetta-ish", value: String(localized: "Could not check installed files."), tone: .warning, detail: reason)
         case .update(let files):
-            StatusRow(title: "Proton-ish", value: String(localized: "Update available."), tone: .warning,
+            StatusRow(title: "Rosetta-ish", value: String(localized: "Update available."), tone: .warning,
                       detail: String(localized: "This app includes newer files than those installed for Steam."),
                       action: installAction(prominent: true, label: String(localized: "Update")))
                 .help(files.joined(separator: "\n"))
         case .repair(let files):
-            StatusRow(title: "Proton-ish", value: String(localized: "Installed files differ from this build."), tone: .warning,
+            StatusRow(title: "Rosetta-ish", value: String(localized: "Installed files differ from this build."), tone: .warning,
                       detail: String(localized: "Restore the files included with this app."),
                       action: installAction(prominent: true, label: String(localized: "Repair")))
                 .help(files.joined(separator: "\n"))
         case .unrecorded(let files):
-            StatusRow(title: "Proton-ish", value: String(localized: "Update available."), tone: .warning,
+            StatusRow(title: "Rosetta-ish", value: String(localized: "Update available."), tone: .warning,
                       detail: String(localized: "This app includes updated files for Steam."),
                       action: installAction(prominent: true, label: String(localized: "Update")))
                 .help(files.joined(separator: "\n"))
@@ -504,10 +504,10 @@ struct StatusView: View {
     private func deploymentRow(_ deployment: SteamDeployment, payload: PayloadState) -> some View {
         switch deployment {
         case .steamMissing:
-            StatusRow(title: "Proton-ish", value: String(localized: "Steam not found."), tone: .bad)
+            StatusRow(title: "Rosetta-ish", value: String(localized: "Steam not found."), tone: .bad)
         case .notInstalled:
             StatusRow(
-                title: "Proton-ish",
+                title: "Rosetta-ish",
                 value: String(localized: "Not installed."),
                 tone: .neutral,
                 action: installAction(prominent: true)
@@ -515,13 +515,13 @@ struct StatusView: View {
         case .installed(let version):
             if payload.isSteamComplete {
                 StatusRow(
-                    title: "Proton-ish",
+                    title: "Rosetta-ish",
                     value: String(localized: "Installed") + (version.map { " (\($0))" } ?? ""),
                     tone: .ok
                 )
             } else {
                 StatusRow(
-                    title: "Proton-ish",
+                    title: "Rosetta-ish",
                     value: String(localized: "Steam integration needs repair."),
                     tone: .warning,
                     detail: steamRepairDetail(payload),
@@ -530,17 +530,17 @@ struct StatusView: View {
             }
         case .outdated(_, let bundled):
             StatusRow(
-                title: "Proton-ish",
+                title: "Rosetta-ish",
                 value: String(localized: "Update available (\(bundled))."),
                 tone: .warning,
                 action: installAction(prominent: true)
             )
         case .foreign:
             StatusRow(
-                title: "Proton-ish",
+                title: "Rosetta-ish",
                 value: String(localized: "Another dylib is present."),
                 tone: .warning,
-                detail: String(localized: "Repair your Steam install before installing Proton-ish.")
+                detail: String(localized: "Repair your Steam install before installing Rosetta-ish.")
             )
         }
     }
@@ -550,11 +550,11 @@ struct StatusView: View {
             title: String(localized: "Block Steam client updates"),
             value: blocked
                 ? String(localized: "The Steam client will not update itself.")
-                : String(localized: "A Steam client update may break Proton-ish."),
+                : String(localized: "A Steam client update may break Rosetta-ish."),
             toggle: blockUpdates
         )
         .disabled(!status.isIdle)
-        .help("Steam client updates may break Proton-ish.")
+        .help("Steam client updates may break Rosetta-ish.")
     }
 
     private var rumble: Binding<Bool> {
@@ -637,8 +637,8 @@ struct StatusView: View {
             StatusRow(
                 title: String(localized: "Highball engine"),
                 value: snapshot.highball.contains(where: \.isUsable)
-                    ? String(localized: "Newer than the engine you have set up. Proton-ish can download it; games keep their engine until you pick the new one.")
-                    : String(localized: "Not installed. Proton-ish can download it; the Highball app is not needed."),
+                    ? String(localized: "Newer than the engine you have set up. Rosetta-ish can download it; games keep their engine until you pick the new one.")
+                    : String(localized: "Not installed. Rosetta-ish can download it; the Highball app is not needed."),
                 tone: .info,
                 detail: build.bundleVersion,
                 action: StatusAction(
@@ -899,7 +899,7 @@ struct StatusView: View {
         StatusAction(
             label: label,
             role: .destructive,
-            help: String(localized: "Delete Proton-ish's copy of this build."),
+            help: String(localized: "Delete Rosetta-ish's copy of this build."),
             isEnabled: status.canInstall
         ) {
             status.requestBuildRemoval(build)
@@ -925,11 +925,11 @@ struct StatusView: View {
     @ViewBuilder
     private func componentsSection(_ payload: PayloadState) -> some View {
         if let problem = payload.manifestProblem {
-            Section("Proton-ish Components") {
+            Section("Rosetta-ish Components") {
                 StatusRow(title: String(localized: "Components"), value: String(localized: "Component list unreadable."), tone: .bad, detail: problem)
             }
         } else if payload.isComplete {
-            Section("Proton-ish Components") {
+            Section("Rosetta-ish Components") {
                 StatusRow(
                     title: String(localized: "Components"), value: String(localized: "Ready."), tone: .ok,
                     trailing: status.bridgeCopyBytes > 0
@@ -937,11 +937,11 @@ struct StatusView: View {
                 )
             }
         } else if payload.isEmpty {
-            Section("Proton-ish Components") {
+            Section("Rosetta-ish Components") {
                 StatusRow(title: String(localized: "Components"), value: String(localized: "Not yet deployed."), tone: .neutral)
             }
         } else {
-            Section("Proton-ish Components") {
+            Section("Rosetta-ish Components") {
                 if !payload.missing.isEmpty || !payload.missingHelpers.isEmpty {
                     let names = (payload.missing.map(\.path) + payload.missingHelpers).joined(separator: ", ")
                     StatusRow(

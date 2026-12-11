@@ -108,8 +108,8 @@ final class RebuildProgressWindow {
 
     func show(game name: String?, phase current: RebuildPhase) {
         message.stringValue = name.map {
-            String(localized: "Proton-ish is rebuilding the prefix for \($0).")
-        } ?? String(localized: "Proton-ish is rebuilding this game's prefix.")
+            String(localized: "Rosetta-ish is rebuilding the prefix for \($0).")
+        } ?? String(localized: "Rosetta-ish is rebuilding this game's prefix.")
         phase.stringValue = switch current {
         case .settingUp: String(localized: "Rebuilding…")
         case .copying: String(localized: "Copying your files…")

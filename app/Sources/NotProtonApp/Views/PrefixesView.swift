@@ -19,7 +19,7 @@ struct PrefixesView: View {
                     String(localized: "No Prefixes"),
                     systemImage: "externaldrive",
                     description: Text(
-                        String(localized: "A prefix appears here once a Windows game has been launched through Proton-ish.")
+                        String(localized: "A prefix appears here once a Windows game has been launched through Rosetta-ish.")
                     )
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

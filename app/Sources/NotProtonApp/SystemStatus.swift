@@ -326,7 +326,7 @@ final class SystemStatus {
         if SupportPaths.Steam.isUnreachable(current) {
             let alert = NSAlert()
             alert.messageText = String(localized: "Steam at \(current.path(percentEncoded: false)) isn't connected.")
-            alert.informativeText = String(localized: "If Proton-ish is installed there, it will stay installed. Continue anyway?")
+            alert.informativeText = String(localized: "If Rosetta-ish is installed there, it will stay installed. Continue anyway?")
             alert.addButton(withTitle: String(localized: "Continue Anyway"))
             alert.addButton(withTitle: String(localized: "Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
@@ -360,11 +360,11 @@ final class SystemStatus {
             return String(localized: "\(picked.lastPathComponent) is not Steam.")
         }
         guard !picked.path(percentEncoded: false).contains(":") else {
-            return String(localized: "Proton-ish cannot use Steam from a folder with a colon in its name.")
+            return String(localized: "Rosetta-ish cannot use Steam from a folder with a colon in its name.")
         }
         let deployed = SupportPaths.Steam.deployedDylib(inBundle: current).path(percentEncoded: false)
         if let insert, insert.split(separator: ":").contains(Substring(deployed)) {
-            return String(localized: "Proton-ish is installed in \(current.path(percentEncoded: false)). Use Repair Steam to remove it before choosing another copy of Steam.")
+            return String(localized: "Rosetta-ish is installed in \(current.path(percentEncoded: false)). Use Repair Steam to remove it before choosing another copy of Steam.")
         }
         return nil
     }
@@ -507,7 +507,7 @@ final class SystemStatus {
         await perform(from: HighballInstaller.step) { progress in
             guard let build = HighballInstaller.build else {
                 throw StepFailure(step: HighballInstaller.step,
-                                  detail: String(localized: "This build of Proton-ish supports no Highball engine."))
+                                  detail: String(localized: "This build of Rosetta-ish supports no Highball engine."))
             }
             let payload = try InstallPayload.locate()
             try await HighballInstaller.run(
@@ -517,7 +517,7 @@ final class SystemStatus {
                 progress: progress)
             guard let engine = HighballSource.discover().first(where: { $0.id == build.bundleVersion && $0.isUsable }) else {
                 throw StepFailure(step: HighballInstaller.step,
-                                  detail: String(localized: "The engine downloaded, but Proton-ish cannot use it. Open Proton-ish's log for details."))
+                                  detail: String(localized: "The engine downloaded, but Rosetta-ish cannot use it. Open Rosetta-ish's log for details."))
             }
             let lock = try DeploymentContent.acquireInstallationLock()
             defer { lock.release() }
@@ -562,7 +562,7 @@ final class SystemStatus {
         if let newer = engines.first(where: { $0.id.hasPrefix("x64-crossover") }) {
             return String(localized: "Highball engine \(newer.id) isn't supported yet.")
         }
-        return String(localized: "Proton-ish needs Highball's Wine 11 engine. Switch an environment to Wine 11 in its settings in Highball.")
+        return String(localized: "Rosetta-ish needs Highball's Wine 11 engine. Switch an environment to Wine 11 in its settings in Highball.")
     }
 
     func fetchValveBinaries() async {
@@ -590,7 +590,7 @@ final class SystemStatus {
             }
         }.value
         guard !running else {
-            throw StepFailure(step: SteamInstaller.step, detail: String(localized: "A game or Wine tool is running. Quit it before updating Proton-ish."))
+            throw StepFailure(step: SteamInstaller.step, detail: String(localized: "A game or Wine tool is running. Quit it before updating Rosetta-ish."))
         }
     }
 
@@ -602,7 +602,7 @@ final class SystemStatus {
         snapshot?.installContent = content
         guard !content.blocksInstallation else {
             throw StepFailure(step: SteamInstaller.step,
-                              detail: String(localized: "Installation is blocked. Refresh Status and use the Proton-ish app that installed this build."))
+                              detail: String(localized: "Installation is blocked. Refresh Status and use the Rosetta-ish app that installed this build."))
         }
     }
 
@@ -614,7 +614,7 @@ final class SystemStatus {
                 try SteamInstaller.run(holdingInstallationLock: true, report: { progress($0.label) })
             }.value
 
-            var parts = [String(localized: "Proton-ish successfully installed.")]
+            var parts = [String(localized: "Rosetta-ish successfully installed.")]
             if result.stoppedClient { parts.append(Self.restartHint) }
             if result.permissionsResetFailed { parts.append(Self.permissionsHint) }
             let install = usableCrossOver
@@ -710,8 +710,8 @@ final class SystemStatus {
 
             if let partial = result.partialRemoval { return partial }
             let removed = result.steamNeedsRedownload
-                ? String(localized: "Proton-ish has been removed. Steam could not be restored. Reinstall Steam from steampowered.com before using it again.")
-                : String(localized: "Proton-ish has been removed.")
+                ? String(localized: "Rosetta-ish has been removed. Steam could not be restored. Reinstall Steam from steampowered.com before using it again.")
+                : String(localized: "Rosetta-ish has been removed.")
             return result.permissionsResetFailed ? [removed, Self.permissionsHint].joined(separator: " ") : removed
         }
     }

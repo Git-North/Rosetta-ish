@@ -47,8 +47,8 @@ struct GameReportTests {
         #expect(query["renderer"] == "dxmt")
         #expect(query["chip"] == "Apple M1 Pro")
         #expect(query["macos"] == "26.6.2")
-        #expect(query["version"] == "Proton-ish 1.0.5, HighballKit 0.10.22")
-        #expect(query["session"] == "Played through Proton-ish (macOS Steam), Highball engine x64-crossover26.3-r27.")
+        #expect(query["version"] == "Rosetta-ish 1.0.5, HighballKit 0.10.22")
+        #expect(query["session"] == "Played through Rosetta-ish (macOS Steam), Highball engine x64-crossover26.3-r27.")
     }
 
     @Test("Highball's settings summary from the launch fills Environment settings")
@@ -69,7 +69,7 @@ struct GameReportTests {
     func missingFacts() {
         let query = fields(report(renderer: nil, kitVersion: nil).url)
         #expect(query["renderer"] == nil)
-        #expect(query["version"] == "Proton-ish 1.0.5")
+        #expect(query["version"] == "Rosetta-ish 1.0.5")
     }
 
     @Test("A title keeps its punctuation")

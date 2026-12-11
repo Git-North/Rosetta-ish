@@ -817,7 +817,7 @@ sigdb-install:
 	cp -f signatures/macos.arm64/*.json "$(SUPPORT_DIR)/signatures/macos.arm64/"
 	@echo "==> Installed: $(SUPPORT_DIR)/signatures/macos.arm64"
 
-LAUNCHABLE_BUNDLES := $(HOME)/Desktop/Proton-ish.app /Applications/Proton-ish.app
+LAUNCHABLE_BUNDLES := $(HOME)/Desktop/Rosetta-ish.app /Applications/Rosetta-ish.app
 
 FONT_FILES := --include='*/' --include='*.ttf' --include='*.ttc' --exclude='*'
 
@@ -899,9 +899,9 @@ app-payload: $(TARGET) $(OVERLAY_SHIM) $(PLUGIN_HOST) $(NPLOAD) $(ICONMAKER) $(A
 	echo "$$stamp" > "$(APP_PAYLOAD)/build-time"
 	@echo "==> Staged app payload in $(APP_PAYLOAD)"
 
-APP_BUNDLE  := $(OUT_DIR)/Proton-ish.app
+APP_BUNDLE  := $(OUT_DIR)/Rosetta-ish.app
 APP_BUNDLE_PAYLOAD := $(APP_BUNDLE)/Contents/Resources/NotProtonApp_NotProtonApp.bundle/Contents/Resources/payload
-APP_ZIP     := $(OUT_DIR)/Proton-ish.zip
+APP_ZIP     := $(OUT_DIR)/Rosetta-ish.zip
 APP_VERSION := $(shell sed -n 's/^\#define NOTPROTON_VERSION "\(.*\)"/\1/p' dylib/version.h)
 
 APP_SIGN_ID ?= -

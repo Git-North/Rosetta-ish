@@ -1273,7 +1273,7 @@ static char *var_rows(const char *home, const var_tools_t *vt, int quiet, np_ref
             continue;
         }
         if (var_bridge_hit(&list[i], hit, sizeof(hit))) {
-            if (!quiet) NP_WARN("variants: %s would change %s, which carries Proton-ish's Steam bridge, not offered",
+            if (!quiet) NP_WARN("variants: %s would change %s, which carries Rosetta-ish's Steam bridge, not offered",
                     list[i].name, hit);
             continue;
         }
@@ -1553,7 +1553,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
 
 #define NP_CX_REFUSED_ROW(RT, BARREL) \
     "(()=>{const EB=globalThis.MSCXLive||{},EL=EB.e||[],EN=+EB.en||0;if(!EN)return null;" \
-    "const T={\"unknown-field\":" NP_WEB_EN("%s is not a field that this version of Proton-ish recognizes") "," \
+    "const T={\"unknown-field\":" NP_WEB_EN("%s is not a field that this version of Rosetta-ish recognizes") "," \
     "\"empty-value\":" NP_WEB_EN("%s has no value") "," \
     "\"tab-in-value\":" NP_WEB_EN("%s has an unsupported character as its value") "," \
     "\"duplicate-field\":" NP_WEB_EN("%s is duplicated") "," \
@@ -1561,7 +1561,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "\"row-too-long\":" NP_WEB_EN("The row is too long") "," \
     "\"missing-required\":" NP_WEB_EN("%s is missing") "," \
     "\"bad-value\":" NP_WEB_EN("%s has an invalid value") "," \
-    "\"bad-type\":" NP_WEB_EN("%s is not a row type that Proton-ish supports") "," \
+    "\"bad-type\":" NP_WEB_EN("%s is not a row type that Rosetta-ish supports") "," \
     "\"slider-shape\":" NP_WEB_EN("The slider's values are invalid") "," \
     "\"bad-default\":" NP_WEB_EN("\\u201cdefault\\u201d has an invalid value") "," \
     "\"bad-id\":" NP_WEB_EN("The ID is invalid") "," \
@@ -1608,10 +1608,10 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
 #define NP_PREFIX_COPY NP_WEB_TEXT("Copying your files\\u2026", "Copying your files\\u2026", "Copia dei tuoi file\\u2026")
 #define NP_PREFIX_FINISH NP_WEB_TEXT("Finishing\\u2026", "Finishing\\u2026", "Ultimi passaggi\\u2026")
 #define NP_PREFIX_DONE NP_WEB_TEXT("Prefix rebuilt.", "Prefix rebuilt.", "Prefisso ricostruito.")
-#define NP_PREFIX_DONE_BACKUP NP_WEB_TEXT("Prefix rebuilt. A backup of the original is in Proton-ish's Prefixes view.", "Prefix rebuilt. A backup of the original is in Proton-ish's Prefixes view.", "Prefisso ricostruito. Il backup dell'originale \\u00e8 nella sezione Prefissi di Proton-ish.")
+#define NP_PREFIX_DONE_BACKUP NP_WEB_TEXT("Prefix rebuilt. A backup of the original is in Rosetta-ish's Prefixes view.", "Prefix rebuilt. A backup of the original is in Rosetta-ish's Prefixes view.", "Prefisso ricostruito. Il backup dell'originale \\u00e8 nella sezione Prefissi di Rosetta-ish.")
 #define NP_PREFIX_FAILED NP_WEB_TEXT("Prefix rebuild failed!", "Prefix rebuild failed!", "Ricostruzione del prefisso non riuscita.")
 #define NP_PREFIX_LOG NP_WEB_TEXT("Open Log", "Open Log", "Apri registro")
-#define NP_PREFIX_APP NP_WEB_TEXT("Couldn't find the Proton-ish app. Move Proton-ish to Applications, open it and click Install again.", "Couldn't find the Proton-ish app. Move Proton-ish to Applications, open it and click Install again.", "App Proton-ish non trovata. Sposta Proton-ish in Applicazioni, aprila e fai di nuovo clic su Installa.")
+#define NP_PREFIX_APP NP_WEB_TEXT("Couldn't find the Rosetta-ish app. Move Rosetta-ish to Applications, open it and click Install again.", "Couldn't find the Rosetta-ish app. Move Rosetta-ish to Applications, open it and click Install again.", "App Rosetta-ish non trovata. Sposta Rosetta-ish in Applicazioni, aprila e fai di nuovo clic su Installa.")
 
 #define NP_CX_PREFIX_ROW \
     "globalThis.MSCXPrefixRow=(e,id)=>{if(e.npApp===id)return;e.npStop&&e.npStop();e.npApp=id;let ter" \
@@ -1963,12 +1963,12 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "x[a]=(was||[]).concat(ks);npRedraw();" \
     "globalThis.MSCXSpecifyRoute(\"Protonish.DismissFixes#1\",app,ks.join(\"\\n\"))" \
     ".then(r=>{if(r&&r.BSuccess&&!r.BSuccess())throw\"result \"+r.GetEResult()})" \
-    ".catch(e=>{x[a]=was;npRedraw();console.error(\"Proton-ish: dismissing the fixes was not saved\",e)})}," \
+    ".catch(e=>{x[a]=was;npRedraw();console.error(\"Rosetta-ish: dismissing the fixes was not saved\",e)})}," \
     "npHideMark=k=>{const a=String(app),y=npLv.y,was=y[a];" \
     "y[a]=(was||[]).concat([k]);npRedraw();" \
     "globalThis.MSCXSpecifyRoute(\"Protonish.DismissMark#1\",app,k)" \
     ".then(r=>{if(r&&r.BSuccess&&!r.BSuccess())throw\"result \"+r.GetEResult()})" \
-    ".catch(e=>{y[a]=was;npRedraw();console.error(\"Proton-ish: dismissing the highlight was not saved\",e)})}," \
+    ".catch(e=>{y[a]=was;npRedraw();console.error(\"Rosetta-ish: dismissing the highlight was not saved\",e)})}," \
     "npRecB=npRec.length&&!(npHid&1)?(0," RT ".jsx)(" BARREL ".XY,{label:npL(\"Fixes for This Game\",\"Fixes for This Game\"," \
     "\"Fixes for This Game\"),children:(0," RT ".jsx)(" BARREL ".D0,{className:\"MSCXRec\"," \
     "label:npL(\"Fixes for this game are available\",\"Fixes for this game are available\",\"Fixes for this game are available\")," \
@@ -2095,10 +2095,10 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "[r,sr]=use(d0&&\"fex\"===d0.runner?1:0),[id,si]=use(d0?d0.id:\"\"),[,bump]=use(0),[ok,sok]=use(\"\"),all=" NP_CX_DEFAULTS "," \
     "fex=1===r,n=fex?\"fex\":\"rosetta\",b=BL.find(x=>x.id===id)," \
     "set=(nn,c)=>c?c.override||all[nn]||{}:all[nn]||{},DF=set(n,b),G=k=>DF[k]||\"\"," \
-    "q=f=>{Q=Q.then(f).catch(e=>console.error(\"Proton-ish: the defaults were not saved\",e))}," \
+    "q=f=>{Q=Q.then(f).catch(e=>console.error(\"Rosetta-ish: the defaults were not saved\",e))}," \
     "clr=()=>{gen++;sok(\"\")}," \
     "done=(x,f)=>{if(x.BSuccess()){f();bump(c=>c+1);return 1}" \
-    "console.error(\"Proton-ish: the defaults were not saved, result \"+x.GetEResult());return 0}," \
+    "console.error(\"Rosetta-ish: the defaults were not saved, result \"+x.GetEResult());return 0}," \
     "put=(rv,nn,c,d)=>(c?send(\"Protonish.SetToolDefaults#1\",0,c.id+\"\\n\"+ser(d))" \
     ":send(\"Protonish.SetDefaults#1\",rv,ser(d))).then(x=>done(x,()=>{c?c.override=d:all[nn]=d}))," \
     "s=ps=>{const rv=r,nn=n,c=b;clr();q(()=>{const d=Object.assign({},set(nn,c));" \
@@ -2107,7 +2107,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "apply=()=>{const nn=n,c=b,kk=kind;clr();const my=gen;" \
     "q(()=>{const d=Object.assign({},c.override||all[nn]||{});" \
     "return send(\"Protonish.ApplyToolDefaults#1\",0,c.id).then(x=>{" \
-    "if(" NP_STR(NP_COMPATSVC_PARTLY_APPLIED) "===x.GetEResult()){all[nn]=d;lost=1;globalThis.MSCXDefaultsLost=1;bump(c=>c+1);console.error(\"Proton-ish: Apply left some versions " \
+    "if(" NP_STR(NP_COMPATSVC_PARTLY_APPLIED) "===x.GetEResult()){all[nn]=d;lost=1;globalThis.MSCXDefaultsLost=1;bump(c=>c+1);console.error(\"Rosetta-ish: Apply left some versions " \
     "with their own settings, so Default Compatibility Settings are hidden until Steam restarts\");return}" \
     "done(x,()=>{all[nn]=d;BL.forEach(y=>{y.runner===nn&&(y.override=null)})})" \
     "&&my===gen&&sok(" NP_WEB_IS_IT "?\"Applicate. Ora tutti gli strumenti di compatibilit\\u00e0 \"+kk+\" usano queste impostazioni.\":\"Applied. Every \"+kk+\" Compatibility Tool now uses these settings.\")})})}," \
@@ -2117,7 +2117,7 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "onClick:f,children:t})},k);" \
     "eff(()=>{const on=e=>pickTool(e.detail);globalThis.addEventListener?.(\"mscxdefaulttool\",on);" \
     "return()=>globalThis.removeEventListener?.(\"mscxdefaulttool\",on)},[]);if(lost)return null;" \
-    "const NPS=(0," RT ".jsx)(" BARREL ".J1,{children:(0," RT ".jsx)(" BARREL ".XY,{label:" NP_WEB_TEXT("Proton-ish", "Proton-ish", "Proton-ish") "," \
+    "const NPS=(0," RT ".jsx)(" BARREL ".J1,{children:(0," RT ".jsx)(" BARREL ".XY,{label:" NP_WEB_TEXT("Rosetta-ish", "Rosetta-ish", "Rosetta-ish") "," \
     "children:[(0," RT ".jsx)(" BARREL ".y4,{label:" NP_WEB_TEXT("Game-Specific Plugins Are Shown as Available for Every Game", "Game-Specific Plugins Are Shown as Available for Every Game", "Game-Specific Plugins Are Shown as Available for Every Game") "," \
     "checked:!!" NP_CX_SHOW_ALL ",onChange:v=>q(()=>send(\"Protonish.SetShowAllPlugins#1\",v?1:0,\"\")" \
     ".then(x=>done(x,()=>{globalThis.MSCXShowAllPlugins=!!v})))},\"showall\")," \
@@ -2138,10 +2138,10 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "return()=>{const up=typeof globalThis.MSCXUseState==\"function\"&&typeof globalThis.MSCXUseEffect==\"function\"" \
     "&&typeof globalThis.MSCXSpecifyRoute==\"function\";" \
 "const dd=" NP_CX_DEFAULTS ";if(null===dd.rosetta||null===dd.fex){" \
-    "warned||(warned=1,console.error(\"Proton-ish: the saved defaults could not be read, so Default Compatibility Settings are hidden\"));" \
+    "warned||(warned=1,console.error(\"Rosetta-ish: the saved defaults could not be read, so Default Compatibility Settings are hidden\"));" \
     "return null}" \
     "if(up&&" NP_CX_BARREL_READY(BARREL) ")return(0," RT ".jsx)(I,{});" \
-    "up&&!warned&&(warned=1,console.error(\"Proton-ish: Steam renamed its settings components, so Default Compatibility Settings are hidden\"));" \
+    "up&&!warned&&(warned=1,console.error(\"Rosetta-ish: Steam renamed its settings components, so Default Compatibility Settings are hidden\"));" \
     "return null}})()"
 #define NP_CX_CAPTURE(BODY, RT, BARREL) \
     "((npReact,npUI)=>" BODY("npReact()", "npUI()") ")(()=>" RT ",()=>" BARREL ")"
@@ -2151,14 +2151,14 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "if(!e.b&&Date.now()-e.t>5000&&typeof g.MSCXRoute===\"function\"){e.b=1;" \
     "g.MSCXRoute(\"Protonish.PluginPresent#1\",a).then(j=>{const k=JSON.parse(j||\"[]\");" \
     "e.t=Date.now();if(JSON.stringify(k)!==JSON.stringify(e.k)){e.k=k;g.dispatchEvent?.(new CustomEvent(\"mscxplugins\"))}})" \
-    ".catch(x=>{e.t=Date.now();console.error(\"Proton-ish: present rows were not read\",x)}).finally(()=>{e.b=0})}" \
+    ".catch(x=>{e.t=Date.now();console.error(\"Rosetta-ish: present rows were not read\",x)}).finally(()=>{e.b=0})}" \
     "return e.k})"
 
 #define NP_CX_LIVE_FETCH \
     "(()=>{const g=globalThis;if(g.MSCXLiveBusy||typeof g.MSCXRoute!==\"function\")return;g.MSCXLiveBusy=1;" \
     "g.MSCXRoute(\"Protonish.GetPlugins#1\",0).then(j=>{if(!j||j===g.MSCXLiveRaw)return;const d=JSON.parse(j);" \
     "g.MSCXLiveRaw=j;g.MSCXLive=d;g.MSCXShowAllPlugins=!!d.s;g.MSCXFixNotices=+d.h||0;g.dispatchEvent?.(new CustomEvent(\"mscxplugins\"))})" \
-    ".catch(e=>console.error(\"Proton-ish: the plugin list was not refreshed\",e)).finally(()=>{g.MSCXLiveBusy=0})})"
+    ".catch(e=>console.error(\"Rosetta-ish: the plugin list was not refreshed\",e)).finally(()=>{g.MSCXLiveBusy=0})})"
 
 #define NP_CX_LIVE_WRAP(RT, C) \
     "((npR,C)=>{const W=p=>{const[,b]=globalThis.MSCXUseState(0);" \
@@ -2208,14 +2208,14 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "const pick=id=>id<2**31||typeof globalThis.MSCXRoute!==\"function\"?Promise.resolve(null):" \
     "Promise.all([det(id),globalThis.MSCXRoute(\"Protonish.PluginLaunch#1\",id)]).then(([d,j])=>{" \
     "const o=d?.strLaunchOptions||\"\",es=d?JSON.parse(j||\"[]\").filter(e=>on(o,e.k,e.on)):[];" \
-    "return es.length?es:null}).catch(e=>(console.error(\"Proton-ish: no plugin launch choices\",e),null));" \
+    "return es.length?es:null}).catch(e=>(console.error(\"Rosetta-ish: no plugin launch choices\",e),null));" \
     "const list=es=>es.map((e,i)=>({nIndex:i,strDescription:e.l,strGameName:\"\",eType:0}));" \
     "A.GetLaunchOptionsForApp=function(id,...r){return pick(id).then(es=>es?.length>1?list(es):opts.call(A,id,...r))};" \
     "A.RunGame=function(g,x,n,...r){let id=0;try{id=Number(BigInt(g)>>32n)}catch(e){}" \
     "const go=()=>run.call(A,g,x,n,...r),L=globalThis.MSCXLaunchOptions,P=globalThis.MSCXSpecifyRoute;" \
     "if(id<2**31||x||n!==-1||typeof L!==\"function\"||typeof P!==\"function\")return go();" \
     "const use=e=>P(\"Protonish.PluginLaunchPick#1\",id,e?.a||\"\").then(y=>y.BSuccess()||Promise.reject(y.GetEResult()))" \
-    ".catch(e=>console.error(\"Proton-ish: the launch choice was lost\",e)).then(go);" \
+    ".catch(e=>console.error(\"Rosetta-ish: the launch choice was lost\",e)).then(go);" \
     "pick(id).then(es=>!es?go():es.length<2?use(es[0]):L({appid:id,continue:i=>use(es[i]),onCancel:()=>{}},list(es)))}})();"
 
 // 1.0.x saved CrossOver settings without %command%, this migrates them.
@@ -2238,14 +2238,14 @@ static int out_expand(np_out_t *o, const char *replace, const np_cap_t *caps) {
     "for(let i=0;i<A.length;i+=20)await Promise.all(A.slice(i,i+20).map(async a=>{const id=a.appid;" \
     "const t=await Promise.race([window.appDetailsStore.RequestAppDetails(id)," \
     "new Promise(r=>setTimeout(r,5e3))]);" \
-    "if(!t){console.warn(\"Proton-ish: no details for app \"+id+\", its launch options were not moved\");return}" \
+    "if(!t){console.warn(\"Rosetta-ish: no details for app \"+id+\", its launch options were not moved\");return}" \
     "if(!(id<2147483648&&(t.vecPlatforms||[]).indexOf(\"osx\")>=0&&!t.strCompatToolName)){" \
     "const r=M(t.strLaunchOptions||\"\");" \
     "if(r!==null){SteamClient.Apps.SetAppLaunchOptions(id,r);n++;" \
-    "console.log(\"Proton-ish: moved the launch options of app \"+id)}}}));" \
-    "console.log(\"Proton-ish: checked the launch options of \"+A.length+\" apps, moved \"+n);" \
+    "console.log(\"Rosetta-ish: moved the launch options of app \"+id)}}}));" \
+    "console.log(\"Rosetta-ish: checked the launch options of \"+A.length+\" apps, moved \"+n);" \
     "localStorage.setItem(K,\"1\")" \
-    "}catch(e){console.error(\"Proton-ish: launch options migration failed\",e)}})()"
+    "}catch(e){console.error(\"Rosetta-ish: launch options migration failed\",e)}})()"
 
 static const np_gate_t g_gates_forcetool[] = {
     // SteamPlay settings section
@@ -2336,7 +2336,7 @@ static const np_gate_t g_gates_selecttool[] = {
       ".SendMsg(\"CompatManager.SpecifyCompatTool#1\",(0," NP_C7 ".I8)(" NP_C8 "," NP_C2 "),"
       NP_C9 ",{ePrivilege:1,eClientExecutionSite:2})}"
       "globalThis.MSCXSpecifyRoute=(npRt,npA,npX)=>{const npT=(0," NP_C4 ".OI)().GetDefaultTransport();"
-      "return!/^Protonish\\./.test(npRt)?Promise.reject(\"not a Proton-ish route\"):"
+      "return!/^Protonish\\./.test(npRt)?Promise.reject(\"not a Rosetta-ish route\"):"
       "npT==null?Promise.reject(\"Transport Error: no transport is available for request\"):"
       "npT.SendMsg(npRt,(0," NP_C7 ".I8)(" NP_C8 ",{appid:npA,tool_name:npX}),"
       NP_C9 ",{ePrivilege:1,eClientExecutionSite:2})},"
@@ -2365,7 +2365,7 @@ static const np_gate_t g_gates_selecttool[] = {
       NP_C7 ".SendMsg(\"CompatManager.GetCompatTools#1\",(0," NP_C1 ".I8)(" NP_C2 "," NP_C3 ")," NP_C4 ","
       "{ePrivilege:1,eClientExecutionSite:2})}"
       "globalThis.MSCXRoute=(r,id)=>{const t=(0," NP_C8 ".OI)().GetDefaultTransport();"
-      "return!/^Protonish\\./.test(r)?Promise.reject(\"not a Proton-ish route\"):t?t.SendMsg(r,(0," NP_C1 ".I8)(" NP_C2 ",{appid:id})," NP_C4 ",{ePrivilege:1,eClientExecutionSite:2})"
+      "return!/^Protonish\\./.test(r)?Promise.reject(\"not a Rosetta-ish route\"):t?t.SendMsg(r,(0," NP_C1 ".I8)(" NP_C2 ",{appid:id})," NP_C4 ",{ePrivilege:1,eClientExecutionSite:2})"
       ".then(x=>x.BSuccess()?x.Body().toObject().default_tool_identifier||\"\":Promise.reject(\"result \"+x.GetEResult()))"
       ":Promise.reject(\"no transport\")};" NP_CX_PREFIX_ROW NP_C5 ".GetCompatTools=" NP_C6 ";", 1, 1 },
     { "get is_invalid_os_type(){return this.most_available_per_client_data.is_invalid_os_type}",
@@ -2414,7 +2414,7 @@ static const np_gate_t g_gates_selecttool_ui[] = {
       ".SendMsg(`CompatManager.SpecifyCompatTool#1`," NP_C7 "(" NP_C8 "," NP_C2 ")," NP_C9
       ",{ePrivilege:1,eClientExecutionSite:2})}"
       "globalThis.MSCXSpecifyRoute=(npRt,npA,npX)=>{const npT=" NP_C4 "().GetDefaultTransport();"
-      "return!/^Protonish\\./.test(npRt)?Promise.reject(\"not a Proton-ish route\"):"
+      "return!/^Protonish\\./.test(npRt)?Promise.reject(\"not a Rosetta-ish route\"):"
       "npT==null?Promise.reject(\"Transport Error: no transport is available for request\"):"
       "npT.SendMsg(npRt," NP_C7 "(" NP_C8 ",{appid:npA,tool_name:npX}),"
       NP_C9 ",{ePrivilege:1,eClientExecutionSite:2})},"
@@ -2436,7 +2436,7 @@ static const np_gate_t g_gates_selecttool_ui[] = {
       ")=>{console.error(`Transport Error: no transport is available for request`)," NP_C10 "(`Transport Error: no transport is available for request`)}):" NP_C7 ".SendMsg(`CompatManager.GetCompatTools#1`,"
       NP_C1 "(" NP_C2 "," NP_C3 ")," NP_C4 ",{ePrivilege:1,eClientExecutionSite:2})}"
       "globalThis.MSCXRoute=(r,id)=>{const t=" NP_C8 "().GetDefaultTransport();"
-      "return!/^Protonish\\./.test(r)?Promise.reject(\"not a Proton-ish route\"):t?t.SendMsg(r," NP_C1 "(" NP_C2 ",{appid:id})," NP_C4 ",{ePrivilege:1,eClientExecutionSite:2})"
+      "return!/^Protonish\\./.test(r)?Promise.reject(\"not a Rosetta-ish route\"):t?t.SendMsg(r," NP_C1 "(" NP_C2 ",{appid:id})," NP_C4 ",{ePrivilege:1,eClientExecutionSite:2})"
       ".then(x=>x.BSuccess()?x.Body().toObject().default_tool_identifier||\"\":Promise.reject(\"result \"+x.GetEResult()))"
       ":Promise.reject(\"no transport\")};" NP_CX_PREFIX_ROW NP_C5 ".GetCompatTools=" NP_C6 ";", 1, 1 },
     { "get is_invalid_os_type(){return this.most_available_per_client_data.is_invalid_os_type}",

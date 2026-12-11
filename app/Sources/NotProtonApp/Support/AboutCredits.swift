@@ -16,7 +16,7 @@ enum AboutCredits {
     @MainActor
     static func show() {
         NSApplication.shared.orderFrontStandardAboutPanel(options: [
-            .credits: NSAttributedString(string: text)
+            .credits: NSAttributedString(string: ForkCredits.text + "\n\n" + text) // fork: Fork/ForkCredits.swift [Claude Opus 5.5, 2026-12-11]
         ])
         NSApplication.shared.activate()
     }

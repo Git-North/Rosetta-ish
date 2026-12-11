@@ -131,7 +131,7 @@ async function showAllCases(form) {
   let { g, sent, r } = openPage(form, BUILDS);
   t.ok(row(r(), label) && row(r(), label).props.checked === false, 'off by default');
   const secs = r().filter(x => x.type === 'Section').map(x => x.props.label);
-  t.ok(secs.indexOf('Proton-ish') >= 0 && secs.indexOf('Proton-ish') < secs.indexOf('Default Compatibility Settings'),
+  t.ok(secs.indexOf('Rosetta-ish') >= 0 && secs.indexOf('Rosetta-ish') < secs.indexOf('Default Compatibility Settings'),
        `in its own section above the defaults (${secs.join(', ')})`);
   row(r(), label).props.onChange(true);
   await settle(); await settle();
@@ -159,7 +159,7 @@ async function refusedCases(form) {
   const live = (e, en) => ({ s: 0, h: 0, r: {}, f: [], v: [], x: {}, y: {}, m: [], e, en });
   g.MSCXLive = live([{ s: 'NOTPROTON_A', c: 'unknown-field:wibble' }], 1);
   t.ok(bad() && bad().props.label === 'A plugin was not loaded'
-       && lines().join('|') === 'NOTPROTON_A: \u201cwibble\u201d is not a field that this version of Proton-ish recognizes',
+       && lines().join('|') === 'NOTPROTON_A: \u201cwibble\u201d is not a field that this version of Rosetta-ish recognizes',
        `one refusal (${bad() && lines().join('|')})`);
   g.MSCXLive = live([{ s: 'NOTPROTON_B', c: 'slider-shape' }, { s: 'NOTPROTON_C', c: 'bad-default' },
                      { s: '10-x.conf', c: 'no-header' }, { s: 'NOTPROTON_D', c: 'limit' },
@@ -169,10 +169,10 @@ async function refusedCases(form) {
     'NOTPROTON_B: The slider\'s values are invalid', 'NOTPROTON_C: \u201cdefault\u201d has an invalid value',
     '10-x.conf: The file doesn\'t start with a header', 'There are too many plugin rows',
     'NOTPROTON_F: \u201cbuild\u201d is duplicated too many times', 'NOTPROTON_G: The row is too long',
-    'NOTPROTON_H: \u201ctoggle\u201d is not a row type that Proton-ish supports', 'and 4 more'].join('|'),
+    'NOTPROTON_H: \u201ctoggle\u201d is not a row type that Rosetta-ish supports', 'and 4 more'].join('|'),
     `several, one line each (${bad() && lines().join('|')})`);
   g.MSCXLive = live([{ s: 'NOTPROTON_I', c: "unknown-field:$'x" }], 1);
-  t.ok(bad() && lines().join('|') === 'NOTPROTON_I: \u201c$\'x\u201d is not a field that this version of Proton-ish recognizes',
+  t.ok(bad() && lines().join('|') === 'NOTPROTON_I: \u201c$\'x\u201d is not a field that this version of Rosetta-ish recognizes',
        `a $ in a field name is shown as written (${bad() && lines().join('|')})`);
   return t.failed;
 }

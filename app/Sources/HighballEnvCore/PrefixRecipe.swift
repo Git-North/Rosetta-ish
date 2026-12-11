@@ -58,7 +58,7 @@ public enum PrefixRecipe {
         switch engineDecision(recipeEngine: recipe.engine, running: context.engineID, otherEngines: context.otherEngines) {
         case .skip(let verifiedOn):
             removeRegistryFile(context)
-            outcome.notes.append("recipe \(recipe.id) skipped: verified on \(verifiedOn), this engine is \(context.engineID); turn on Apply game fixes verified on other engines in Proton-ish, or set the launch option PROTONISH_RECIPE_OTHER_ENGINES=1")
+            outcome.notes.append("recipe \(recipe.id) skipped: verified on \(verifiedOn), this engine is \(context.engineID); turn on Apply game fixes verified on other engines in Rosetta-ish, or set the launch option PROTONISH_RECIPE_OTHER_ENGINES=1")
             return outcome
         case .applyWithNote(let verifiedOn):
             outcome.notes.append("recipe \(recipe.id) was verified on \(verifiedOn), this engine is \(context.engineID); applying anyway")

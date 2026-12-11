@@ -62,7 +62,7 @@ struct HighballLicenceSheet: View {
     private var intro: String {
         switch mode {
         case .download(let bytes):
-            String(localized: "Proton-ish downloads Highball's free Wine engine (\(bytes.formatted(.byteCount(style: .file)))) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start.")
+            String(localized: "Rosetta-ish downloads Highball's free Wine engine (\(bytes.formatted(.byteCount(style: .file)))) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start.")
         case .enable(let engine):
             String(localized: "D3DMetal is already part of \(engine.displayName). Accepting Apple's licence below lets games use it.")
         }

@@ -66,11 +66,11 @@ jobs:
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          ditto -x -k release/Proton-ish.zip release/extracted
-          codesign --verify --strict release/extracted/Proton-ish.app
-          actual=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' release/extracted/Proton-ish.app/Contents/Info.plist)
+          ditto -x -k release/Rosetta-ish.zip release/extracted
+          codesign --verify --strict release/extracted/Rosetta-ish.app
+          actual=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' release/extracted/Rosetta-ish.app/Contents/Info.plist)
           test "$actual" = "$VERSION"
-          make -s mincheck APP_BUNDLE=release/extracted/Proton-ish.app
+          make -s mincheck APP_BUNDLE=release/extracted/Rosetta-ish.app
 
       - name: Collect the release notes
         env:
@@ -109,7 +109,7 @@ jobs:
           prerelease=""
           case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
           gh release create "v$VERSION" \
-            release/Proton-ish.zip \
+            release/Rosetta-ish.zip \
             release/appcast.xml \
             --title "$VERSION" \
             --notes-file release/notes.md \
@@ -130,7 +130,7 @@ jobs:
             echo "TAP_TOKEN is not set, leaving the Homebrew cask alone"
             exit 0
           fi
-          sha=$(shasum -a 256 release/Proton-ish.zip | cut -d' ' -f1)
+          sha=$(shasum -a 256 release/Rosetta-ish.zip | cut -d' ' -f1)
           git clone -q --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/MagnusPladsen/homebrew-tap.git" tap
           sed -i '' -e "s/^  version \".*\"/  version \"$VERSION\"/" -e "s/^  sha256 \".*\"/  sha256 \"$sha\"/" tap/Casks/proton-ish.rb
           if git -C tap diff --quiet; then

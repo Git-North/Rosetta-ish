@@ -9,7 +9,7 @@ struct HighballEnvironmentTests {
         HighballEnvironment.lines(highball: highball, user: user, notes: notes)
     }
 
-    @Test("Variables that point at Proton-ish's engine and prefix are left to the run script")
+    @Test("Variables that point at Rosetta-ish's engine and prefix are left to the run script")
     func dropsOwnedKeys() {
         let out = lines(["WINEPREFIX": "/hb", "WINELOADER": "/hb/wine", "WINESERVER": "/hb/server", "PATH": "/hb/bin",
                          "WINEDLLPATH": "/hb/lib", "WINEUSERNAME": "x", "CX_ROOT": "/hb", "WINEDEBUG": "fixme-all",

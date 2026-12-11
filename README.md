@@ -1,4 +1,12 @@
-# Proton-ish
+# Rosetta-ish
+
+> **Rosetta-ish** is a fork of [Proton-ish](https://github.com/MagnusPladsen/Proton-ish) with two extra Wine runners
+> that need neither Rosetta 2 nor CrossOver, for the Macs after full Rosetta goes away (macOS 28):
+> **MetalSharp Wine** (arm64 Wine with FEX for x86 code) and **AArchX** (Proton-ish's Highball Wine started by AArchX's
+> `ocerz -native`). Neither has been tested in Steam yet. Everything below is Proton-ish's own README: its releases,
+> Homebrew cask, website and update feed are Proton-ish's, not this fork's. Rosetta-ish is not affiliated with or
+> endorsed by Proton-ish. How the fork is built and kept in step with Proton-ish: [docs/FORK-RUNNERS.md](docs/FORK-RUNNERS.md).
+
 
 [![Latest release](https://img.shields.io/github/v/release/MagnusPladsen/Proton-ish)](https://github.com/MagnusPladsen/Proton-ish/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/MagnusPladsen/Proton-ish/total)](https://github.com/MagnusPladsen/Proton-ish/releases)

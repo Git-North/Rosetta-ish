@@ -1,30 +1,30 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    " Proton-ish can be deployed, but the CrossOver compatibility tool cannot be installed without a valid license." : {
+    " Rosetta-ish can be deployed, but the CrossOver compatibility tool cannot be installed without a valid license." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Proton-ish kann bereitgestellt werden, aber das CrossOver-Kompatibilitätstool lässt sich ohne gültige Lizenz nicht installieren."
+            "value" : " Rosetta-ish kann bereitgestellt werden, aber das CrossOver-Kompatibilitätstool lässt sich ohne gültige Lizenz nicht installieren."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Proton-ish peut être déployé, mais l'outil de compatibilité CrossOver ne peut pas être installé sans licence valide."
+            "value" : " Rosetta-ish peut être déployé, mais l'outil de compatibilité CrossOver ne peut pas être installé sans licence valide."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " Proton-ish può essere installato, ma lo strumento di compatibilità di CrossOver non può essere installato senza una licenza valida."
+            "value" : " Rosetta-ish può essere installato, ma lo strumento di compatibilità di CrossOver non può essere installato senza una licenza valida."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " 可以部署 Proton-ish，但没有有效许可证时无法安装 CrossOver 兼容工具。"
+            "value" : " 可以部署 Rosetta-ish，但没有有效许可证时无法安装 CrossOver 兼容工具。"
           }
         }
       }
@@ -1160,30 +1160,30 @@
         }
       }
     },
-    "%@/%@ is not in the bridge. Install Proton-ish first." : {
+    "%@/%@ is not in the bridge. Install Rosetta-ish first." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@/%2$@ ist nicht in der Bridge. Installiere zuerst Proton-ish."
+            "value" : "%1$@/%2$@ ist nicht in der Bridge. Installiere zuerst Rosetta-ish."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@/%2$@ n'est pas dans le bridge. Installez d'abord Proton-ish."
+            "value" : "%1$@/%2$@ n'est pas dans le bridge. Installez d'abord Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@/%2$@ non è nel bridge. Installa prima Proton-ish."
+            "value" : "%1$@/%2$@ non è nel bridge. Installa prima Rosetta-ish."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "桥接组件中没有 %@/%@。请先安装 Proton-ish。"
+            "value" : "桥接组件中没有 %@/%@。请先安装 Rosetta-ish。"
           }
         }
       }
@@ -1608,114 +1608,114 @@
         }
       }
     },
-    "A Steam client update may break Proton-ish." : {
+    "A Steam client update may break Rosetta-ish." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Steam-Client-Update kann Proton-ish unbrauchbar machen."
+            "value" : "Ein Steam-Client-Update kann Rosetta-ish unbrauchbar machen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une mise à jour du client Steam peut casser Proton-ish."
+            "value" : "Une mise à jour du client Steam peut casser Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un aggiornamento del client Steam potrebbe rendere Proton-ish inutilizzabile."
+            "value" : "Un aggiornamento del client Steam potrebbe rendere Rosetta-ish inutilizzabile."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam 客户端更新可能导致 Proton-ish 无法使用。"
+            "value" : "Steam 客户端更新可能导致 Rosetta-ish 无法使用。"
           }
         }
       }
     },
-    "A game or Wine tool is running on build %@. Quit it before updating Proton-ish." : {
+    "A game or Wine tool is running on build %@. Quit it before updating Rosetta-ish." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Spiel oder Wine-Tool läuft mit Build %@. Beende es, bevor du Proton-ish aktualisierst."
+            "value" : "Ein Spiel oder Wine-Tool läuft mit Build %@. Beende es, bevor du Rosetta-ish aktualisierst."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un jeu ou un outil Wine tourne sur le build %@. Quittez-le avant de mettre à jour Proton-ish."
+            "value" : "Un jeu ou un outil Wine tourne sur le build %@. Quittez-le avant de mettre à jour Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un gioco o uno strumento di Wine è in esecuzione sulla build %@. Chiudilo prima di aggiornare Proton-ish."
+            "value" : "Un gioco o uno strumento di Wine è in esecuzione sulla build %@. Chiudilo prima di aggiornare Rosetta-ish."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有游戏或 Wine 工具正在使用构建版本 %@。请先退出，再更新 Proton-ish。"
+            "value" : "有游戏或 Wine 工具正在使用构建版本 %@。请先退出，再更新 Rosetta-ish。"
           }
         }
       }
     },
-    "A game or Wine tool is running. Quit it before removing Proton-ish." : {
+    "A game or Wine tool is running. Quit it before removing Rosetta-ish." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "A game or Wine tool is running. Quit it before removing Proton-ish."
+            "value" : "A game or Wine tool is running. Quit it before removing Rosetta-ish."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "A game or Wine tool is running. Quit it before removing Proton-ish."
+            "value" : "A game or Wine tool is running. Quit it before removing Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "A game or Wine tool is running. Quit it before removing Proton-ish."
+            "value" : "A game or Wine tool is running. Quit it before removing Rosetta-ish."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "A game or Wine tool is running. Quit it before removing Proton-ish."
+            "value" : "A game or Wine tool is running. Quit it before removing Rosetta-ish."
           }
         }
       }
     },
-    "A game or Wine tool is running. Quit it before updating Proton-ish." : {
+    "A game or Wine tool is running. Quit it before updating Rosetta-ish." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Spiel oder Wine-Tool läuft. Beende es, bevor du Proton-ish aktualisierst."
+            "value" : "Ein Spiel oder Wine-Tool läuft. Beende es, bevor du Rosetta-ish aktualisierst."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un jeu ou un outil Wine est en cours d'exécution. Quittez-le avant de mettre à jour Proton-ish."
+            "value" : "Un jeu ou un outil Wine est en cours d'exécution. Quittez-le avant de mettre à jour Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un gioco o uno strumento di Wine è in esecuzione. Chiudilo prima di aggiornare Proton-ish."
+            "value" : "Un gioco o uno strumento di Wine è in esecuzione. Chiudilo prima di aggiornare Rosetta-ish."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "有游戏或 Wine 工具正在运行。请先退出，再更新 Proton-ish。"
+            "value" : "有游戏或 Wine 工具正在运行。请先退出，再更新 Rosetta-ish。"
           }
         }
       }
@@ -1832,7 +1832,7 @@
         }
       }
     },
-    "A newer Proton-ish build is installed. Use that build to update or repair the installed files." : {
+    "A newer Rosetta-ish build is installed. Use that build to update or repair the installed files." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1843,19 +1843,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un build plus récent de Proton-ish est installé. Utilisez ce build pour mettre à jour ou réparer les fichiers installés."
+            "value" : "Un build plus récent de Rosetta-ish est installé. Utilisez ce build pour mettre à jour ou réparer les fichiers installés."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "È installata una build più recente di Proton-ish. Usa quella build per aggiornare o riparare i file installati."
+            "value" : "È installata una build più recente di Rosetta-ish. Usa quella build per aggiornare o riparare i file installati."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已安装较新的 Proton-ish 版本。请使用该版本更新或修复已安装的文件。"
+            "value" : "已安装较新的 Rosetta-ish 版本。请使用该版本更新或修复已安装的文件。"
           }
         }
       }
@@ -1888,58 +1888,58 @@
         }
       }
     },
-    "A prefix appears here once a Windows game has been launched through Proton-ish." : {
+    "A prefix appears here once a Windows game has been launched through Rosetta-ish." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Präfix erscheint hier, sobald ein Windows-Spiel über Proton-ish gestartet wurde."
+            "value" : "Ein Präfix erscheint hier, sobald ein Windows-Spiel über Rosetta-ish gestartet wurde."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un préfixe apparaît ici dès qu'un jeu Windows a été lancé via Proton-ish."
+            "value" : "Un préfixe apparaît ici dès qu'un jeu Windows a été lancé via Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un prefisso compare qui dopo che un gioco Windows è stato avviato tramite Proton-ish."
+            "value" : "Un prefisso compare qui dopo che un gioco Windows è stato avviato tramite Rosetta-ish."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通过 Proton-ish 启动 Windows 游戏后，对应的游戏容器就会显示在这里。"
+            "value" : "通过 Rosetta-ish 启动 Windows 游戏后，对应的游戏容器就会显示在这里。"
           }
         }
       }
     },
-    "About Proton-ish" : {
+    "About Rosetta-ish" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "About Proton-ish"
+            "value" : "About Rosetta-ish"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "About Proton-ish"
+            "value" : "About Rosetta-ish"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "About Proton-ish"
+            "value" : "About Rosetta-ish"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关于 Proton-ish"
+            "value" : "关于 Rosetta-ish"
           }
         }
       }
@@ -2252,30 +2252,30 @@
         }
       }
     },
-    "Another dylib is present. Repair your Steam install before installing Proton-ish." : {
+    "Another dylib is present. Repair your Steam install before installing Rosetta-ish." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine andere dylib ist vorhanden. Repariere deine Steam-Installation, bevor du Proton-ish installierst."
+            "value" : "Eine andere dylib ist vorhanden. Repariere deine Steam-Installation, bevor du Rosetta-ish installierst."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une autre dylib est présente. Réparez votre installation de Steam avant d'installer Proton-ish."
+            "value" : "Une autre dylib est présente. Réparez votre installation de Steam avant d'installer Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "È presente un'altra dylib. Ripara l'installazione di Steam prima di installare Proton-ish."
+            "value" : "È presente un'altra dylib. Ripara l'installazione di Steam prima di installare Rosetta-ish."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "检测到其他动态库。请先修复 Steam，再安装 Proton-ish。"
+            "value" : "检测到其他动态库。请先修复 Steam，再安装 Rosetta-ish。"
           }
         }
       }
@@ -3316,30 +3316,30 @@
         }
       }
     },
-    "Buying CrossOver is the most direct way to support future Wine development. Proton-ish fully supports it alongside Highball's engine, so you can use either." : {
+    "Buying CrossOver is the most direct way to support future Wine development. Rosetta-ish fully supports it alongside Highball's engine, so you can use either." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Buying CrossOver is the most direct way to support future Wine development. Proton-ish fully supports it alongside Highball's engine, so you can use either."
+            "value" : "Buying CrossOver is the most direct way to support future Wine development. Rosetta-ish fully supports it alongside Highball's engine, so you can use either."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Buying CrossOver is the most direct way to support future Wine development. Proton-ish fully supports it alongside Highball's engine, so you can use either."
+            "value" : "Buying CrossOver is the most direct way to support future Wine development. Rosetta-ish fully supports it alongside Highball's engine, so you can use either."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acquistare CrossOver è il modo più diretto per sostenere il futuro sviluppo di Wine. Proton-ish lo supporta pienamente accanto al motore di Highball, quindi puoi usare l'uno o l'altro."
+            "value" : "Acquistare CrossOver è il modo più diretto per sostenere il futuro sviluppo di Wine. Rosetta-ish lo supporta pienamente accanto al motore di Highball, quindi puoi usare l'uno o l'altro."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "购买 CrossOver 是支持 Wine 未来发展最直接的方式。Proton-ish 完整支持 CrossOver，也支持 Highball 的引擎，两者任你选用。"
+            "value" : "购买 CrossOver 是支持 Wine 未来发展最直接的方式。Rosetta-ish 完整支持 CrossOver，也支持 Highball 的引擎，两者任你选用。"
           }
         }
       }
@@ -4974,7 +4974,7 @@
         }
       }
     },
-    "Delete Proton-ish's copy of this build." : {
+    "Delete Rosetta-ish's copy of this build." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4985,19 +4985,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprimer la copie de ce build faite par Proton-ish."
+            "value" : "Supprimer la copie de ce build faite par Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elimina la copia di Proton-ish di questa build."
+            "value" : "Elimina la copia di Rosetta-ish di questa build."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除 Proton-ish 保存的此版本副本。"
+            "value" : "删除 Rosetta-ish 保存的此版本副本。"
           }
         }
       }
@@ -6010,7 +6010,7 @@
         }
       }
     },
-    "Find Proton-ish's components" : {
+    "Find Rosetta-ish's components" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6021,19 +6021,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rechercher les composants de Proton-ish"
+            "value" : "Rechercher les composants de Rosetta-ish"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ricerca dei componenti di Proton-ish"
+            "value" : "Ricerca dei componenti di Rosetta-ish"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查找 Proton-ish 组件"
+            "value" : "查找 Rosetta-ish 组件"
           }
         }
       }
@@ -6514,30 +6514,30 @@
         }
       }
     },
-    "If Proton-ish is installed there, it will stay installed. Continue anyway?" : {
+    "If Rosetta-ish is installed there, it will stay installed. Continue anyway?" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Falls Proton-ish dort installiert ist, bleibt es installiert. Trotzdem fortfahren?"
+            "value" : "Falls Rosetta-ish dort installiert ist, bleibt es installiert. Trotzdem fortfahren?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si Proton-ish y est installé, il le restera. Continuer quand même ?"
+            "value" : "Si Rosetta-ish y est installé, il le restera. Continuer quand même ?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se Proton-ish è installato lì, resterà installato. Continuare comunque?"
+            "value" : "Se Rosetta-ish è installato lì, resterà installato. Continuare comunque?"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如果 Proton-ish 安装在那里，它将保持安装状态。仍要继续吗？"
+            "value" : "如果 Rosetta-ish 安装在那里，它将保持安装状态。仍要继续吗？"
           }
         }
       }
@@ -6570,63 +6570,63 @@
         }
       }
     },
-    "Install Proton-ish" : {
+    "Install Rosetta-ish" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proton-ish installieren"
+            "value" : "Rosetta-ish installieren"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installer Proton-ish"
+            "value" : "Installer Rosetta-ish"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installazione di Proton-ish"
+            "value" : "Installazione di Rosetta-ish"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "安装 Proton-ish"
+            "value" : "安装 Rosetta-ish"
           }
         }
       }
     },
-    "Install Proton-ish into Steam." : {
+    "Install Rosetta-ish into Steam." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proton-ish in Steam installieren."
+            "value" : "Rosetta-ish in Steam installieren."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installer Proton-ish dans Steam."
+            "value" : "Installer Rosetta-ish dans Steam."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Installa Proton-ish in Steam."
+            "value" : "Installa Rosetta-ish in Steam."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将 Proton-ish 安装到 Steam。"
+            "value" : "将 Rosetta-ish 安装到 Steam。"
           }
         }
       }
     },
-    "Installation is blocked. Refresh Status and use the Proton-ish app that installed this build." : {
+    "Installation is blocked. Refresh Status and use the Rosetta-ish app that installed this build." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6637,19 +6637,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'installation est bloquée. Actualisez l'état et utilisez l'app Proton-ish qui a installé ce build."
+            "value" : "L'installation est bloquée. Actualisez l'état et utilisez l'app Rosetta-ish qui a installé ce build."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'installazione è bloccata. Aggiorna lo Stato e usa l'app Proton-ish che ha installato questa build."
+            "value" : "L'installazione è bloccata. Aggiorna lo Stato e usa l'app Rosetta-ish che ha installato questa build."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "安装已被阻止。请刷新“状态”页面，并使用此前安装此版本的 Proton-ish 应用。"
+            "value" : "安装已被阻止。请刷新“状态”页面，并使用此前安装此版本的 Rosetta-ish 应用。"
           }
         }
       }
@@ -7970,30 +7970,30 @@
         }
       }
     },
-    "Newer than the engine you have set up. Proton-ish can download it; games keep their engine until you pick the new one." : {
+    "Newer than the engine you have set up. Rosetta-ish can download it; games keep their engine until you pick the new one." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Newer than the engine you have set up. Proton-ish can download it; games keep their engine until you pick the new one."
+            "value" : "Newer than the engine you have set up. Rosetta-ish can download it; games keep their engine until you pick the new one."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Newer than the engine you have set up. Proton-ish can download it; games keep their engine until you pick the new one."
+            "value" : "Newer than the engine you have set up. Rosetta-ish can download it; games keep their engine until you pick the new one."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Newer than the engine you have set up. Proton-ish can download it; games keep their engine until you pick the new one."
+            "value" : "Newer than the engine you have set up. Rosetta-ish can download it; games keep their engine until you pick the new one."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "比你已设置的引擎更新。Proton-ish 可以下载它；在你选择新引擎之前，游戏继续使用原有引擎。"
+            "value" : "比你已设置的引擎更新。Rosetta-ish 可以下载它；在你选择新引擎之前，游戏继续使用原有引擎。"
           }
         }
       }
@@ -8334,58 +8334,58 @@
         }
       }
     },
-    "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Proton-ish downloads it from GitHub (%@)." : {
+    "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Rosetta-ish downloads it from GitHub (%@)." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Proton-ish downloads it from GitHub (%@)."
+            "value" : "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Rosetta-ish downloads it from GitHub (%@)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Proton-ish downloads it from GitHub (%@)."
+            "value" : "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Rosetta-ish downloads it from GitHub (%@)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Proton-ish downloads it from GitHub (%@)."
+            "value" : "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Rosetta-ish downloads it from GitHub (%@)."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Proton-ish downloads it from GitHub (%@)."
+            "value" : "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Rosetta-ish downloads it from GitHub (%@)."
           }
         }
       }
     },
-    "Not installed. Proton-ish can download it; the Highball app is not needed." : {
+    "Not installed. Rosetta-ish can download it; the Highball app is not needed." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Not installed. Proton-ish can download it; the Highball app is not needed."
+            "value" : "Not installed. Rosetta-ish can download it; the Highball app is not needed."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Not installed. Proton-ish can download it; the Highball app is not needed."
+            "value" : "Not installed. Rosetta-ish can download it; the Highball app is not needed."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Not installed. Proton-ish can download it; the Highball app is not needed."
+            "value" : "Not installed. Rosetta-ish can download it; the Highball app is not needed."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未安装。Proton-ish 可以下载它，无需安装 Highball 应用。"
+            "value" : "未安装。Rosetta-ish 可以下载它，无需安装 Highball 应用。"
           }
         }
       }
@@ -8782,30 +8782,30 @@
         }
       }
     },
-    "Open the folder Proton-ish reads plugins from." : {
+    "Open the folder Rosetta-ish reads plugins from." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Open the folder Proton-ish reads plugins from."
+            "value" : "Open the folder Rosetta-ish reads plugins from."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Open the folder Proton-ish reads plugins from."
+            "value" : "Open the folder Rosetta-ish reads plugins from."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Open the folder Proton-ish reads plugins from."
+            "value" : "Open the folder Rosetta-ish reads plugins from."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Open the folder Proton-ish reads plugins from."
+            "value" : "Open the folder Rosetta-ish reads plugins from."
           }
         }
       }
@@ -9258,292 +9258,6 @@
         }
       }
     },
-    "Proton-ish" : {
-      "localizations" : {
-
-      },
-      "shouldTranslate" : false
-    },
-    "Proton-ish Components" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish-Komponenten"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Composants de Proton-ish"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Componenti di Proton-ish"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 组件"
-          }
-        }
-      }
-    },
-    "Proton-ish cannot use Steam from a folder with a colon in its name." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish kann Steam nicht aus einem Ordner verwenden, dessen Name einen Doppelpunkt enthält."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish ne peut pas utiliser Steam depuis un dossier dont le nom contient deux-points."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish non può usare Steam da una cartella con i due punti nel nome."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 无法使用名称中含有冒号的文件夹中的 Steam。"
-          }
-        }
-      }
-    },
-    "Proton-ish carries no components." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish enthält keine Komponenten."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish ne contient aucun composant."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish non contiene componenti."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 未包含任何组件。"
-          }
-        }
-      }
-    },
-    "Proton-ish could not download the files it needs from %@. Please try again later." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish konnte die benötigten Dateien nicht von %@ laden. Bitte versuche es später erneut."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish n'a pas pu télécharger les fichiers nécessaires depuis %@. Veuillez réessayer plus tard."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish non è riuscito a scaricare da %@ i file che gli servono. Riprova più tardi."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 无法从 %@ 下载所需文件。请稍后重试。"
-          }
-        }
-      }
-    },
-    "Proton-ish could not reach %@'s servers. Please check your internet connection and try again." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish konnte die Server von %@ nicht erreichen. Bitte prüfe deine Internetverbindung und versuche es erneut."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish n'a pas pu joindre les serveurs de %@. Vérifiez votre connexion Internet et réessayez."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish non è riuscito a raggiungere i server di %@. Controlla la connessione a internet e riprova."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 无法连接 %@ 服务器。请检查网络连接，然后重试。"
-          }
-        }
-      }
-    },
-    "Proton-ish does not run %@ with Winetricks." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish führt %@ nicht mit Winetricks aus."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish n'exécute pas %@ avec Winetricks."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish non esegue %@ con Winetricks."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 不会通过 Winetricks 运行 %@。"
-          }
-        }
-      }
-    },
-    "Proton-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Proton-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Proton-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Proton-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 会使用 Highball 自己的安装程序，从 Highball 在 GitHub 上的发布页下载其免费的 Wine 引擎（%@）到 Highball 的文件夹。Apple 的 DirectX 12 转换层 D3DMetal 随之附带，仅在您接受下方 Apple 许可协议后才会使用。若不接受，游戏将使用 DXMT 或 DXVK，仅支持 DirectX 12 的游戏将无法启动。"
-          }
-        }
-      }
-    },
-    "Proton-ish has been partially removed, because Steam at %@ cannot be found. Delete that copy of Steam and reinstall it to fully remove Proton-ish." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish wurde nur teilweise entfernt, weil Steam unter %@ nicht gefunden wurde. Lösche diese Steam-Kopie und installiere Steam neu, um Proton-ish vollständig zu entfernen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish a été partiellement supprimé, car Steam est introuvable à %@. Supprimez cette copie de Steam et réinstallez-la pour supprimer complètement Proton-ish."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish è stato rimosso solo in parte, perché Steam in %@ non si trova. Elimina quella copia di Steam e reinstallala per rimuovere del tutto Proton-ish."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 仅被部分移除，因为找不到位于 %@ 的 Steam。请删除该 Steam 并重新安装，以完全移除 Proton-ish。"
-          }
-        }
-      }
-    },
-    "Proton-ish has been removed." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish wurde entfernt."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish a été supprimé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish è stato rimosso."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 已移除。"
-          }
-        }
-      }
-    },
-    "Proton-ish has been removed. Steam could not be restored. Reinstall Steam from steampowered.com before using it again." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish wurde entfernt. Steam konnte nicht wiederhergestellt werden. Installiere Steam von steampowered.com neu, bevor du es wieder verwendest."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish a été supprimé. Steam n'a pas pu être restauré. Réinstallez Steam depuis steampowered.com avant de l'utiliser à nouveau."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish è stato rimosso. Non è stato possibile ripristinare Steam: reinstallalo da steampowered.com prima di usarlo di nuovo."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 已移除，但需要重新下载 Steam。请联网后再次执行“修复 Steam”。"
-          }
-        }
-      }
-    },
     "Proton-ish is a fork of NotProton by NotProtonNot (https://github.com/NotProtonNot/NotProton), released under GPLv3. It is not affiliated with or endorsed by NotProton, Valve, CodeWeavers or Highball. It uses Highball's HighballKit (GPLv3) and highball-db game data (CC0) by Gauthier Piarrette (https://github.com/gauthierpiarrette/highball)." : {
       "localizations" : {
         "de" : {
@@ -9596,202 +9310,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Proton-ish 是 NotProtonNot/NotProton 的分支，并使用 Highball 的引擎运行游戏。感谢你们两者。"
-          }
-        }
-      }
-    },
-    "Proton-ish is free, and so is Highball's engine. Both run on Wine, and most Wine development is done by CodeWeavers, the company behind CrossOver." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Proton-ish is free, and so is Highball's engine. Both run on Wine, and most Wine development is done by CodeWeavers, the company behind CrossOver."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Proton-ish is free, and so is Highball's engine. Both run on Wine, and most Wine development is done by CodeWeavers, the company behind CrossOver."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish è gratuito, e lo è anche il motore di Highball. Entrambi si basano su Wine, e la maggior parte dello sviluppo di Wine è opera di CodeWeavers, l'azienda che sviluppa CrossOver."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 是免费的，Highball 的引擎也是。两者都基于 Wine 运行，而 Wine 的大部分开发工作由 CrossOver 背后的公司 CodeWeavers 完成。"
-          }
-        }
-      }
-    },
-    "Proton-ish is installed in %@. Use Repair Steam to remove it before choosing another copy of Steam." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish ist in %@ installiert. Entferne es mit „Steam reparieren“, bevor du eine andere Steam-Kopie wählst."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish est installé dans %@. Utilisez « Réparer Steam » pour le supprimer avant de choisir une autre copie de Steam."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish è installato in %@. Usa Ripara Steam per rimuoverlo prima di scegliere un'altra copia di Steam."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 已安装在 %@ 中。请先使用“修复 Steam”将其移除，再选择另一份 Steam。"
-          }
-        }
-      }
-    },
-    "Proton-ish is rebuilding the prefix for %@." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish erstellt das Präfix für %@ neu."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish reconstruit le préfixe de %@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish sta ricostruendo il prefisso di %@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Proton-ish is rebuilding the prefix for %@."
-          }
-        }
-      }
-    },
-    "Proton-ish is rebuilding this game's prefix." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish erstellt das Präfix dieses Spiels neu."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish reconstruit le préfixe de ce jeu."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish sta ricostruendo il prefisso di questo gioco."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Proton-ish is rebuilding this game's prefix."
-          }
-        }
-      }
-    },
-    "Proton-ish needs Highball's Wine 11 engine. Switch an environment to Wine 11 in its settings in Highball." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Proton-ish needs Highball's Wine 11 engine. Switch an environment to Wine 11 in its settings in Highball."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Proton-ish needs Highball's Wine 11 engine. Switch an environment to Wine 11 in its settings in Highball."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Proton-ish needs Highball's Wine 11 engine. Switch an environment to Wine 11 in its settings in Highball."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 需要 Highball 的 Wine 11 引擎。请在 Highball 中将某个环境的设置切换为 Wine 11。"
-          }
-        }
-      }
-    },
-    "Proton-ish needs the App Management permission." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish benötigt die Berechtigung „App-Verwaltung“."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish a besoin de l'autorisation « Gestion des apps »."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish ha bisogno del permesso Gestione app."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 需要“App 管理”权限。"
-          }
-        }
-      }
-    },
-    "Proton-ish successfully installed." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish wurde erfolgreich installiert."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish a été installé avec succès."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish installato correttamente."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proton-ish 安装成功。"
           }
         }
       }
@@ -10692,58 +10210,58 @@
         }
       }
     },
-    "Remove Proton-ish" : {
+    "Remove Rosetta-ish" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proton-ish entfernen"
+            "value" : "Rosetta-ish entfernen"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprimer Proton-ish"
+            "value" : "Supprimer Rosetta-ish"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rimozione di Proton-ish"
+            "value" : "Rimozione di Rosetta-ish"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移除 Proton-ish"
+            "value" : "移除 Rosetta-ish"
           }
         }
       }
     },
-    "Remove Proton-ish and restore Steam to its original state." : {
+    "Remove Rosetta-ish and restore Steam to its original state." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proton-ish entfernen und Steam in den Originalzustand zurückversetzen."
+            "value" : "Rosetta-ish entfernen und Steam in den Originalzustand zurückversetzen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprimer Proton-ish et restaurer Steam dans son état d'origine."
+            "value" : "Supprimer Rosetta-ish et restaurer Steam dans son état d'origine."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rimuovi Proton-ish e riporta Steam allo stato originale."
+            "value" : "Rimuovi Rosetta-ish e riporta Steam allo stato originale."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移除 Proton-ish 并将 Steam 恢复原状。"
+            "value" : "移除 Rosetta-ish 并将 Steam 恢复原状。"
           }
         }
       }
@@ -10776,30 +10294,30 @@
         }
       }
     },
-    "Remove everything Proton-ish has created?" : {
+    "Remove everything Rosetta-ish has created?" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alles entfernen, was Proton-ish erstellt hat?"
+            "value" : "Alles entfernen, was Rosetta-ish erstellt hat?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprimer tout ce que Proton-ish a créé ?"
+            "value" : "Supprimer tout ce que Rosetta-ish a créé ?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rimuovere tutto ciò che Proton-ish ha creato?"
+            "value" : "Rimuovere tutto ciò che Rosetta-ish ha creato?"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移除 Proton-ish 创建的所有内容？"
+            "value" : "移除 Rosetta-ish 创建的所有内容？"
           }
         }
       }
@@ -11000,30 +10518,30 @@
         }
       }
     },
-    "Repair your Steam install before installing Proton-ish." : {
+    "Repair your Steam install before installing Rosetta-ish." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Repariere deine Steam-Installation, bevor du Proton-ish installierst."
+            "value" : "Repariere deine Steam-Installation, bevor du Rosetta-ish installierst."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réparez votre installation de Steam avant d'installer Proton-ish."
+            "value" : "Réparez votre installation de Steam avant d'installer Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ripara l'installazione di Steam prima di installare Proton-ish."
+            "value" : "Ripara l'installazione di Steam prima di installare Rosetta-ish."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请先修复 Steam，再安装 Proton-ish。"
+            "value" : "请先修复 Steam，再安装 Rosetta-ish。"
           }
         }
       }
@@ -11500,6 +11018,516 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未安装 Rosetta 2"
+          }
+        }
+      }
+    },
+    "Rosetta-ish" : {
+      "localizations" : {
+
+      },
+      "shouldTranslate" : false
+    },
+    "Rosetta-ish Components" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proton-ish-Komponenten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Composants de Rosetta-ish"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Componenti di Rosetta-ish"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 组件"
+          }
+        }
+      }
+    },
+    "Rosetta-ish cannot use Steam from a folder with a colon in its name." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish kann Steam nicht aus einem Ordner verwenden, dessen Name einen Doppelpunkt enthält."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish ne peut pas utiliser Steam depuis un dossier dont le nom contient deux-points."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish non può usare Steam da una cartella con i due punti nel nome."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 无法使用名称中含有冒号的文件夹中的 Steam。"
+          }
+        }
+      }
+    },
+    "Rosetta-ish carries no components." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish enthält keine Komponenten."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish ne contient aucun composant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish non contiene componenti."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 未包含任何组件。"
+          }
+        }
+      }
+    },
+    "Rosetta-ish could not download the files it needs from %@. Please try again later." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish konnte die benötigten Dateien nicht von %@ laden. Bitte versuche es später erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish n'a pas pu télécharger les fichiers nécessaires depuis %@. Veuillez réessayer plus tard."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish non è riuscito a scaricare da %@ i file che gli servono. Riprova più tardi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 无法从 %@ 下载所需文件。请稍后重试。"
+          }
+        }
+      }
+    },
+    "Rosetta-ish could not reach %@'s servers. Please check your internet connection and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish konnte die Server von %@ nicht erreichen. Bitte prüfe deine Internetverbindung und versuche es erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish n'a pas pu joindre les serveurs de %@. Vérifiez votre connexion Internet et réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish non è riuscito a raggiungere i server di %@. Controlla la connessione a internet e riprova."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 无法连接 %@ 服务器。请检查网络连接，然后重试。"
+          }
+        }
+      }
+    },
+    "Rosetta-ish does not run %@ with Winetricks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish führt %@ nicht mit Winetricks aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish n'exécute pas %@ avec Winetricks."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish non esegue %@ con Winetricks."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 不会通过 Winetricks 运行 %@。"
+          }
+        }
+      }
+    },
+    "Rosetta-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 会使用 Highball 自己的安装程序，从 Highball 在 GitHub 上的发布页下载其免费的 Wine 引擎（%@）到 Highball 的文件夹。Apple 的 DirectX 12 转换层 D3DMetal 随之附带，仅在您接受下方 Apple 许可协议后才会使用。若不接受，游戏将使用 DXMT 或 DXVK，仅支持 DirectX 12 的游戏将无法启动。"
+          }
+        }
+      }
+    },
+    "Rosetta-ish has been partially removed, because Steam at %@ cannot be found. Delete that copy of Steam and reinstall it to fully remove Rosetta-ish." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish wurde nur teilweise entfernt, weil Steam unter %@ nicht gefunden wurde. Lösche diese Steam-Kopie und installiere Steam neu, um Rosetta-ish vollständig zu entfernen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish a été partiellement supprimé, car Steam est introuvable à %@. Supprimez cette copie de Steam et réinstallez-la pour supprimer complètement Rosetta-ish."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish è stato rimosso solo in parte, perché Steam in %@ non si trova. Elimina quella copia di Steam e reinstallala per rimuovere del tutto Rosetta-ish."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 仅被部分移除，因为找不到位于 %@ 的 Steam。请删除该 Steam 并重新安装，以完全移除 Rosetta-ish。"
+          }
+        }
+      }
+    },
+    "Rosetta-ish has been removed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish wurde entfernt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish a été supprimé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish è stato rimosso."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 已移除。"
+          }
+        }
+      }
+    },
+    "Rosetta-ish has been removed. Steam could not be restored. Reinstall Steam from steampowered.com before using it again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish wurde entfernt. Steam konnte nicht wiederhergestellt werden. Installiere Steam von steampowered.com neu, bevor du es wieder verwendest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish a été supprimé. Steam n'a pas pu être restauré. Réinstallez Steam depuis steampowered.com avant de l'utiliser à nouveau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish è stato rimosso. Non è stato possibile ripristinare Steam: reinstallalo da steampowered.com prima di usarlo di nuovo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 已移除，但需要重新下载 Steam。请联网后再次执行“修复 Steam”。"
+          }
+        }
+      }
+    },
+    "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately."
+          }
+        }
+      }
+    },
+    "Rosetta-ish is free, and so is Highball's engine. Both run on Wine, and most Wine development is done by CodeWeavers, the company behind CrossOver." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish is free, and so is Highball's engine. Both run on Wine, and most Wine development is done by CodeWeavers, the company behind CrossOver."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish is free, and so is Highball's engine. Both run on Wine, and most Wine development is done by CodeWeavers, the company behind CrossOver."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish è gratuito, e lo è anche il motore di Highball. Entrambi si basano su Wine, e la maggior parte dello sviluppo di Wine è opera di CodeWeavers, l'azienda che sviluppa CrossOver."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 是免费的，Highball 的引擎也是。两者都基于 Wine 运行，而 Wine 的大部分开发工作由 CrossOver 背后的公司 CodeWeavers 完成。"
+          }
+        }
+      }
+    },
+    "Rosetta-ish is installed in %@. Use Repair Steam to remove it before choosing another copy of Steam." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish ist in %@ installiert. Entferne es mit „Steam reparieren“, bevor du eine andere Steam-Kopie wählst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish est installé dans %@. Utilisez « Réparer Steam » pour le supprimer avant de choisir une autre copie de Steam."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish è installato in %@. Usa Ripara Steam per rimuoverlo prima di scegliere un'altra copia di Steam."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 已安装在 %@ 中。请先使用“修复 Steam”将其移除，再选择另一份 Steam。"
+          }
+        }
+      }
+    },
+    "Rosetta-ish is rebuilding the prefix for %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish erstellt das Präfix für %@ neu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish reconstruit le préfixe de %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish sta ricostruendo il prefisso di %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish is rebuilding the prefix for %@."
+          }
+        }
+      }
+    },
+    "Rosetta-ish is rebuilding this game's prefix." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish erstellt das Präfix dieses Spiels neu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish reconstruit le préfixe de ce jeu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish sta ricostruendo il prefisso di questo gioco."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish is rebuilding this game's prefix."
+          }
+        }
+      }
+    },
+    "Rosetta-ish needs Highball's Wine 11 engine. Switch an environment to Wine 11 in its settings in Highball." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish needs Highball's Wine 11 engine. Switch an environment to Wine 11 in its settings in Highball."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish needs Highball's Wine 11 engine. Switch an environment to Wine 11 in its settings in Highball."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish needs Highball's Wine 11 engine. Switch an environment to Wine 11 in its settings in Highball."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 需要 Highball 的 Wine 11 引擎。请在 Highball 中将某个环境的设置切换为 Wine 11。"
+          }
+        }
+      }
+    },
+    "Rosetta-ish needs the App Management permission." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish benötigt die Berechtigung „App-Verwaltung“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish a besoin de l'autorisation « Gestion des apps »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish ha bisogno del permesso Gestione app."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 需要“App 管理”权限。"
+          }
+        }
+      }
+    },
+    "Rosetta-ish successfully installed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish wurde erfolgreich installiert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish a été installé avec succès."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish installato correttamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosetta-ish 安装成功。"
           }
         }
       }
@@ -12260,7 +12288,7 @@
         }
       }
     },
-    "Something is wrong with the downloaded files. Please check for a Proton-ish update." : {
+    "Something is wrong with the downloaded files. Please check for a Rosetta-ish update." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12271,19 +12299,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les fichiers téléchargés présentent un problème. Recherchez une mise à jour de Proton-ish."
+            "value" : "Les fichiers téléchargés présentent un problème. Recherchez une mise à jour de Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C'è un problema con i file scaricati. Controlla se c'è un aggiornamento di Proton-ish."
+            "value" : "C'è un problema con i file scaricati. Controlla se c'è un aggiornamento di Rosetta-ish."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下载的文件存在问题。请检查是否有新版 Proton-ish。"
+            "value" : "下载的文件存在问题。请检查是否有新版 Rosetta-ish。"
           }
         }
       }
@@ -12434,30 +12462,30 @@
       },
       "shouldTranslate" : false
     },
-    "Steam at %@ isn't connected, so Proton-ish can't be removed from it. All other Proton-ish data is removed, except for Windows Games and prefixes." : {
+    "Steam at %@ isn't connected, so Rosetta-ish can't be removed from it. All other Rosetta-ish data is removed, except for Windows Games and prefixes." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam unter %@ ist nicht verbunden, daher kann Proton-ish dort nicht entfernt werden. Alle anderen Proton-ish-Daten werden entfernt, außer Windows-Spielen und Präfixen."
+            "value" : "Steam unter %@ ist nicht verbunden, daher kann Rosetta-ish dort nicht entfernt werden. Alle anderen Proton-ish-Daten werden entfernt, außer Windows-Spielen und Präfixen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam à %@ n'est pas connecté, Proton-ish ne peut donc pas en être supprimé. Toutes les autres données de Proton-ish sont supprimées, sauf les jeux Windows et les préfixes."
+            "value" : "Steam à %@ n'est pas connecté, Rosetta-ish ne peut donc pas en être supprimé. Toutes les autres données de Rosetta-ish sont supprimées, sauf les jeux Windows et les préfixes."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam in %@ non è collegato, quindi Proton-ish non può esserne rimosso. Tutti gli altri dati di Proton-ish vengono rimossi, tranne i giochi Windows e i prefissi."
+            "value" : "Steam in %@ non è collegato, quindi Rosetta-ish non può esserne rimosso. Tutti gli altri dati di Rosetta-ish vengono rimossi, tranne i giochi Windows e i prefissi."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "位于 %@ 的 Steam 未连接，因此无法从中移除 Proton-ish。其他所有 Proton-ish 数据都会被移除，但 Windows 游戏及游戏容器除外。"
+            "value" : "位于 %@ 的 Steam 未连接，因此无法从中移除 Rosetta-ish。其他所有 Rosetta-ish 数据都会被移除，但 Windows 游戏及游戏容器除外。"
           }
         }
       }
@@ -12546,58 +12574,58 @@
         }
       }
     },
-    "Steam client updates may break Proton-ish." : {
+    "Steam client updates may break Rosetta-ish." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam-Client-Updates können Proton-ish unbrauchbar machen."
+            "value" : "Steam-Client-Updates können Rosetta-ish unbrauchbar machen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les mises à jour du client Steam peuvent casser Proton-ish."
+            "value" : "Les mises à jour du client Steam peuvent casser Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gli aggiornamenti del client Steam potrebbero rendere Proton-ish inutilizzabile."
+            "value" : "Gli aggiornamenti del client Steam potrebbero rendere Rosetta-ish inutilizzabile."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam 客户端更新可能导致 Proton-ish 无法使用。"
+            "value" : "Steam 客户端更新可能导致 Rosetta-ish 无法使用。"
           }
         }
       }
     },
-    "Steam client updates may break Proton-ish. If you don't want to wait for Proton-ish to be updated to be compatible with future Steam versions at the cost of not getting updates to the Steam client, you can stop the Steam client from updating itself." : {
+    "Steam client updates may break Rosetta-ish. If you don't want to wait for Rosetta-ish to be updated to be compatible with future Steam versions at the cost of not getting updates to the Steam client, you can stop the Steam client from updating itself." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam-Client-Updates können Proton-ish unbrauchbar machen. Wenn du nicht warten willst, bis Proton-ish an künftige Steam-Versionen angepasst ist, kannst du verhindern, dass sich der Steam-Client selbst aktualisiert. Dafür erhältst du dann keine Updates mehr für den Steam-Client."
+            "value" : "Steam-Client-Updates können Rosetta-ish unbrauchbar machen. Wenn du nicht warten willst, bis Rosetta-ish an künftige Steam-Versionen angepasst ist, kannst du verhindern, dass sich der Steam-Client selbst aktualisiert. Dafür erhältst du dann keine Updates mehr für den Steam-Client."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les mises à jour du client Steam peuvent casser Proton-ish. Si vous ne voulez pas attendre que Proton-ish soit adapté aux futures versions de Steam, vous pouvez empêcher le client Steam de se mettre à jour, au prix de ne plus recevoir ses mises à jour."
+            "value" : "Les mises à jour du client Steam peuvent casser Rosetta-ish. Si vous ne voulez pas attendre que Rosetta-ish soit adapté aux futures versions de Steam, vous pouvez empêcher le client Steam de se mettre à jour, au prix de ne plus recevoir ses mises à jour."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gli aggiornamenti del client Steam potrebbero rendere Proton-ish inutilizzabile. Se non vuoi aspettare che Proton-ish venga aggiornato per le future versioni di Steam, puoi impedire al client Steam di aggiornarsi, rinunciando però ai suoi aggiornamenti."
+            "value" : "Gli aggiornamenti del client Steam potrebbero rendere Rosetta-ish inutilizzabile. Se non vuoi aspettare che Rosetta-ish venga aggiornato per le future versioni di Steam, puoi impedire al client Steam di aggiornarsi, rinunciando però ai suoi aggiornamenti."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam 客户端更新可能导致 Proton-ish 无法使用。你可以阻止 Steam 自动更新，避免等待 Proton-ish 适配新版本，但这也意味着无法及时获得 Steam 客户端的功能改进和安全更新。"
+            "value" : "Steam 客户端更新可能导致 Rosetta-ish 无法使用。你可以阻止 Steam 自动更新，避免等待 Rosetta-ish 适配新版本，但这也意味着无法及时获得 Steam 客户端的功能改进和安全更新。"
           }
         }
       }
@@ -12630,58 +12658,58 @@
         }
       }
     },
-    "Steam has a different copy of Proton-ish, installed by another account on this Mac. Update Proton-ish from that account, then try again." : {
+    "Steam has a different copy of Rosetta-ish, installed by another account on this Mac. Update Rosetta-ish from that account, then try again." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam enthält eine andere Proton-ish-Kopie, die von einem anderen Benutzer auf diesem Mac installiert wurde. Aktualisiere Proton-ish über diesen Benutzer und versuche es dann erneut."
+            "value" : "Steam enthält eine andere Proton-ish-Kopie, die von einem anderen Benutzer auf diesem Mac installiert wurde. Aktualisiere Rosetta-ish über diesen Benutzer und versuche es dann erneut."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam contient une autre copie de Proton-ish, installée par un autre compte sur ce Mac. Mettez à jour Proton-ish depuis ce compte, puis réessayez."
+            "value" : "Steam contient une autre copie de Rosetta-ish, installée par un autre compte sur ce Mac. Mettez à jour Rosetta-ish depuis ce compte, puis réessayez."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam ha una copia diversa di Proton-ish, installata da un altro account su questo Mac. Aggiorna Proton-ish da quell'account, poi riprova."
+            "value" : "Steam ha una copia diversa di Rosetta-ish, installata da un altro account su questo Mac. Aggiorna Rosetta-ish da quell'account, poi riprova."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam 中的另一份 Proton-ish 是由本机其他账户安装的。请使用该账户更新 Proton-ish，然后重试。"
+            "value" : "Steam 中的另一份 Rosetta-ish 是由本机其他账户安装的。请使用该账户更新 Rosetta-ish，然后重试。"
           }
         }
       }
     },
-    "Steam has not been set up for Proton-ish, and this account cannot change it. Install from the account that owns Steam." : {
+    "Steam has not been set up for Rosetta-ish, and this account cannot change it. Install from the account that owns Steam." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam wurde nicht für Proton-ish eingerichtet, und dieser Benutzer kann das nicht ändern. Installiere über den Benutzer, dem Steam gehört."
+            "value" : "Steam wurde nicht für Rosetta-ish eingerichtet, und dieser Benutzer kann das nicht ändern. Installiere über den Benutzer, dem Steam gehört."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam n'a pas été configuré pour Proton-ish et ce compte ne peut pas le modifier. Installez depuis le compte propriétaire de Steam."
+            "value" : "Steam n'a pas été configuré pour Rosetta-ish et ce compte ne peut pas le modifier. Installez depuis le compte propriétaire de Steam."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam non è stato configurato per Proton-ish e questo account non può modificarlo. Installa dall'account a cui appartiene Steam."
+            "value" : "Steam non è stato configurato per Rosetta-ish e questo account non può modificarlo. Installa dall'account a cui appartiene Steam."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam 尚未配置 Proton-ish，当前账户无权修改。请使用安装 Steam 的账户执行安装。"
+            "value" : "Steam 尚未配置 Rosetta-ish，当前账户无权修改。请使用安装 Steam 的账户执行安装。"
           }
         }
       }
@@ -12714,30 +12742,30 @@
         }
       }
     },
-    "Steam is restored to its unmodified state and Proton-ish is removed, including the compatibility tool that lives inside the Steam folder. Windows games and Steam Play prefixes are not removed." : {
+    "Steam is restored to its unmodified state and Rosetta-ish is removed, including the compatibility tool that lives inside the Steam folder. Windows games and Steam Play prefixes are not removed." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam wird in den unveränderten Zustand zurückversetzt und Proton-ish entfernt, einschließlich des Kompatibilitätstools im Steam-Ordner. Windows-Spiele und Steam Play-Präfixe werden nicht entfernt."
+            "value" : "Steam wird in den unveränderten Zustand zurückversetzt und Rosetta-ish entfernt, einschließlich des Kompatibilitätstools im Steam-Ordner. Windows-Spiele und Steam Play-Präfixe werden nicht entfernt."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam est restauré dans son état non modifié et Proton-ish est supprimé, y compris l'outil de compatibilité situé dans le dossier Steam. Les jeux Windows et les préfixes Steam Play ne sont pas supprimés."
+            "value" : "Steam est restauré dans son état non modifié et Rosetta-ish est supprimé, y compris l'outil de compatibilité situé dans le dossier Steam. Les jeux Windows et les préfixes Steam Play ne sont pas supprimés."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam viene riportato allo stato originale e Proton-ish viene rimosso, compreso lo strumento di compatibilità nella cartella di Steam. I giochi Windows e i prefissi di Steam Play non vengono rimossi."
+            "value" : "Steam viene riportato allo stato originale e Rosetta-ish viene rimosso, compreso lo strumento di compatibilità nella cartella di Steam. I giochi Windows e i prefissi di Steam Play non vengono rimossi."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此操作会将 Steam 恢复为未修改的状态，并移除 Proton-ish（包括 Steam 文件夹内的兼容工具）。不会删除 Windows 游戏及 Steam Play 游戏容器。"
+            "value" : "此操作会将 Steam 恢复为未修改的状态，并移除 Rosetta-ish（包括 Steam 文件夹内的兼容工具）。不会删除 Windows 游戏及 Steam Play 游戏容器。"
           }
         }
       }
@@ -12798,30 +12826,30 @@
         }
       }
     },
-    "Steam is set up to inject a different dylib. Please repair Steam before installing Proton-ish." : {
+    "Steam is set up to inject a different dylib. Please repair Steam before installing Rosetta-ish." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam ist so eingerichtet, dass eine andere dylib geladen wird. Bitte repariere Steam, bevor du Proton-ish installierst."
+            "value" : "Steam ist so eingerichtet, dass eine andere dylib geladen wird. Bitte repariere Steam, bevor du Rosetta-ish installierst."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam est configuré pour injecter une autre dylib. Réparez Steam avant d'installer Proton-ish."
+            "value" : "Steam est configuré pour injecter une autre dylib. Réparez Steam avant d'installer Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam è configurato per caricare una dylib diversa. Ripara Steam prima di installare Proton-ish."
+            "value" : "Steam è configurato per caricare una dylib diversa. Ripara Steam prima di installare Rosetta-ish."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam 已配置为注入其他动态库。请先修复 Steam，再安装 Proton-ish。"
+            "value" : "Steam 已配置为注入其他动态库。请先修复 Steam，再安装 Rosetta-ish。"
           }
         }
       }
@@ -12882,30 +12910,30 @@
         }
       }
     },
-    "Steam was installed by another account on this Mac. Only that account can modify it. Log in to macOS with that account to reinstall Proton-ish." : {
+    "Steam was installed by another account on this Mac. Only that account can modify it. Log in to macOS with that account to reinstall Rosetta-ish." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam wurde von einem anderen Benutzer auf diesem Mac installiert. Nur dieser Benutzer kann es ändern. Melde dich mit diesem Benutzer bei macOS an, um Proton-ish neu zu installieren."
+            "value" : "Steam wurde von einem anderen Benutzer auf diesem Mac installiert. Nur dieser Benutzer kann es ändern. Melde dich mit diesem Benutzer bei macOS an, um Rosetta-ish neu zu installieren."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam a été installé par un autre compte sur ce Mac. Seul ce compte peut le modifier. Connectez-vous à macOS avec ce compte pour réinstaller Proton-ish."
+            "value" : "Steam a été installé par un autre compte sur ce Mac. Seul ce compte peut le modifier. Connectez-vous à macOS avec ce compte pour réinstaller Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam è stato installato da un altro account su questo Mac e solo quell'account può modificarlo. Accedi a macOS con quell'account per reinstallare Proton-ish."
+            "value" : "Steam è stato installato da un altro account su questo Mac e solo quell'account può modificarlo. Accedi a macOS con quell'account per reinstallare Rosetta-ish."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam 由这台 Mac 上的其他账户安装，只有该账户可以修改。请登录该账户，重新安装 Proton-ish。"
+            "value" : "Steam 由这台 Mac 上的其他账户安装，只有该账户可以修改。请登录该账户，重新安装 Rosetta-ish。"
           }
         }
       }
@@ -13022,7 +13050,7 @@
         }
       }
     },
-    "Steam's installed dylib does not match this account's build record. Finish or repair its installation with the Proton-ish app that last installed it." : {
+    "Steam's installed dylib does not match this account's build record. Finish or repair its installation with the Rosetta-ish app that last installed it." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13033,19 +13061,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La dylib installée de Steam ne correspond pas à l'enregistrement de build de ce compte. Terminez ou réparez son installation avec l'app Proton-ish qui l'a installée en dernier."
+            "value" : "La dylib installée de Steam ne correspond pas à l'enregistrement de build de ce compte. Terminez ou réparez son installation avec l'app Rosetta-ish qui l'a installée en dernier."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La dylib installata in Steam non corrisponde alla build registrata per questo account. Completa o ripara l'installazione con l'app Proton-ish che l'ha installata per ultima."
+            "value" : "La dylib installata in Steam non corrisponde alla build registrata per questo account. Completa o ripara l'installazione con l'app Rosetta-ish che l'ha installata per ultima."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam 中已安装的动态库与当前账户的版本记录不一致。请使用上次执行安装的 Proton-ish 应用完成或修复安装。"
+            "value" : "Steam 中已安装的动态库与当前账户的版本记录不一致。请使用上次执行安装的 Rosetta-ish 应用完成或修复安装。"
           }
         }
       }
@@ -13806,7 +13834,7 @@
         }
       }
     },
-    "The bundled Proton-ish dylib is invalid." : {
+    "The bundled Rosetta-ish dylib is invalid." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13817,19 +13845,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La dylib Proton-ish fournie n'est pas valide."
+            "value" : "La dylib Rosetta-ish fournie n'est pas valide."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il dylib di Proton-ish incluso non è valido."
+            "value" : "Il dylib di Rosetta-ish incluso non è valido."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "随附的 Proton-ish 动态库无效。"
+            "value" : "随附的 Rosetta-ish 动态库无效。"
           }
         }
       }
@@ -14058,30 +14086,30 @@
         }
       }
     },
-    "The engine downloaded, but Proton-ish cannot use it. Open Proton-ish's log for details." : {
+    "The engine downloaded, but Rosetta-ish cannot use it. Open Rosetta-ish's log for details." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "The engine downloaded, but Proton-ish cannot use it. Open Proton-ish's log for details."
+            "value" : "The engine downloaded, but Rosetta-ish cannot use it. Open Rosetta-ish's log for details."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "The engine downloaded, but Proton-ish cannot use it. Open Proton-ish's log for details."
+            "value" : "The engine downloaded, but Rosetta-ish cannot use it. Open Rosetta-ish's log for details."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "The engine downloaded, but Proton-ish cannot use it. Open Proton-ish's log for details."
+            "value" : "The engine downloaded, but Rosetta-ish cannot use it. Open Rosetta-ish's log for details."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "引擎已下载，但 Proton-ish 无法使用它。请查看 Proton-ish 的日志了解详情。"
+            "value" : "引擎已下载，但 Rosetta-ish 无法使用它。请查看 Rosetta-ish 的日志了解详情。"
           }
         }
       }
@@ -14422,7 +14450,7 @@
         }
       }
     },
-    "This build of Proton-ish carries no components at all." : {
+    "This build of Rosetta-ish carries no components at all." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -14433,75 +14461,75 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce build de Proton-ish ne contient aucun composant."
+            "value" : "Ce build de Rosetta-ish ne contient aucun composant."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa build di Proton-ish non contiene nessun componente."
+            "value" : "Questa build di Rosetta-ish non contiene nessun componente."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此版本的 Proton-ish 未包含任何组件。"
+            "value" : "此版本的 Rosetta-ish 未包含任何组件。"
           }
         }
       }
     },
-    "This build of Proton-ish supports no Highball engine." : {
+    "This build of Rosetta-ish supports no Highball engine." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "This build of Proton-ish supports no Highball engine."
+            "value" : "This build of Rosetta-ish supports no Highball engine."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "This build of Proton-ish supports no Highball engine."
+            "value" : "This build of Rosetta-ish supports no Highball engine."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "This build of Proton-ish supports no Highball engine."
+            "value" : "This build of Rosetta-ish supports no Highball engine."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此版本的 Proton-ish 不支持任何 Highball 引擎。"
+            "value" : "此版本的 Rosetta-ish 不支持任何 Highball 引擎。"
           }
         }
       }
     },
-    "This build of Proton-ish supports no MetalSharp Wine release." : {
+    "This build of Rosetta-ish supports no MetalSharp Wine release." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "This build of Proton-ish supports no MetalSharp Wine release."
+            "value" : "This build of Rosetta-ish supports no MetalSharp Wine release."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "This build of Proton-ish supports no MetalSharp Wine release."
+            "value" : "This build of Rosetta-ish supports no MetalSharp Wine release."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "This build of Proton-ish supports no MetalSharp Wine release."
+            "value" : "This build of Rosetta-ish supports no MetalSharp Wine release."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "This build of Proton-ish supports no MetalSharp Wine release."
+            "value" : "This build of Rosetta-ish supports no MetalSharp Wine release."
           }
         }
       }
@@ -14534,58 +14562,58 @@
         }
       }
     },
-    "This copy of Proton-ish cannot repair Steam. Please reinstall Proton-ish." : {
+    "This copy of Rosetta-ish cannot repair Steam. Please reinstall Rosetta-ish." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Proton-ish-Kopie kann Steam nicht reparieren. Bitte installiere Proton-ish neu."
+            "value" : "Diese Proton-ish-Kopie kann Steam nicht reparieren. Bitte installiere Rosetta-ish neu."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette copie de Proton-ish ne peut pas réparer Steam. Réinstallez Proton-ish."
+            "value" : "Cette copie de Rosetta-ish ne peut pas réparer Steam. Réinstallez Rosetta-ish."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa copia di Proton-ish non può riparare Steam. Reinstalla Proton-ish."
+            "value" : "Questa copia di Rosetta-ish non può riparare Steam. Reinstalla Rosetta-ish."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此 Proton-ish 副本无法修复 Steam。请重新安装 Proton-ish。"
+            "value" : "此 Rosetta-ish 副本无法修复 Steam。请重新安装 Rosetta-ish。"
           }
         }
       }
     },
-    "This package needs its files downloaded by hand, which Proton-ish cannot do." : {
+    "This package needs its files downloaded by hand, which Rosetta-ish cannot do." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "This package needs its files downloaded by hand, which Proton-ish cannot do."
+            "value" : "This package needs its files downloaded by hand, which Rosetta-ish cannot do."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "This package needs its files downloaded by hand, which Proton-ish cannot do."
+            "value" : "This package needs its files downloaded by hand, which Rosetta-ish cannot do."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo pacchetto richiede file da scaricare a mano, cosa che Proton-ish non può fare."
+            "value" : "Questo pacchetto richiede file da scaricare a mano, cosa che Rosetta-ish non può fare."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此软件包的文件需要手动下载，Proton-ish 无法代劳。"
+            "value" : "此软件包的文件需要手动下载，Rosetta-ish 无法代劳。"
           }
         }
       }
@@ -14674,30 +14702,30 @@
         }
       }
     },
-    "This will restore Steam itself to its original state but does not remove the support components used by Proton-ish." : {
+    "This will restore Steam itself to its original state but does not remove the support components used by Rosetta-ish." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dadurch wird Steam selbst in den Originalzustand zurückversetzt, die von Proton-ish verwendeten Hilfskomponenten werden aber nicht entfernt."
+            "value" : "Dadurch wird Steam selbst in den Originalzustand zurückversetzt, die von Rosetta-ish verwendeten Hilfskomponenten werden aber nicht entfernt."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam lui-même sera restauré dans son état d'origine, mais les composants de support utilisés par Proton-ish ne seront pas supprimés."
+            "value" : "Steam lui-même sera restauré dans son état d'origine, mais les composants de support utilisés par Rosetta-ish ne seront pas supprimés."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Steam verrà riportato allo stato originale, ma i componenti di supporto usati da Proton-ish non verranno rimossi."
+            "value" : "Steam verrà riportato allo stato originale, ma i componenti di supporto usati da Rosetta-ish non verranno rimossi."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此操作会将 Steam 恢复原状，但不会移除 Proton-ish 使用的支持组件。"
+            "value" : "此操作会将 Steam 恢复原状，但不会移除 Rosetta-ish 使用的支持组件。"
           }
         }
       }
@@ -15038,7 +15066,7 @@
         }
       }
     },
-    "Use the newer Proton-ish app to update or repair the installed files." : {
+    "Use the newer Rosetta-ish app to update or repair the installed files." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -15049,19 +15077,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utilisez l'app Proton-ish plus récente pour mettre à jour ou réparer les fichiers installés."
+            "value" : "Utilisez l'app Rosetta-ish plus récente pour mettre à jour ou réparer les fichiers installés."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa l'app Proton-ish più recente per aggiornare o riparare i file installati."
+            "value" : "Usa l'app Rosetta-ish più recente per aggiornare o riparare i file installati."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请使用较新版的 Proton-ish 更新或修复已安装的文件。"
+            "value" : "请使用较新版的 Rosetta-ish 更新或修复已安装的文件。"
           }
         }
       }

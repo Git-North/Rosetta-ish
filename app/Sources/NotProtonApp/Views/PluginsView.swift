@@ -113,7 +113,7 @@ struct PluginsView: View {
         Button("Open Plugins Folder", systemImage: "folder.badge.plus") {
             model.openFolder()
         }
-        .help("Open the folder Proton-ish reads plugins from.")
+        .help("Open the folder Rosetta-ish reads plugins from.")
 
         Button("Refresh", systemImage: "arrow.clockwise") {
             Task { await model.load() }

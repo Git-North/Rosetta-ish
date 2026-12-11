@@ -22,7 +22,7 @@ for (const form of Object.keys(FORMS)) {
     t.ok(shortcut(exe) !== null, `a shortcut to ${exe} renders the panel before a tool name reaches the page`);
   for (const exe of ['"/System/Applications/Calculator.app"', '/usr/bin/true', undefined])
     t.ok(shortcut(exe) === null, `a shortcut to ${exe} with no tool renders no panel`);
-  t.ok(shortcut('/Games/a.bat', 'protonish') !== null, 'a shortcut with a Proton-ish tool renders the panel');
+  t.ok(shortcut('/Games/a.bat', 'protonish') !== null, 'a shortcut with a Rosetta-ish tool renders the panel');
 
   // Another tool can sit in the same folder -- FEXMac runs macOS on macOS -- and these
   // settings are CrossOver's, so it gets nothing from us rather than the wrong page.
@@ -102,7 +102,7 @@ for (const form of Object.keys(FORMS)) {
     t.ok(!asked.length, 'present: a fresh answer isn\'t asked again');
     t.ok(!labels(PR, 3000000003).includes('Here only')
          && asked.some(([r, a]) => r === 'Protonish.PluginPresent#1' && a === 3000000003),
-         'present: hidden until Proton-ish says, and asked for');
+         'present: hidden until Rosetta-ish says, and asked for');
     const { render: PRS } = panel(emit, form, { ...g, MSCXShowAllPlugins: undefined }, { feats: PRESENT, showAll: 1 });
     t.ok(labels(PRS, 3000000002).includes('Here only'), 'present: show all');
   }
@@ -244,7 +244,7 @@ for (const form of Object.keys(FORMS)) {
          'while under one of ours the key keeps its prefix');
     t.ok(!labelsFor('fexmac', on).includes('Launch Executable') &&
          labelsFor('protonish-26.3', '').includes('Launch Executable'),
-         'Launch Executable is offered only for Proton-ish tools, since its wrapper needs the shell the launch hook runs');
+         'Launch Executable is offered only for Rosetta-ish tools, since its wrapper needs the shell the launch hook runs');
     vfiles.push('/g/a.exe');
     nodesFor('protonish-26.3', '').find(x => x.props.children === 'Browse...').props.onClick();
     const picked = vwritten.at(-1).opts;

@@ -1,0 +1,14 @@
+// The fork's own credit, shown above upstream's in the About panel. Why separate: upstream's credit
+// stays as it is (it is true of Proton-ish), and AboutCredits gets a one-line hook. Worded so
+// scripts/fork/rename.py leaves it alone in both directions. [Claude Opus 5.5, 2026-12-11]
+
+enum ForkCredits {
+    static var text: String {
+        String(localized: """
+        Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), \
+        released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need \
+        neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) \
+        and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately.
+        """)
+    }
+}

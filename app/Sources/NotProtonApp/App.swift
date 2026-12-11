@@ -19,7 +19,7 @@ struct NotProtonApp: App {
     }
 
     var body: some Scene {
-        Window("Proton-ish", id: "main") {
+        Window("Rosetta-ish", id: "main") {
             RootView(pane: $pane)
                 .environment(status)
                 .environment(prefixes)
@@ -43,7 +43,7 @@ struct NotProtonApp: App {
         CommandGroup(replacing: .newItem) {}
 
         CommandGroup(replacing: .appInfo) {
-            Button("About Proton-ish") { AboutCredits.show() }
+            Button("About Rosetta-ish") { AboutCredits.show() }
         }
 
         CommandGroup(after: .appInfo) {

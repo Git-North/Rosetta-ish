@@ -75,7 +75,7 @@ struct DefaultToolTests {
         #expect(!DefaultTool.shouldFollow(request: nil, newest: "protonish-highball-x64-crossover26.3-r25"))
     }
 
-    @Test("Only Proton-ish's own tools count as ours")
+    @Test("Only Rosetta-ish's own tools count as ours")
     func ours() {
         #expect(DefaultTool.isOurs("protonish-26.3"))
         #expect(!DefaultTool.isOurs("proton_9"))

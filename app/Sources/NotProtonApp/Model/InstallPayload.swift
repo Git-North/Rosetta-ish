@@ -3,7 +3,7 @@
 import Foundation
 
 enum InstallPayload {
-    static let step = String(localized: "Find Proton-ish's components")
+    static let step = String(localized: "Find Rosetta-ish's components")
 
     struct Located: Sendable {
         let dylib: URL
@@ -27,7 +27,7 @@ enum InstallPayload {
         guard let url = bundle.url(forResource: "payload", withExtension: nil) else {
             throw StepFailure(
                 step: step,
-                detail: String(localized: "This build of Proton-ish carries no components at all.")
+                detail: String(localized: "This build of Rosetta-ish carries no components at all.")
             )
         }
         return url

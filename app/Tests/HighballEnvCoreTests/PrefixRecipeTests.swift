@@ -370,7 +370,7 @@ struct PrefixRecipeTests {
         let f = try fixture(); defer { try? FileManager.default.removeItem(at: f.work) }
         let outcome = PrefixRecipe.run(recipe: try recipe(portal2Steps, id: "portal-2", engine: "x64-sikarugir10.0_6-r5"),
                                        context: f.context(otherEngines: false))
-        #expect(outcome == .init(notes: ["recipe portal-2 skipped: verified on x64-sikarugir10.0_6-r5, this engine is x64-crossover26.3-r25; turn on Apply game fixes verified on other engines in Proton-ish, or set the launch option PROTONISH_RECIPE_OTHER_ENGINES=1"], record: nil, complete: true))
+        #expect(outcome == .init(notes: ["recipe portal-2 skipped: verified on x64-sikarugir10.0_6-r5, this engine is x64-crossover26.3-r25; turn on Apply game fixes verified on other engines in Rosetta-ish, or set the launch option PROTONISH_RECIPE_OTHER_ENGINES=1"], record: nil, complete: true))
     }
 
     @Test("A recipe from another engine line applies with a note when the switch is on")

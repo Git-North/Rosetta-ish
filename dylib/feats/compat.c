@@ -518,7 +518,7 @@ int np_compat_load_tool_list(const char *path, const char *tools_dir) {
     FILE *f = fopen(path, "r");
     if (!f) {
         NP_WARN("np_compat_load_tool_list: %s is missing, so no build has a tool "
-                "until Proton-ish sets one up", path);
+                "until Rosetta-ish sets one up", path);
         return 0;
     }
     g_tool_list_present = 1;
@@ -1123,7 +1123,7 @@ static int names_readable(const uint8_t *array, uint32_t count) {
         uint64_t p = *(const uint64_t *)(entry + np_compat_tool_off(COMPAT_TOOL_NAME_OFF));
         if (p && !readable_name(p)) {
             g_layout_bad = 1;
-            NP_ERR("np_compat: tool %u of %u has no readable name at +0x%x, so Proton-ish "
+            NP_ERR("np_compat: tool %u of %u has no readable name at +0x%x, so Rosetta-ish "
                    "leaves the tool list alone", i, count, np_compat_tool_off(COMPAT_TOOL_NAME_OFF));
             return 0;
         }

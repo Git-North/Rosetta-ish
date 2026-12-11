@@ -12,7 +12,7 @@ extension SystemStatus {
         await perform(from: MetalSharpInstaller.step) { progress in
             guard let build = MetalSharpInstaller.build else {
                 throw StepFailure(step: MetalSharpInstaller.step,
-                                  detail: String(localized: "This build of Proton-ish supports no MetalSharp Wine release."))
+                                  detail: String(localized: "This build of Rosetta-ish supports no MetalSharp Wine release."))
             }
             let work = FileManager.default.temporaryDirectory.appending(path: "protonish-metalsharp")
             defer { try? FileManager.default.removeItem(at: work) }
@@ -43,7 +43,7 @@ struct MetalSharpSection: View {
                 let copy = SystemStatus.highballCopy(build.id, installed: snapshot.installedRunners, runner: snapshot.runner)
                 let size = MetalSharpInstaller.release.bytes.formatted(.byteCount(style: .file))
                 let value: String = switch copy {
-                case .notSetUp: String(localized: "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Proton-ish downloads it from GitHub (\(size)).")
+                case .notSetUp: String(localized: "Not installed. Open-source arm64 Wine with FEX for x86 games, needing neither Rosetta nor CrossOver. Rosetta-ish downloads it from GitHub (\(size)).")
                 case .ready: String(localized: "Ready. Pick \(build.tools.first?.display ?? "") under a game's Properties → Compatibility.")
                 case .needsRepair: String(localized: "Parts of the copy are missing.")
                 }

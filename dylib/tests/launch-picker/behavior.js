@@ -107,10 +107,10 @@ async function run(file) {
   ok(name, c.shown.length === 1 && c.runs.length === 0, 'Play opens Steam\'s picker and waits');
   ok(name, c.shown[0]?.t.appid === ID && same(c.shown[0]?.list, list), 'the picker gets the shortcut and its list');
   c.shown[0]?.t.continue(1);
-  ok(name, c.runs.length === 0, 'nothing starts before Proton-ish has the pick');
+  ok(name, c.runs.length === 0, 'nothing starts before Rosetta-ish has the pick');
   await settle(5);
   ok(name, same(c.picks, [['Protonish.PluginLaunchPick#1', ID, '--game=a']]) &&
-           same(c.runs, [[GAME, '', -1, 7]]), 'the pick goes to Proton-ish, then the shortcut starts');
+           same(c.runs, [[GAME, '', -1, 7]]), 'the pick goes to Rosetta-ish, then the shortcut starts');
   c.shown[0]?.t.continue(0);
   await settle(5);
   ok(name, same(c.picks[1], ['Protonish.PluginLaunchPick#1', ID, '']) && same(c.runs[1], [GAME, '', -1, 7]),
@@ -123,7 +123,7 @@ async function run(file) {
     await settle(5);
     c.shown[0]?.t.continue(1);
     await settle(5);
-    ok(name, same(c.runs, [[GAME, '', -1, 7]]), `a pick Proton-ish ${keep === 'no' ? 'never got' : 'refused'} still starts the shortcut`);
+    ok(name, same(c.runs, [[GAME, '', -1, 7]]), `a pick Rosetta-ish ${keep === 'no' ? 'never got' : 'refused'} still starts the shortcut`);
   }
   console.error = quiet;
 
@@ -179,7 +179,7 @@ async function run(file) {
   c = client(js, { route: false });
   SteamClient.Apps.RunGame(GAME, '', -1, 7);
   await settle(5);
-  ok(name, c.shown.length === 0 && c.runs.length === 1, 'no Proton-ish route means a plain launch');
+  ok(name, c.shown.length === 0 && c.runs.length === 1, 'no Rosetta-ish route means a plain launch');
 
   console.error = () => {};
   c = client(js, { json: 'not json' });

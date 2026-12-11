@@ -11,8 +11,8 @@ struct FundingNoticeSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Support Wine development").font(.headline)
-            Text("Proton-ish is free, and so is Highball's engine. Both run on Wine, and most Wine development is done by CodeWeavers, the company behind CrossOver.")
-            Text("Buying CrossOver is the most direct way to support future Wine development. Proton-ish fully supports it alongside Highball's engine, so you can use either.")
+            Text("Rosetta-ish is free, and so is Highball's engine. Both run on Wine, and most Wine development is done by CodeWeavers, the company behind CrossOver.")
+            Text("Buying CrossOver is the most direct way to support future Wine development. Rosetta-ish fully supports it alongside Highball's engine, so you can use either.")
             Text("Either way, enjoy your games. This note is always under Help → Support Wine Development.")
             HStack {
                 Button("Buy CrossOver") {

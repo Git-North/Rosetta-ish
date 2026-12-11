@@ -52,7 +52,7 @@ MetalSharp Wine
 ===============
 
 The metalsharp compatibility tool runs MetalSharp Wine by the MetalSharp contributors,
-https://github.com/metalsharp/MetalSharp-Wine. Proton-ish does not bundle or modify it: the app
+https://github.com/metalsharp/MetalSharp-Wine. Rosetta-ish does not bundle or modify it: the app
 downloads the release zip from GitHub (pinned by SHA-256), copies the Wine tree out of the signed
 app and runs it as a separate program. Its own material is licensed under AGPL-3.0; Wine, WineForge
 and its Steam bridge are LGPL-2.1-or-later, FEX is MIT, lsteamclient carries the Steamworks SDK
@@ -74,3 +74,12 @@ Modified by Proton-ish contributors, 2026. Proton-ish is a fork of NotProton
 GPLv3, like the bulk of the project. Each modification is recorded in the git history
 of https://github.com/MagnusPladsen/Proton-ish and summarised under "Changes from
 upstream" in README.md. All licensing terms above continue to apply.
+
+Rosetta-ish modifications
+=========================
+
+Modified by Rosetta-ish contributors, 2026. Rosetta-ish is a fork of Proton-ish
+(https://github.com/MagnusPladsen/Proton-ish) and is not affiliated with or endorsed by it.
+The modifications are licensed under GPLv3 and recorded in the git history of
+https://github.com/Git-North/Rosetta-ish; docs/FORK-RUNNERS.md describes them. They add the
+MetalSharp Wine and AArchX compatibility tools above. All licensing terms above continue to apply.

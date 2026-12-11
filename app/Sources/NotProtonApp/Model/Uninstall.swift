@@ -32,22 +32,22 @@ struct UninstallOutcome: Sendable {
     var partialRemoval: String? {
         guard !unreachableSteam.isEmpty else { return nil }
         return unreachableSteam.map {
-            String(localized: "Proton-ish has been partially removed, because Steam at \($0.path(percentEncoded: false)) cannot be found. Delete that copy of Steam and reinstall it to fully remove Proton-ish.")
+            String(localized: "Rosetta-ish has been partially removed, because Steam at \($0.path(percentEncoded: false)) cannot be found. Delete that copy of Steam and reinstall it to fully remove Rosetta-ish.")
         }.joined(separator: "\n\n")
     }
 }
 
 enum Uninstall {
-    static let step = String(localized: "Remove Proton-ish")
+    static let step = String(localized: "Remove Rosetta-ish")
 
     static func confirmation(modifications: SteamModifications = .shared) -> String {
         let missing = ((try? modifications.paths()) ?? []).filter { SupportPaths.Steam.isUnreachable($0) }
         let plugins = String(localized: "Plugins are not removed, you can remove those under the Plugins tab.")
         guard !missing.isEmpty else {
-            return String(localized: "Steam is restored to its unmodified state and Proton-ish is removed, including the compatibility tool that lives inside the Steam folder. Windows games and Steam Play prefixes are not removed.") + " " + plugins
+            return String(localized: "Steam is restored to its unmodified state and Rosetta-ish is removed, including the compatibility tool that lives inside the Steam folder. Windows games and Steam Play prefixes are not removed.") + " " + plugins
         }
         return (missing.map {
-            String(localized: "Steam at \($0.path(percentEncoded: false)) isn't connected, so Proton-ish can't be removed from it. All other Proton-ish data is removed, except for Windows Games and prefixes.")
+            String(localized: "Steam at \($0.path(percentEncoded: false)) isn't connected, so Rosetta-ish can't be removed from it. All other Rosetta-ish data is removed, except for Windows Games and prefixes.")
         } + [plugins]).joined(separator: "\n\n")
     }
 
@@ -80,7 +80,7 @@ enum Uninstall {
         let lock = try DeploymentContent.acquireInstallationLock(in: lockFolder, steamFolder: nil)
         defer { lock.release() }
         guard !runnerIsRunning(runners) else {
-            throw StepFailure(step: step, detail: String(localized: "A game or Wine tool is running. Quit it before removing Proton-ish."))
+            throw StepFailure(step: step, detail: String(localized: "A game or Wine tool is running. Quit it before removing Rosetta-ish."))
         }
         try modifications.prepare()
         let tracked = try modifications.paths()

@@ -158,7 +158,7 @@ for (const form of Object.keys(FORMS)) {
   t.ok(choose('WINEMSYNC=1 ROSETTA_ADVERTISE_AVX=1 D3DM_ENABLE_METALFX=1 MTL_HUD_ENABLED=1 %command%') === '',
        'Half-Life 2\'s options are cleared');
   t.ok(choose('NOTPROTON_FEX_OVERLAY=1 NOTPROTON_ENV_FOO=1 NOTPROTON_HUD=1 %command%') === '',
-       'Proton-ish\'s own variables and plugin rows are removed');
+       'Rosetta-ish\'s own variables and plugin rows are removed');
   t.ok(choose('WINEMSYNC=1 %command% -novid +map x') === '%command% -novid +map x',
        'the game\'s arguments stay');
   t.ok(choose('WINEMSYNC=1 MY_VAR=1 %command%') === 'MY_VAR=1 %command%', 'other variables stay');
