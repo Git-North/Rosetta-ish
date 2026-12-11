@@ -72,3 +72,63 @@ struct MetalSharpSection: View {
         return StatusView.sizeText(runner: runner, templates: status.templateSizes[build] ?? [:], flavors: flavors)
     }
 }
+
+extension SystemStatus {
+    // Fetches rosettaX87's newest release (or Procyon's backup copy) into the support folder.
+    // [Claude Opus 5.5, 2026-12-11]
+    func downloadRosettaX87() async {
+        await perform(from: RosettaX87.step) { progress in
+            let got = try await RosettaX87.install { progress($0.label) }
+            return String(localized: "rosettaX87 is installed from \(got.source).")
+        }
+    }
+}
+
+// rosettaX87 for Highball under Rosetta: download or update it, and the switch that turns it on for every
+// Highball game (a game's launch options can still say ROSETTA_X87=0 or 1). Hook: StatusView's list,
+// after the MetalSharp section. Why a revision counter: the state lives on disk, which SwiftUI doesn't
+// watch. [Claude Opus 5.5, 2026-12-11]
+struct RosettaX87Section: View {
+    @Environment(SystemStatus.self) private var status
+    @State private var revision = 0
+
+    var body: some View {
+        let _ = revision
+        let installed = RosettaX87.installed
+        Section {
+            StatusRow(
+                title: "rosettaX87",
+                value: installed.map { String(localized: "Installed from \($0.source) (\($0.version)).") }
+                    ?? String(localized: "Not installed. Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2. Rosetta-ish downloads it from its author on GitHub. macOS asks once to allow debugging."),
+                tone: installed == nil ? .info : .ok,
+                action: StatusAction(
+                    label: installed == nil ? String(localized: "Download") : String(localized: "Update"),
+                    isProminent: installed == nil,
+                    isEnabled: status.canInstall
+                ) {
+                    Task {
+                        await status.downloadRosettaX87()
+                        revision += 1
+                    }
+                }
+            )
+            if installed != nil {
+                StatusRow(
+                    title: String(localized: "Use rosettaX87 with Highball"),
+                    value: String(localized: "For one game, ROSETTA_X87=0 or ROSETTA_X87=1 in its launch options wins."),
+                    toggle: Binding(
+                        get: { RosettaX87.isEnabled },
+                        set: { on in
+                            do { try RosettaX87.setEnabled(on) } catch {
+                                AppLog.note("rosettaX87 switch: \(error.localizedDescription)")
+                            }
+                            revision += 1
+                        }
+                    )
+                )
+            }
+        } header: {
+            Text("rosettaX87 (Highball under Rosetta)")
+        }
+    }
+}

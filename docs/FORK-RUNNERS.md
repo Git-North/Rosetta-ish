@@ -288,6 +288,8 @@ Fork-only files (upstream never edits them, so they never conflict):
   `MetalSharpRuntime`, `RunnerInstaller.clone(fromMetalSharp:)`, `RunnerSetup.run(fromMetalSharp:)`.
 - `app/Sources/NotProtonApp/Fork/ForkStatus.swift`: `SystemStatus.downloadMetalSharp` and the Status screen's
   `MetalSharpSection`.
+- `app/Sources/NotProtonApp/Fork/RosettaX87.swift`: rosettaX87's download (the author's `latest` release, Procyon's
+  pinned copy as the backup) and the switch file; `RosettaX87Section` and `downloadRosettaX87` are in `ForkStatus.swift`.
 - `app/Sources/NotProtonApp/Fork/MetalSharpInstaller.swift`, this file, the fork's tests.
 
 Hooks in upstream's files (what to re-check after each upstream merge):
@@ -296,11 +298,13 @@ Hooks in upstream's files (what to re-check after each upstream merge):
 - `WineRuntime.swift`: `case metalsharp` and its `runtime` switch case.
 - `SystemStatus.swift`: `runnerOutcome` and `requireInstallableContent` made internal; `templateFlavors` in the
   template size loop. `SupportPaths.swift`: `templateFlavors` in `prefixTemplates`.
-- `StatusView.swift`: one line, `MetalSharpSection(snapshot: snapshot)` after the Highball section.
+- `StatusView.swift`: two lines, `MetalSharpSection(snapshot: snapshot)` and `RosettaX87Section()` after the
+  Highball section.
 - `RunnerPatcher.swift`: the `bringsSteamBridge` guard in `builtins(in:)`.
 - `compat_run.sh`: one fork block right after `fi # highball` (MetalSharp env, AArchX wrappers, `refuse_without_aarchx`)
-  ending at `# end of fork block`, plus single-line hooks in `refuse_without_rosetta`, after the Rosetta check, in
-  `verify_runner` and in `install_game_runner`. The script is embedded into the dylib whole, so the fork block cannot
+  and the rosettaX87 switch (`ROSETTA_X87_PATH` for Highball under Rosetta), ending at `# end of fork block`, plus
+  single-line hooks in `refuse_without_rosetta`, after the Rosetta check, in
+  `verify_runner`, in `install_game_runner`, and the `x87:` log line next to `avx:`. The script is embedded into the dylib whole, so the fork block cannot
   live in its own file without changing upstream's build and its tests.
 - `compat.c` (`is_runtime`, `is_flavor`), `webpatch.c` (`runtimes[]`), `compatcheck.c` (the aarchx tool line).
 - `Localizable.xcstrings`: the fork's strings; JSON sorted by key, so they merge like any other entries.

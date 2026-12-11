@@ -82,4 +82,11 @@ Modified by Rosetta-ish contributors, 2026. Rosetta-ish is a fork of Proton-ish
 (https://github.com/MagnusPladsen/Proton-ish) and is not affiliated with or endorsed by it.
 The modifications are licensed under GPLv3 and recorded in the git history of
 https://github.com/Git-North/Rosetta-ish; docs/FORK-RUNNERS.md describes them. They add the
-MetalSharp Wine and AArchX compatibility tools above. All licensing terms above continue to apply.
+MetalSharp Wine and AArchX compatibility tools above, and an optional rosettaX87 download.
+All licensing terms above continue to apply.
+
+rosettaX87 (https://github.com/Lifeisawful/rosettax87_jit, MIT, Copyright (c) 2025
+Lifeisawful) is not bundled. When the user asks for it, Rosetta-ish downloads the author's
+own release from GitHub, or, if that fails, the copy in Procyon
+(https://github.com/italomandara/Procyon, GPL-3.0) at commit fa0f5055f807, and the launch
+script passes its loader to Highball's Wine through ROSETTA_X87_PATH.

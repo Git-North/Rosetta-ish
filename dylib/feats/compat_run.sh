@@ -1803,6 +1803,22 @@ refuse_without_aarchx() {
   show_alert "AArchX is not installed" "$(alert_safe "$np_display") runs Windows games with AArchX instead of Rosetta 2. Install it in Terminal with: brew install --cask mont127/aarchx/aarchx. Then launch the game again."
   exit 1
 }
+# rosettaX87 (Lifeisawful/rosettax87_jit): Highball's Wine starts the loader named by ROSETTA_X87_PATH for
+# each game process, and it speeds up x87 maths under Rosetta 2. On when Rosetta-ish's switch is on (an
+# "enabled" file next to the loader) or a game's launch options say ROSETTA_X87=1; ROSETTA_X87=0 turns it
+# off for one game, and a ROSETTA_X87_PATH the user set wins. Highball under Rosetta only: CrossOver's Wine
+# has no such hook (checked on the 2026-10-15 Preview) and AArchX doesn't use Rosetta. [Claude Opus 5.5, 2026-12-11]
+np_x87_dir="$np_support/addons/rosettax87"
+np_x87_from=""
+if [ "$np_runtime" = highball ] && [ "$np_flavor" != aarchx ] && [ -z "${ROSETTA_X87_PATH-}" ] &&
+  [ -x "$np_x87_dir/runtime_loader" ]; then
+  case "${ROSETTA_X87-}" in
+    1) np_x87_from="launch options" ;;
+    0) ;;
+    *) [ ! -f "$np_x87_dir/enabled" ] || np_x87_from="Rosetta-ish's switch" ;;
+  esac
+  [ -z "$np_x87_from" ] || export ROSETTA_X87_PATH="$np_x87_dir/runtime_loader"
+fi
 # end of fork block
 export WINELOADER WINESERVER
 
@@ -3554,6 +3570,7 @@ if [ -n "$STEAM_COMPAT_DATA_PATH" ]; then
   else
     echo "avx: ROSETTA_ADVERTISE_AVX=$ROSETTA_ADVERTISE_AVX from $avx_from" >> "$log" 2>&1 || true
   fi
+  [ -z "${ROSETTA_X87_PATH-}" ] || echo "x87: ROSETTA_X87_PATH=$ROSETTA_X87_PATH from ${np_x87_from:-launch options}" >> "$log" 2>&1 || true # fork: rosettaX87 [Claude Opus 5.5, 2026-12-11]
   without_lock_fds "$WINESERVER" -k >> "$log" 2>&1 || true
   without_lock_fds "$WINESERVER" -w >> "$log" 2>&1 || true
   stage_step="prefix seed"

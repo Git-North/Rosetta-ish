@@ -5506,6 +5506,34 @@
         }
       }
     },
+    "Download rosettaX87" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download rosettaX87"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download rosettaX87"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download rosettaX87"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download rosettaX87"
+          }
+        }
+      }
+    },
     "Download the Highball engine" : {
       "localizations" : {
         "de" : {
@@ -6150,6 +6178,34 @@
         }
       }
     },
+    "For one game, ROSETTA_X87=0 or ROSETTA_X87=1 in its launch options wins." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "For one game, ROSETTA_X87=0 or ROSETTA_X87=1 in its launch options wins."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "For one game, ROSETTA_X87=0 or ROSETTA_X87=1 in its launch options wins."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "For one game, ROSETTA_X87=0 or ROSETTA_X87=1 in its launch options wins."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "For one game, ROSETTA_X87=0 or ROSETTA_X87=1 in its launch options wins."
+          }
+        }
+      }
+    },
     "Game" : {
       "localizations" : {
         "de" : {
@@ -6314,6 +6370,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "常规"
+          }
+        }
+      }
+    },
+    "GitHub did not list the rosettaX87 release." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "GitHub did not list the rosettaX87 release."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "GitHub did not list the rosettaX87 release."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "GitHub did not list the rosettaX87 release."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "GitHub did not list the rosettaX87 release."
           }
         }
       }
@@ -6734,6 +6818,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已安装的文件与此版本不一致。"
+          }
+        }
+      }
+    },
+    "Installed from %@ (%@)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Installed from %@ (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Installed from %@ (%@)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Installed from %@ (%@)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Installed from %@ (%@)."
           }
         }
       }
@@ -8386,6 +8498,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未安装。Rosetta-ish 可以下载它，无需安装 Highball 应用。"
+          }
+        }
+      }
+    },
+    "Not installed. Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2. Rosetta-ish downloads it from its author on GitHub. macOS asks once to allow debugging." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not installed. Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2. Rosetta-ish downloads it from its author on GitHub. macOS asks once to allow debugging."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not installed. Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2. Rosetta-ish downloads it from its author on GitHub. macOS asks once to allow debugging."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not installed. Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2. Rosetta-ish downloads it from its author on GitHub. macOS asks once to allow debugging."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not installed. Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2. Rosetta-ish downloads it from its author on GitHub. macOS asks once to allow debugging."
           }
         }
       }
@@ -14282,6 +14422,62 @@
         }
       }
     },
+    "The rosettaX87 download has no %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The rosettaX87 download has no %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The rosettaX87 download has no %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The rosettaX87 download has no %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The rosettaX87 download has no %@."
+          }
+        }
+      }
+    },
+    "The rosettaX87 release has no checked download." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The rosettaX87 release has no checked download."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The rosettaX87 release has no checked download."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The rosettaX87 release has no checked download."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The rosettaX87 release has no checked download."
+          }
+        }
+      }
+    },
     "The trial version is not supported." : {
       "localizations" : {
         "de" : {
@@ -15062,6 +15258,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用其他文件夹或磁盘中的 Steam。"
+          }
+        }
+      }
+    },
+    "Use rosettaX87 with Highball" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use rosettaX87 with Highball"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use rosettaX87 with Highball"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use rosettaX87 with Highball"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use rosettaX87 with Highball"
           }
         }
       }
@@ -16057,6 +16281,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重复声明了软件包 ID %@。"
+          }
+        }
+      }
+    },
+    "rosettaX87 (Highball under Rosetta)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "rosettaX87 (Highball under Rosetta)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "rosettaX87 (Highball under Rosetta)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "rosettaX87 (Highball under Rosetta)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "rosettaX87 (Highball under Rosetta)"
+          }
+        }
+      }
+    },
+    "rosettaX87 could not be downloaded from its author or from Procyon. Please try again later." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "rosettaX87 could not be downloaded from its author or from Procyon. Please try again later."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "rosettaX87 could not be downloaded from its author or from Procyon. Please try again later."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "rosettaX87 could not be downloaded from its author or from Procyon. Please try again later."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "rosettaX87 could not be downloaded from its author or from Procyon. Please try again later."
+          }
+        }
+      }
+    },
+    "rosettaX87 is installed from %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "rosettaX87 is installed from %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "rosettaX87 is installed from %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "rosettaX87 is installed from %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "rosettaX87 is installed from %@."
           }
         }
       }

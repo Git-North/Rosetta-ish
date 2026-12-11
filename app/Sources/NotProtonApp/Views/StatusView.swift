@@ -415,6 +415,7 @@ struct StatusView: View {
             }
 
             MetalSharpSection(snapshot: snapshot) // fork: Fork/ForkStatus.swift [Claude Opus 5.5, 2026-12-11]
+            RosettaX87Section() // fork: Fork/ForkStatus.swift [Claude Opus 5.5, 2026-12-11]
 
             componentsSection(snapshot.payload)
 
