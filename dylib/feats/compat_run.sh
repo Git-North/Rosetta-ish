@@ -1803,21 +1803,45 @@ refuse_without_aarchx() {
   show_alert "AArchX is not installed" "$(alert_safe "$np_display") runs Windows games with AArchX instead of Rosetta 2. Install it in Terminal with: brew install --cask mont127/aarchx/aarchx. Then launch the game again."
   exit 1
 }
-# rosettaX87 (Lifeisawful/rosettax87_jit): Highball's Wine starts the loader named by ROSETTA_X87_PATH for
-# each game process, and it speeds up x87 maths under Rosetta 2. On when Rosetta-ish's switch is on (an
-# "enabled" file next to the loader) or a game's launch options say ROSETTA_X87=1; ROSETTA_X87=0 turns it
-# off for one game, and a ROSETTA_X87_PATH the user set wins. Highball under Rosetta only: CrossOver's Wine
-# has no such hook (checked on the 2026-10-15 Preview) and AArchX doesn't use Rosetta. [Claude Opus 5.5, 2026-12-11]
-np_x87_dir="$np_support/addons/rosettax87"
+# x87sidecar (athei/x87sidecar): Highball's Wine re-runs each 32-bit game process as
+# `x87sidecar --cooperative <wine> ...` when ROSETTA_X87_PATH names it, and it speeds up x87 maths under
+# Rosetta 2. On when Rosetta-ish's switch is on (an "enabled" file next to the tool) or a game's launch
+# options say ROSETTA_X87=1; ROSETTA_X87=0 turns it off for one game, and a ROSETTA_X87_PATH the user set
+# wins. The game's x87sidecar switch in Steam (NOTPROTON_X87SIDECAR=1) counts as launch options. Highball
+# under Rosetta only: CrossOver's Wine has no such hook (checked on the 41073 and 41428 Previews) and
+# AArchX doesn't use Rosetta. [Claude Opus 5.5, 2026-12-12]
+np_x87_dir="$np_support/addons/x87sidecar"
 np_x87_from=""
 if [ "$np_runtime" = highball ] && [ "$np_flavor" != aarchx ] && [ -z "${ROSETTA_X87_PATH-}" ] &&
-  [ -x "$np_x87_dir/runtime_loader" ]; then
-  case "${ROSETTA_X87-}" in
-    1) np_x87_from="launch options" ;;
-    0) ;;
+  [ -x "$np_x87_dir/x87sidecar" ]; then
+  case "${ROSETTA_X87-}:${NOTPROTON_X87SIDECAR-}" in
+    0:*) ;;
+    1:*) np_x87_from="launch options" ;;
+    *:1) np_x87_from="the game's switch" ;;
     *) [ ! -f "$np_x87_dir/enabled" ] || np_x87_from="Rosetta-ish's switch" ;;
   esac
-  [ -z "$np_x87_from" ] || export ROSETTA_X87_PATH="$np_x87_dir/runtime_loader"
+  [ -z "$np_x87_from" ] || export ROSETTA_X87_PATH="$np_x87_dir/x87sidecar"
+fi
+# KosmicKrisp (Mesa's Vulkan driver on Metal) in place of MoltenVK, through CrossOver's CX_LIBVULKAN, which
+# Highball's win32u reads (CrossOver 27's no longer does). On with the game's switch (NOTPROTON_KOSMICKRISP=1)
+# or KOSMICKRISP=1 in launch options; a CX_LIBVULKAN the user set wins. With a Khronos loader next to the
+# driver, the loader is used and pointed at the driver alone, as dappermint's Whisky lane does; otherwise
+# the driver itself. Untested in a game: whether this Wine needs CX_ACTIVE_GRAPHICS_BACKEND=wined3d to
+# honour the variable, as dappermint's notes say for their engine. [Claude Opus 5.5, 2026-12-12]
+np_kk_dir="$np_support/addons/kosmickrisp"
+np_kk_from=""
+if [ "$np_runtime" = highball ] && [ -z "${CX_LIBVULKAN-}" ] && [ -f "$np_kk_dir/libvulkan_kosmickrisp.dylib" ]; then
+  case "${KOSMICKRISP-}:${NOTPROTON_KOSMICKRISP-}" in
+    0:*) ;;
+    1:*) np_kk_from="launch options" ;;
+    *:1) np_kk_from="the game's switch" ;;
+  esac
+  if [ -n "$np_kk_from" ] && [ -f "$np_kk_dir/libvulkan.1.dylib" ] && [ -f "$np_kk_dir/kosmickrisp_icd.json" ]; then
+    export CX_LIBVULKAN="$np_kk_dir/libvulkan.1.dylib" VK_DRIVER_FILES="$np_kk_dir/kosmickrisp_icd.json"
+    unset -v VK_ICD_FILENAMES VK_LOADER_DRIVERS_SELECT VK_LOADER_DRIVERS_DISABLE
+  elif [ -n "$np_kk_from" ]; then
+    export CX_LIBVULKAN="$np_kk_dir/libvulkan_kosmickrisp.dylib"
+  fi
 fi
 # end of fork block
 export WINELOADER WINESERVER
@@ -3570,7 +3594,8 @@ if [ -n "$STEAM_COMPAT_DATA_PATH" ]; then
   else
     echo "avx: ROSETTA_ADVERTISE_AVX=$ROSETTA_ADVERTISE_AVX from $avx_from" >> "$log" 2>&1 || true
   fi
-  [ -z "${ROSETTA_X87_PATH-}" ] || echo "x87: ROSETTA_X87_PATH=$ROSETTA_X87_PATH from ${np_x87_from:-launch options}" >> "$log" 2>&1 || true # fork: rosettaX87 [Claude Opus 5.5, 2026-12-11]
+  [ -z "${ROSETTA_X87_PATH-}" ] || echo "x87: ROSETTA_X87_PATH=$ROSETTA_X87_PATH from ${np_x87_from:-launch options}" >> "$log" 2>&1 || true # fork: x87sidecar [Claude Opus 5.5, 2026-12-12]
+  [ -z "${np_kk_from-}" ] || echo "vulkan: KosmicKrisp, CX_LIBVULKAN=$CX_LIBVULKAN from $np_kk_from" >> "$log" 2>&1 || true # fork: KosmicKrisp [Claude Opus 5.5, 2026-12-12]
   without_lock_fds "$WINESERVER" -k >> "$log" 2>&1 || true
   without_lock_fds "$WINESERVER" -w >> "$log" 2>&1 || true
   stage_step="prefix seed"

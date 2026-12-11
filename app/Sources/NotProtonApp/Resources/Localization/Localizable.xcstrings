@@ -197,6 +197,34 @@
         }
       }
     },
+    "%@ could not be downloaded. Please try again later." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ could not be downloaded. Please try again later."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ could not be downloaded. Please try again later."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ could not be downloaded. Please try again later."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ could not be downloaded. Please try again later."
+          }
+        }
+      }
+    },
     "%@ could not be moved to the Trash. %@" : {
       "localizations" : {
         "de" : {
@@ -477,6 +505,34 @@
         }
       }
     },
+    "%@ from %@ did not match its pinned copy." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ from %@ did not match its pinned copy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ from %@ did not match its pinned copy."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ from %@ did not match its pinned copy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ from %@ did not match its pinned copy."
+          }
+        }
+      }
+    },
     "%@ has a broken signature" : {
       "localizations" : {
         "de" : {
@@ -533,6 +589,34 @@
         }
       }
     },
+    "%@ has no room for Wine's builtin marker." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ has no room for Wine's builtin marker."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ has no room for Wine's builtin marker."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ has no room for Wine's builtin marker."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ has no room for Wine's builtin marker."
+          }
+        }
+      }
+    },
     "%@ has not been set up yet. Launch the game from Steam first." : {
       "localizations" : {
         "de" : {
@@ -585,6 +669,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 已在列表中。"
+          }
+        }
+      }
+    },
+    "%@ is installed from %@ (%@)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is installed from %@ (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is installed from %@ (%@)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is installed from %@ (%@)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is installed from %@ (%@)."
           }
         }
       }
@@ -669,6 +781,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 不是 Steam。"
+          }
+        }
+      }
+    },
+    "%@ is not a Windows DLL." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is not a Windows DLL."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is not a Windows DLL."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is not a Windows DLL."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is not a Windows DLL."
           }
         }
       }
@@ -2136,6 +2276,34 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Add a plugin by putting its .conf file in the plugins folder."
+          }
+        }
+      }
+    },
+    "Add-ons (per-game switches are in each game's properties in Steam)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add-ons (per-game switches are in each game's properties in Steam)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add-ons (per-game switches are in each game's properties in Steam)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add-ons (per-game switches are in each game's properties in Steam)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add-ons (per-game switches are in each game's properties in Steam)"
           }
         }
       }
@@ -5450,6 +5618,34 @@
         }
       }
     },
+    "Download %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download %@"
+          }
+        }
+      }
+    },
     "Download MetalSharp Wine" : {
       "localizations" : {
         "de" : {
@@ -5502,34 +5698,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下载缺失的 Valve 组件。"
-          }
-        }
-      }
-    },
-    "Download rosettaX87" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Download rosettaX87"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Download rosettaX87"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Download rosettaX87"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Download rosettaX87"
           }
         }
       }
@@ -5898,6 +6066,34 @@
         }
       }
     },
+    "Experimental. Mesa's Vulkan driver for the Highball runner, used with upstream DXVK. Needs DXVK below." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Experimental. Mesa's Vulkan driver for the Highball runner, used with upstream DXVK. Needs DXVK below."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Experimental. Mesa's Vulkan driver for the Highball runner, used with upstream DXVK. Needs DXVK below."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Experimental. Mesa's Vulkan driver for the Highball runner, used with upstream DXVK. Needs DXVK below."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Experimental. Mesa's Vulkan driver for the Highball runner, used with upstream DXVK. Needs DXVK below."
+          }
+        }
+      }
+    },
     "Extracting" : {
       "localizations" : {
         "de" : {
@@ -6178,30 +6374,30 @@
         }
       }
     },
-    "For one game, ROSETTA_X87=0 or ROSETTA_X87=1 in its launch options wins." : {
+    "For one game, its switch in Steam or ROSETTA_X87=0 or 1 in its launch options wins." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "For one game, ROSETTA_X87=0 or ROSETTA_X87=1 in its launch options wins."
+            "value" : "For one game, its switch in Steam or ROSETTA_X87=0 or 1 in its launch options wins."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "For one game, ROSETTA_X87=0 or ROSETTA_X87=1 in its launch options wins."
+            "value" : "For one game, its switch in Steam or ROSETTA_X87=0 or 1 in its launch options wins."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "For one game, ROSETTA_X87=0 or ROSETTA_X87=1 in its launch options wins."
+            "value" : "For one game, its switch in Steam or ROSETTA_X87=0 or 1 in its launch options wins."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "For one game, ROSETTA_X87=0 or ROSETTA_X87=1 in its launch options wins."
+            "value" : "For one game, its switch in Steam or ROSETTA_X87=0 or 1 in its launch options wins."
           }
         }
       }
@@ -6374,30 +6570,30 @@
         }
       }
     },
-    "GitHub did not list the rosettaX87 release." : {
+    "GitHub did not list the %@ release." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "GitHub did not list the rosettaX87 release."
+            "value" : "GitHub did not list the %@ release."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "GitHub did not list the rosettaX87 release."
+            "value" : "GitHub did not list the %@ release."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "GitHub did not list the rosettaX87 release."
+            "value" : "GitHub did not list the %@ release."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "GitHub did not list the rosettaX87 release."
+            "value" : "GitHub did not list the %@ release."
           }
         }
       }
@@ -6822,30 +7018,30 @@
         }
       }
     },
-    "Installed from %@ (%@)." : {
+    "Installed from %@ (%@). " : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Installed from %@ (%@)."
+            "value" : "Installed from %@ (%@). "
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Installed from %@ (%@)."
+            "value" : "Installed from %@ (%@). "
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Installed from %@ (%@)."
+            "value" : "Installed from %@ (%@). "
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Installed from %@ (%@)."
+            "value" : "Installed from %@ (%@). "
           }
         }
       }
@@ -8498,34 +8694,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未安装。Rosetta-ish 可以下载它，无需安装 Highball 应用。"
-          }
-        }
-      }
-    },
-    "Not installed. Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2. Rosetta-ish downloads it from its author on GitHub. macOS asks once to allow debugging." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Not installed. Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2. Rosetta-ish downloads it from its author on GitHub. macOS asks once to allow debugging."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Not installed. Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2. Rosetta-ish downloads it from its author on GitHub. macOS asks once to allow debugging."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Not installed. Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2. Rosetta-ish downloads it from its author on GitHub. macOS asks once to allow debugging."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Not installed. Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2. Rosetta-ish downloads it from its author on GitHub. macOS asks once to allow debugging."
           }
         }
       }
@@ -12512,6 +12680,34 @@
         }
       }
     },
+    "Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2."
+          }
+        }
+      }
+    },
     "Staging components" : {
       "localizations" : {
         "de" : {
@@ -13666,6 +13862,34 @@
         }
       }
     },
+    "The %@ download has no %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %@ download has no %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %@ download has no %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %@ download has no %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %@ download has no %@."
+          }
+        }
+      }
+    },
     "The %@ hook site at %@ holds %@ instead of %@, so the offsets do not belong to this ntdll." : {
       "localizations" : {
         "de" : {
@@ -13914,6 +14138,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ntdll 的可选头为 %@，预期为 %@。"
+          }
+        }
+      }
+    },
+    "The %@ release has no checked download." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %@ release has no checked download."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %@ release has no checked download."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %@ release has no checked download."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %@ release has no checked download."
           }
         }
       }
@@ -14366,6 +14618,34 @@
         }
       }
     },
+    "The newest MoltenVK from Khronos, for games that use DXVK or Vulkan. Mostly helps CrossOver; Highball's own is already patched 1.4.2." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The newest MoltenVK from Khronos, for games that use DXVK or Vulkan. Mostly helps CrossOver; Highball's own is already patched 1.4.2."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The newest MoltenVK from Khronos, for games that use DXVK or Vulkan. Mostly helps CrossOver; Highball's own is already patched 1.4.2."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The newest MoltenVK from Khronos, for games that use DXVK or Vulkan. Mostly helps CrossOver; Highball's own is already patched 1.4.2."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The newest MoltenVK from Khronos, for games that use DXVK or Vulkan. Mostly helps CrossOver; Highball's own is already patched 1.4.2."
+          }
+        }
+      }
+    },
     "The patched %@ ntdll has not been copied into place." : {
       "localizations" : {
         "de" : {
@@ -14418,62 +14698,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修补后的 %@ ntdll 哈希值为 %@，但构建版本 %@ 预期为 %@。未写入任何内容。"
-          }
-        }
-      }
-    },
-    "The rosettaX87 download has no %@." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The rosettaX87 download has no %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The rosettaX87 download has no %@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The rosettaX87 download has no %@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The rosettaX87 download has no %@."
-          }
-        }
-      }
-    },
-    "The rosettaX87 release has no checked download." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The rosettaX87 release has no checked download."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The rosettaX87 release has no checked download."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The rosettaX87 release has no checked download."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The rosettaX87 release has no checked download."
           }
         }
       }
@@ -15206,6 +15430,34 @@
         }
       }
     },
+    "Upstream DXVK, used only with KosmicKrisp." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Upstream DXVK, used only with KosmicKrisp."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Upstream DXVK, used only with KosmicKrisp."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Upstream DXVK, used only with KosmicKrisp."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Upstream DXVK, used only with KosmicKrisp."
+          }
+        }
+      }
+    },
     "Use Highball for all Windows games" : {
       "localizations" : {
         "de" : {
@@ -15262,34 +15514,6 @@
         }
       }
     },
-    "Use rosettaX87 with Highball" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Use rosettaX87 with Highball"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Use rosettaX87 with Highball"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Use rosettaX87 with Highball"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Use rosettaX87 with Highball"
-          }
-        }
-      }
-    },
     "Use the newer Rosetta-ish app to update or repair the installed files." : {
       "localizations" : {
         "de" : {
@@ -15314,6 +15538,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请使用较新版的 Rosetta-ish 更新或修复已安装的文件。"
+          }
+        }
+      }
+    },
+    "Use x87sidecar with every Highball game" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use x87sidecar with every Highball game"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use x87sidecar with every Highball game"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use x87sidecar with every Highball game"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use x87sidecar with every Highball game"
           }
         }
       }
@@ -16281,90 +16533,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重复声明了软件包 ID %@。"
-          }
-        }
-      }
-    },
-    "rosettaX87 (Highball under Rosetta)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "rosettaX87 (Highball under Rosetta)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "rosettaX87 (Highball under Rosetta)"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "rosettaX87 (Highball under Rosetta)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "rosettaX87 (Highball under Rosetta)"
-          }
-        }
-      }
-    },
-    "rosettaX87 could not be downloaded from its author or from Procyon. Please try again later." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "rosettaX87 could not be downloaded from its author or from Procyon. Please try again later."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "rosettaX87 could not be downloaded from its author or from Procyon. Please try again later."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "rosettaX87 could not be downloaded from its author or from Procyon. Please try again later."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "rosettaX87 could not be downloaded from its author or from Procyon. Please try again later."
-          }
-        }
-      }
-    },
-    "rosettaX87 is installed from %@." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "rosettaX87 is installed from %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "rosettaX87 is installed from %@."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "rosettaX87 is installed from %@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "rosettaX87 is installed from %@."
           }
         }
       }

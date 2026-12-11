@@ -23,6 +23,85 @@ enum ForkRunners {
             ],
             runtime: .metalsharp
         ),
+        // CrossOver Preview 27.0.0.41428 (20261211), ARM64 app, which upstream doesn't pin yet. Hashes and hook
+        // sites read from the installed app with ntdll-patch/resolve.py; payloads built with build.sh,
+        // build32.sh and build64.sh, then applied with apply.py to get the patched hashes. If upstream pins
+        // this build, take theirs and drop this entry. [Claude Opus 5.5, 2026-12-12]
+        RunnerBuild(
+            bundleVersion: "27.0.0.41428",
+            releaseVersion: "20261211",
+            flavor: "fex",
+            loaderSHA256: "520b00c01ff4a4f2f6dcda38da0336b1f29e004c4333c82dc90fffd67a799f97",
+            cleanNtdll: [
+                .x86_64Windows: "a910e61998ae456005117d8201967fb56c4a4623ffaf1953802aab8cdf792d6f",
+                .i386Windows: "a410b950a4c717beb2b27165b616fef044770497677b885c7a76cd9d08b29707",
+                .aarch64Windows: "391bf63aeda97627849edc9df06e53cd569180370d45985f66ceb57668e5f44d",
+            ],
+            patchedNtdll: [
+                .x86_64Windows: "fb2b3634a945717d02e2eaad5836ba956f9217c27378879dfe0e1469ddb80297",
+                .i386Windows: "6c9b3e4f15238ba7d27e9829b39762f1f9e444058728dadcf4365b14dbd0b525",
+                .aarch64Windows: "252a0140c48da92d6773159a545736618988a66600868103e5f862da814cd701",
+            ],
+            tools: [
+                CompatTool(name: "protonish-fex-41428", flavor: .fex, display: "CrossOver 2026 12 11-ARM64 - FEX"),
+                CompatTool(name: "protonish-fex-rosetta-41428", flavor: .rosetta, display: "CrossOver 2026 12 11-ARM64 - Rosetta"),
+            ]
+        ),
+    ]
+
+    // Steam-bridge patches for the fork's CrossOver builds, looked up after upstream's table.
+    // Hook: NtdllPatcher.patches(for:). Values from resolve.py on 41428's own ntdll.dll files.
+    // [Claude Opus 5.5, 2026-12-12]
+    static let ntdllPatches: [String: [NtdllPatch]] = [
+        "27.0.0.41428-fex": [
+            NtdllPatch(
+                arch: .x86_64Windows,
+                payloadResource: "detour2-fex-41428",
+                payloadSHA256: "9fec26cf108cdce89db3b34c09bf70c9c2b30f8b75bb8d00f84e37df3a524a1f",
+                caveRVA: 0xb5000,
+                payloadRVA: 0xb5000,
+                hooks: [
+                    NtdllHook(rva: 0x34b89, stolen: [0x48, 0x8b, 0x84, 0x24, 0x10, 0x01, 0x00, 0x00]),
+                ],
+                caveSize: 0x1000,
+                cavePad: 0x00,
+                machine: 0x8664,
+                magic: 0x20b,
+                imageBase: 0x1_8000_0000,
+                placement: .section
+            ),
+            NtdllPatch(
+                arch: .i386Windows,
+                payloadResource: "detour32-fex-41428",
+                payloadSHA256: "038a58abfae37887be20e807d6d19bbd26b8b6bea3b4510b84dc87af57b9b750",
+                caveRVA: 0x6b4e5,
+                payloadRVA: 0x6b4f0,
+                hooks: [
+                    NtdllHook(rva: 0x2f07d, stolen: [0x8b, 0x45, 0x14, 0xa8, 0x02]),
+                ],
+                caveSize: 2843,
+                cavePad: 0xcc,
+                machine: 0x14c,
+                magic: 0x10b,
+                imageBase: 0x1000_0000
+            ),
+            NtdllPatch(
+                arch: .aarch64Windows,
+                payloadResource: "detour64-fex-41428",
+                payloadSHA256: "2d094b34d6fe170def53831d6f815c94e34ac114fadd0b3a516b43ac3f7b237c",
+                caveRVA: 0x101db5,
+                payloadRVA: 0x101dc0,
+                hooks: [
+                    NtdllHook(rva: 0x487a8, stolen: [0x1f, 0x20, 0x03, 0xd5]),
+                    NtdllHook(rva: 0xa80c8, stolen: [0x1f, 0x20, 0x03, 0xd5]),
+                ],
+                caveSize: 57931,
+                cavePad: 0xcc,
+                machine: 0xaa64,
+                magic: 0x20b,
+                imageBase: 0x1_8000_0000
+            ),
+        ],
     ]
 }
 

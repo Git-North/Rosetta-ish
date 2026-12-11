@@ -74,53 +74,67 @@ struct MetalSharpSection: View {
 }
 
 extension SystemStatus {
-    // Fetches rosettaX87's newest release (or Procyon's backup copy) into the support folder.
-    // [Claude Opus 5.5, 2026-12-11]
-    func downloadRosettaX87() async {
-        await perform(from: RosettaX87.step) { progress in
-            let got = try await RosettaX87.install { progress($0.label) }
-            return String(localized: "rosettaX87 is installed from \(got.source).")
+    // Fetches one add-on's newest release (or its pinned backup) into the support folder, then rewrites the
+    // plugin files so its switch shows in Steam. [Claude Opus 5.5, 2026-12-12]
+    func download(_ addon: ForkAddon) async {
+        await perform(from: addon.step) { progress in
+            let got = try await addon.install { progress($0.label) }
+            ForkPlugins.write()
+            return String(localized: "\(addon.name) is installed from \(got.source) (\(got.version)).")
         }
     }
 }
 
-// rosettaX87 for Highball under Rosetta: download or update it, and the switch that turns it on for every
-// Highball game (a game's launch options can still say ROSETTA_X87=0 or 1). Hook: StatusView's list,
-// after the MetalSharp section. Why a revision counter: the state lives on disk, which SwiftUI doesn't
-// watch. [Claude Opus 5.5, 2026-12-11]
-struct RosettaX87Section: View {
+// The fork's add-ons on the Status screen: download or update each one, and x87sidecar's switch that turns
+// it on for every Highball game. Per-game switches for all of them are in each game's properties in Steam
+// (Fork/ForkPlugins.swift), which this section also writes when it appears. Hook: StatusView's list, after
+// the MetalSharp section. Why a revision counter: the state lives on disk, which SwiftUI doesn't watch.
+// Why x87sidecar is off by default: it relies on Rosetta's internals and a few x87 state instructions run
+// slower, so Highball itself turns it on per game. [Claude Opus 5.5, 2026-12-12]
+struct ForkAddonsSection: View {
     @Environment(SystemStatus.self) private var status
     @State private var revision = 0
 
+    static func about(_ addon: ForkAddon) -> String {
+        switch addon.folder {
+        case "x87sidecar": String(localized: "Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2.")
+        case "moltenvk": String(localized: "The newest MoltenVK from Khronos, for games that use DXVK or Vulkan. Mostly helps CrossOver; Highball's own is already patched 1.4.2.")
+        case "kosmickrisp": String(localized: "Experimental. Mesa's Vulkan driver for the Highball runner, used with upstream DXVK. Needs DXVK below.")
+        default: String(localized: "Upstream DXVK, used only with KosmicKrisp.")
+        }
+    }
+
     var body: some View {
         let _ = revision
-        let installed = RosettaX87.installed
         Section {
-            StatusRow(
-                title: "rosettaX87",
-                value: installed.map { String(localized: "Installed from \($0.source) (\($0.version)).") }
-                    ?? String(localized: "Not installed. Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2. Rosetta-ish downloads it from its author on GitHub. macOS asks once to allow debugging."),
-                tone: installed == nil ? .info : .ok,
-                action: StatusAction(
-                    label: installed == nil ? String(localized: "Download") : String(localized: "Update"),
-                    isProminent: installed == nil,
-                    isEnabled: status.canInstall
-                ) {
-                    Task {
-                        await status.downloadRosettaX87()
-                        revision += 1
-                    }
-                }
-            )
-            if installed != nil {
+            ForEach(ForkAddons.all, id: \.folder) { addon in
+                let installed = addon.installed
                 StatusRow(
-                    title: String(localized: "Use rosettaX87 with Highball"),
-                    value: String(localized: "For one game, ROSETTA_X87=0 or ROSETTA_X87=1 in its launch options wins."),
+                    title: addon.name,
+                    value: (installed.map { String(localized: "Installed from \($0.source) (\($0.version)). ") } ?? "")
+                        + Self.about(addon),
+                    tone: installed == nil ? .info : .ok,
+                    action: StatusAction(
+                        label: installed == nil ? String(localized: "Download") : String(localized: "Update"),
+                        isProminent: false,
+                        isEnabled: status.canInstall
+                    ) {
+                        Task {
+                            await status.download(addon)
+                            revision += 1
+                        }
+                    }
+                )
+            }
+            if ForkAddons.x87sidecar.installed != nil {
+                StatusRow(
+                    title: String(localized: "Use x87sidecar with every Highball game"),
+                    value: String(localized: "For one game, its switch in Steam or ROSETTA_X87=0 or 1 in its launch options wins."),
                     toggle: Binding(
-                        get: { RosettaX87.isEnabled },
+                        get: { ForkAddons.x87sidecar.isEnabled },
                         set: { on in
-                            do { try RosettaX87.setEnabled(on) } catch {
-                                AppLog.note("rosettaX87 switch: \(error.localizedDescription)")
+                            do { try ForkAddons.x87sidecar.setEnabled(on) } catch {
+                                AppLog.note("x87sidecar switch: \(error.localizedDescription)")
                             }
                             revision += 1
                         }
@@ -128,7 +142,8 @@ struct RosettaX87Section: View {
                 )
             }
         } header: {
-            Text("rosettaX87 (Highball under Rosetta)")
+            Text("Add-ons (per-game switches are in each game's properties in Steam)")
         }
+        .task { ForkPlugins.write() }
     }
 }

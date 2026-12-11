@@ -535,7 +535,7 @@ enum NtdllPatcher {
     ]
 
     static func patches(for build: RunnerBuild) -> [NtdllPatch] {
-        byBuild[build.id] ?? []
+        byBuild[build.id] ?? ForkRunners.ntdllPatches[build.id] ?? [] // fork: Fork/ForkRunners.swift [Claude Opus 5.5, 2026-12-12]
     }
 
     static func patch(for arch: WineArch, in build: RunnerBuild) -> NtdllPatch? {

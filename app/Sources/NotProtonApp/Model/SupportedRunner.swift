@@ -100,6 +100,7 @@ enum SupportedRunners {
         "protonish-fex-41069", "protonish-fex-rosetta-41069", "protonish-preview-41069",
         "protonish-fex-41073", "protonish-fex-rosetta-41073", "protonish-preview-41073",
         "protonish-fex-41303", "protonish-fex-rosetta-41303", "protonish-preview-41303", "protonish-26.3",
+        "protonish-fex-41428", "protonish-fex-rosetta-41428", // fork: Fork/ForkRunners.swift [Claude Opus 5.5, 2026-12-12]
     ]
 
     static let legacyToolName = "protonish"

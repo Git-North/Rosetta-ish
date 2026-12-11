@@ -82,11 +82,16 @@ Modified by Rosetta-ish contributors, 2026. Rosetta-ish is a fork of Proton-ish
 (https://github.com/MagnusPladsen/Proton-ish) and is not affiliated with or endorsed by it.
 The modifications are licensed under GPLv3 and recorded in the git history of
 https://github.com/Git-North/Rosetta-ish; docs/FORK-RUNNERS.md describes them. They add the
-MetalSharp Wine and AArchX compatibility tools above, and an optional rosettaX87 download.
+MetalSharp Wine and AArchX compatibility tools above, and optional add-on downloads.
 All licensing terms above continue to apply.
 
-rosettaX87 (https://github.com/Lifeisawful/rosettax87_jit, MIT, Copyright (c) 2025
-Lifeisawful) is not bundled. When the user asks for it, Rosetta-ish downloads the author's
-own release from GitHub, or, if that fails, the copy in Procyon
-(https://github.com/italomandara/Procyon, GPL-3.0) at commit fa0f5055f807, and the launch
-script passes its loader to Highball's Wine through ROSETTA_X87_PATH.
+None of the add-ons is bundled. When the user asks for one, Rosetta-ish downloads it from
+its author's own GitHub release, or, if that fails, from the pinned backup named here:
+- x87sidecar (https://github.com/athei/x87sidecar, MIT); backup: the build in
+  https://github.com/gauthierpiarrette/highball-engine, release x87sidecar-v1.9.0-20261103T004206Z.
+- MoltenVK (https://github.com/KhronosGroup/MoltenVK, Apache-2.0); backup: the copy in Procyon
+  (https://github.com/italomandara/Procyon, GPL-3.0) at commit fa0f5055f807.
+- KosmicKrisp (Mesa, https://docs.mesa3d.org/drivers/kosmickrisp.html, MIT): Procyon's x86_64 build
+  at commit fa0f5055f807.
+- DXVK (https://github.com/doitsujin/dxvk, zlib licence). The copies the runner variants use carry
+  Wine's builtin marker over their DOS stub; nothing else in them is changed.

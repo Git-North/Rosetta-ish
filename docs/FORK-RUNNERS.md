@@ -288,8 +288,15 @@ Fork-only files (upstream never edits them, so they never conflict):
   `MetalSharpRuntime`, `RunnerInstaller.clone(fromMetalSharp:)`, `RunnerSetup.run(fromMetalSharp:)`.
 - `app/Sources/NotProtonApp/Fork/ForkStatus.swift`: `SystemStatus.downloadMetalSharp` and the Status screen's
   `MetalSharpSection`.
-- `app/Sources/NotProtonApp/Fork/RosettaX87.swift`: rosettaX87's download (the author's `latest` release, Procyon's
-  pinned copy as the backup) and the switch file; `RosettaX87Section` and `downloadRosettaX87` are in `ForkStatus.swift`.
+- `app/Sources/NotProtonApp/Fork/ForkAddon.swift`: one downloadable add-on (the author's newest GitHub release,
+  checked against GitHub's SHA-256, then pinned backups), unpacked and swapped into `addons/<name>/` whole.
+- `app/Sources/NotProtonApp/Fork/ForkAddons.swift`: the add-ons and their sources: x87sidecar (athei; backup
+  Highball's v1.9.0), MoltenVK (Khronos; backup Procyon @fa0f5055f807), KosmicKrisp (Procyon's x86_64 build, the only
+  one published), upstream DXVK (doitsujin, with Wine's builtin marker stamped into the variant copies).
+- `app/Sources/NotProtonApp/Fork/ForkPlugins.swift`: writes `plugins/80-rosetta-ish.conf` and
+  `variants/80-rosetta-ish.conf`, so the per-game switches (x87sidecar, KosmicKrisp, Khronos MoltenVK, Procyon's
+  DXVK/MoltenVK settings) show in each game's properties in Steam through upstream's plugin system.
+  `ForkAddonsSection` and `SystemStatus.download(_:)` are in `ForkStatus.swift`.
 - `app/Sources/NotProtonApp/Fork/MetalSharpInstaller.swift`, this file, the fork's tests.
 
 Hooks in upstream's files (what to re-check after each upstream merge):
@@ -298,13 +305,18 @@ Hooks in upstream's files (what to re-check after each upstream merge):
 - `WineRuntime.swift`: `case metalsharp` and its `runtime` switch case.
 - `SystemStatus.swift`: `runnerOutcome` and `requireInstallableContent` made internal; `templateFlavors` in the
   template size loop. `SupportPaths.swift`: `templateFlavors` in `prefixTemplates`.
-- `StatusView.swift`: two lines, `MetalSharpSection(snapshot: snapshot)` and `RosettaX87Section()` after the
+- `StatusView.swift`: two lines, `MetalSharpSection(snapshot: snapshot)` and `ForkAddonsSection()` after the
   Highball section.
 - `RunnerPatcher.swift`: the `bringsSteamBridge` guard in `builtins(in:)`.
+- `NtdllPatcher.swift`: `patches(for:)` falls back to `ForkRunners.ntdllPatches` (CrossOver Preview 41428, which
+  upstream doesn't pin yet). `Package.swift`: the three `detour*-fex-41428.bin` resources. `SupportedRunner.swift`:
+  the two 41428 tool names in `toolPreference`. When upstream pins 41428, take upstream's and drop the fork's entry,
+  payloads and these three hooks.
 - `compat_run.sh`: one fork block right after `fi # highball` (MetalSharp env, AArchX wrappers, `refuse_without_aarchx`)
-  and the rosettaX87 switch (`ROSETTA_X87_PATH` for Highball under Rosetta), ending at `# end of fork block`, plus
+  x87sidecar (`ROSETTA_X87_PATH` for Highball under Rosetta) and KosmicKrisp (`CX_LIBVULKAN` for Highball), ending
+  at `# end of fork block`, plus
   single-line hooks in `refuse_without_rosetta`, after the Rosetta check, in
-  `verify_runner`, in `install_game_runner`, and the `x87:` log line next to `avx:`. The script is embedded into the dylib whole, so the fork block cannot
+  `verify_runner`, in `install_game_runner`, and the `x87:` and `vulkan:` log lines next to `avx:`. The script is embedded into the dylib whole, so the fork block cannot
   live in its own file without changing upstream's build and its tests.
 - `compat.c` (`is_runtime`, `is_flavor`), `webpatch.c` (`runtimes[]`), `compatcheck.c` (the aarchx tool line).
 - `Localizable.xcstrings`: the fork's strings; JSON sorted by key, so they merge like any other entries.

@@ -58,6 +58,10 @@ let package = Package(
                 .copy("Resources/detour2-fex-41303.bin"),
                 .copy("Resources/detour32-fex-41303.bin"),
                 .copy("Resources/detour64-fex-41303.bin"),
+                // fork: CrossOver 41428, see Fork/ForkRunners.swift [Claude Opus 5.5, 2026-12-12]
+                .copy("Resources/detour2-fex-41428.bin"),
+                .copy("Resources/detour32-fex-41428.bin"),
+                .copy("Resources/detour64-fex-41428.bin"),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
