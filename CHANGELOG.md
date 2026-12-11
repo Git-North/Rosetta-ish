@@ -130,3 +130,9 @@ on [Releases](https://github.com/MagnusPladsen/Proton-ish/releases).
 - 2026-12-02: NotProton cf90996 merged: fixes for the transparent window bar in Wine on the macOS 26 SDK, two threads hooking the same Metal class, and non-Steam macOS games; compatibility tools run through /usr/bin/env, and plugins reach other tools as NOTPROTON_PLUGIN_LIBS.
 - 2026-12-02: highball-db 77abcc6: Highball's fixes and per-game data as of this release.
 - 2026-12-03: NotProton cda881e merged: games start from system32 with steam.exe there too, as under Proton.
+- 2026-12-04: highball-db 5a7bf0f: Highball's fixes and per-game data as of this release.
+- 2026-12-05: highball-db a2a71d5: Highball's fixes and per-game data as of this release.
+- 2026-12-07: NotProton 1.3.0 merged: Windows DLL plugins for FEX CrossOver, a plugin host for binary patches, broken plugins listed on Steam's Compatibility page, plugin launch choices and game fix notices, a fix for Remote Play and Steam Input virtual controllers, and a fuller reset of Steam's macOS permissions after it is re-signed.
+- 2026-12-09: NotProton 465b2d7 merged (see the release notes for the upstream changes).
+- 2026-12-09: highball-db fdd8fdb: Highball's fixes and per-game data as of this release.
+- 2026-12-09: Skip automatic prefix template cleanup when `steamapps/compatdata` is a symlink, and report Remove build accurately without failing on template cleanup errors.

@@ -262,7 +262,8 @@ final class SystemStatus {
             defer { lock.release() }
             try await requireUnblockedContent()
             let changed = try await Task.detached(priority: .userInitiated) {
-                try RunnerInstaller.removeClone(forBuild: build)
+                // perform refreshes storage after the removal and reports cache failures there.
+                try RunnerInstaller.removeClone(forBuild: build, libraries: [])
             }.value
             let removed = String(localized: "Removed build \(SupportedRunners.displayVersion(forID: build)).")
             return changed && SteamBundle.isRunning ? "\(removed) \(Self.toolsRestartHint)" : removed
@@ -600,6 +601,7 @@ final class SystemStatus {
     }
 
     private static let restartHint = String(localized: "Steam was stopped, so start it again.")
+    private static let permissionsHint = String(localized: "macOS did not reset Steam's permissions, so Steam Input and Remote Play may not work. Reset them in Status.")
 
     private static let toolNotActivated =
         String(localized: "The compatibility tool was not set up because CrossOver is not activated.")
@@ -638,6 +640,7 @@ final class SystemStatus {
 
             var parts = [String(localized: "Proton-ish successfully installed.")]
             if result.stoppedClient { parts.append(Self.restartHint) }
+            if result.permissionsResetFailed { parts.append(Self.permissionsHint) }
             let install = usableCrossOver
             let state = await Task.detached(priority: .userInitiated) {
                 (runner: RunnerStore.state(),
@@ -706,22 +709,22 @@ final class SystemStatus {
 
             var parts = [String(localized: "Steam restored to its original state.")]
             if result.stoppedClient { parts.append(Self.restartHint) }
+            if result.permissionsResetFailed { parts.append(Self.permissionsHint) }
             return parts.joined(separator: " ")
         }
     }
 
-    func resetControllerPermission() async {
-        await perform(from: String(localized: "Resetting Steam's controller permission")) { _ in
-            let failed = SteamInstaller.failedInputAccessResets()
-            guard failed.isEmpty else {
+    func resetSteamPermissions() async {
+        await perform(from: String(localized: "Resetting Steam's permissions")) { _ in
+            guard SteamBundle.resetPermissions() else {
                 throw StepFailure(
-                    step: String(localized: "Reset controller permission"),
-                    detail: String(localized: "macOS did not reset \(failed.joined(separator: ", ")) for Steam.")
+                    step: String(localized: "Reset Steam's permissions"),
+                    detail: String(localized: "macOS did not reset Steam's permissions.")
                 )
             }
             return SteamBundle.isRunning
-                ? String(localized: "Controller permission reset. Restart Steam so macOS asks again.")
-                : String(localized: "Controller permission reset. macOS asks again when Steam starts.")
+                ? String(localized: "Steam's permissions were reset. Restart Steam so macOS asks again.")
+                : String(localized: "Steam's permissions were reset. Steam asks for them again when it needs them.")
         }
     }
 
@@ -730,9 +733,10 @@ final class SystemStatus {
             let result = try await Uninstall.run { progress($0.label) }
 
             if let partial = result.partialRemoval { return partial }
-            return result.steamNeedsRedownload
+            let removed = result.steamNeedsRedownload
                 ? String(localized: "Proton-ish has been removed. Steam could not be restored. Reinstall Steam from steampowered.com before using it again.")
                 : String(localized: "Proton-ish has been removed.")
+            return result.permissionsResetFailed ? [removed, Self.permissionsHint].joined(separator: " ") : removed
         }
     }
 
