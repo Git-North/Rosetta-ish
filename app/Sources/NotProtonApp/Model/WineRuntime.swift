@@ -5,8 +5,7 @@ import Foundation
 enum RuntimeKind: String, Sendable, CaseIterable {
     case crossover
     case highball
-    // MetalSharp-Wine: arm64 Wine with its own FEX. Letters only, as the run script requires. [Claude Sonnet 5.5, 2026-12-04]
-    case metalsharp
+    case metalsharp // fork: MetalSharp-Wine, see Fork/ForkRunners.swift [Claude Sonnet 5.5, 2026-12-04]
 }
 
 // What differs between Wine distributions: where things live, the environment they need,
@@ -25,10 +24,6 @@ extension RuntimeKind {
         let parent = root.deletingLastPathComponent().lastPathComponent
         return allCases.first { parent.hasPrefix("\($0.rawValue)-") } ?? .crossover
     }
-
-    // MetalSharp's ntdll and lsteamclient carry their own Steam bridge, so its builds patch no ntdll
-    // and get none of our builtins. [Claude Sonnet 5.5, 2026-12-04]
-    var bringsSteamBridge: Bool { self == .metalsharp }
 
     var runtime: any WineRuntime {
         switch self {
@@ -113,34 +108,5 @@ struct HighballRuntime: WineRuntime {
             env[String(line[..<eq])] = String(line[line.index(after: eq)...])
         }
         return env
-    }
-}
-
-// MetalSharp-Wine's app tree copied flat into root: games run the inner loader bundle
-// (aarch64-unix/wine.app), the only executable whose bundle carries the provisioning profile for its
-// cross-architecture entitlement; bin/wine is the outer app's executable and is killed outside it.
-// Its ntdll has WineForge's Steam bridge built in, switched on by WINEFORGE_STEAM_BRIDGE, so nothing
-// is patched. No licence. [Claude Sonnet 5.5, 2026-12-04]
-struct MetalSharpRuntime: WineRuntime {
-    var kind: RuntimeKind { .metalsharp }
-
-    func unixLoader(inRoot root: URL) -> URL {
-        root.appending(path: "lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine")
-    }
-
-    func layout(root: URL, flavor: CompatTool.Flavor) -> PrefixTools.WineLayout {
-        PrefixTools.WineLayout(
-            loader: unixLoader(inRoot: root),
-            server: root.appending(path: "bin/wineserver"),
-            unixDir: root.appending(path: "lib/wine/aarch64-unix")
-        )
-    }
-
-    func baseEnvironment(root: URL) -> [String: String] {
-        ["WINEFORGE_STEAM_BRIDGE": "1"]
-    }
-
-    func accessStatus(root: URL) -> CrossOverLicense.Status {
-        CrossOverLicense.Status(licensed: true, detail: "", diagnostic: "metalsharp: no licence")
     }
 }

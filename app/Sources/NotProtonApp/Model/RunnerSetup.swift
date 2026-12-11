@@ -53,18 +53,6 @@ enum RunnerSetup {
         return try prepare(build, report: report)
     }
 
-    // MetalSharp: copied out of a downloaded app, then prepared like any runner. [Claude Sonnet 5.5, 2026-12-04]
-    static func run(
-        fromMetalSharp app: URL,
-        build: RunnerBuild,
-        replacingExisting: Bool = false,
-        report: @Sendable (Phase) -> Void = { _ in }
-    ) throws -> Outcome {
-        report(.cloning)
-        let build = try RunnerInstaller.clone(fromMetalSharp: app, build: build, replacingExisting: replacingExisting)
-        return try prepare(build, report: report)
-    }
-
     static func prepare(
         _ build: RunnerBuild,
         runners: URL = SupportPaths.runners,

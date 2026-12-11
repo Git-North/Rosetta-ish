@@ -1758,6 +1758,8 @@ if [ "$np_runtime" = highball ]; then
   [ ! -d "$CX_ROOT/renderers/dxmt/wine" ] || export WINEDLLPATH_PREPEND="$CX_ROOT/renderers/dxmt/wine"
   export CX_FWD_COMPAT_GL_CTX=1 WINEUSERNAME=steamuser
 fi # highball
+# fork block: this fork's runners (MetalSharp-Wine, AArchX), kept together so upstream merges meet one
+# block; its other hooks are single lines marked "# fork:". [Claude Opus 5.5, 2026-12-11]
 # MetalSharp-Wine: the inner loader bundle (it carries the profile for the cross-architecture
 # entitlement), its arm64 wineserver in bin, and WineForge's Steam bridge built into its ntdll,
 # which loads the runner's own lsteamclient when a game loads steamclient(64).dll.
@@ -1792,6 +1794,16 @@ if [ "$np_flavor" = aarchx ] && [ "$np_runtime" = highball ] && [ -n "$np_tool_d
     np_aarchx_ready=1
   fi
 fi
+# Stops an AArchX tool when no ocerz was found, saying how to install it. Why: AArchX is installed
+# separately, never bundled. Called after the Rosetta check, where show_alert and $log exist.
+# [Claude Sonnet 5.5, 2026-12-04; moved here by Claude Opus 5.5, 2026-12-11]
+refuse_without_aarchx() {
+  [ "$np_flavor" = aarchx ] && [ -z "$np_aarchx_ready" ] || return 0
+  echo "=== AArchX (ocerz) is not installed and $np_display runs Wine under it, install it with: brew install --cask mont127/aarchx/aarchx ===" >> "$log" 2>&1 || true
+  show_alert "AArchX is not installed" "$(alert_safe "$np_display") runs Windows games with AArchX instead of Rosetta 2. Install it in Terminal with: brew install --cask mont127/aarchx/aarchx. Then launch the game again."
+  exit 1
+}
+# end of fork block
 export WINELOADER WINESERVER
 
 # Keeps Wine from inheriting the prefix and template locks (fd 8 and 9).
@@ -2726,8 +2738,7 @@ rosetta_runs() {
 }
 
 refuse_without_rosetta() {
-  # AArchX runs the x86_64 loader without Rosetta. [Claude Sonnet 5.5, 2026-12-04]
-  [ "$np_flavor" != aarchx ] || return 0
+  [ "$np_flavor" != aarchx ] || return 0 # fork: AArchX runs the x86_64 loader without Rosetta [Claude Sonnet 5.5, 2026-12-04]
   [ "${wine_unix##*/}" = x86_64-unix ] && on_apple_silicon && ! rosetta_runs || return 0
   echo "=== Rosetta 2 is not installed and $np_display runs x86_64 Wine, install it with: softwareupdate --install-rosetta --agree-to-license ===" >> "$log" 2>&1 || true
   show_alert "Rosetta 2 is not installed" "$(alert_safe "$np_display") needs Rosetta 2 to run Windows games on this Mac. Install it in Terminal with: softwareupdate --install-rosetta --agree-to-license. Then launch the game again."
@@ -2743,17 +2754,7 @@ fi
 echo "runner: build $np_build ($np_display) at $CX_ROOT" >> "$log" 2>&1 || true
 stage_step="rosetta check"
 refuse_without_rosetta
-
-# Stops an AArchX tool when no ocerz was found, saying how to install it. Why: AArchX is installed
-# separately, never bundled. [Claude Sonnet 5.5, 2026-12-04]
-refuse_without_aarchx() {
-  [ "$np_flavor" = aarchx ] && [ -z "$np_aarchx_ready" ] || return 0
-  echo "=== AArchX (ocerz) is not installed and $np_display runs Wine under it, install it with: brew install --cask mont127/aarchx/aarchx ===" >> "$log" 2>&1 || true
-  show_alert "AArchX is not installed" "$(alert_safe "$np_display") runs Windows games with AArchX instead of Rosetta 2. Install it in Terminal with: brew install --cask mont127/aarchx/aarchx. Then launch the game again."
-  exit 1
-}
-stage_step="aarchx check"
-refuse_without_aarchx
+stage_step="aarchx check"; refuse_without_aarchx # fork: defined in the fork block [Claude Opus 5.5, 2026-12-11]
 
 # wineserver refuses to start when its directory is open to other users, which happens when
 # another tool created it with the default umask
@@ -3607,8 +3608,7 @@ verify_runner() {
       *) name="lsteamclient.dll" ;;
     esac
     [ -f "$CX_ROOT/lib/wine/$arch/$name" ] && continue
-    # MetalSharp's x86_64 lsteamclient is the ARM64X one in aarch64-windows. [Claude Sonnet 5.5, 2026-12-04]
-    [ "$np_runtime" = metalsharp ] && [ "$arch" = x86_64-windows ] && continue
+    [ "$np_runtime" = metalsharp ] && [ "$arch" = x86_64-windows ] && continue # fork: MetalSharp's x86_64 lsteamclient is the ARM64X one in aarch64-windows [Claude Sonnet 5.5, 2026-12-04]
     echo "=== runner is missing $arch/$name, set up the runner in Proton-ish ===" >> "$log" 2>&1 || true
   done
 }
@@ -4059,9 +4059,7 @@ install_game_runner() (
       done
     fi
     rm -rf "$clone_app/Contents/_CodeSignature" || exit 1
-    # MetalSharp has no x86_64-windows: its aarch64-windows lsteamclient is its own ARM64X build.
-    # [Claude Sonnet 5.5, 2026-12-04]
-    if [ -d "$clone/lib/wine/aarch64-windows" ] && [ "$np_runtime" != metalsharp ]; then
+    if [ -d "$clone/lib/wine/aarch64-windows" ] && [ "$np_runtime" != metalsharp ]; then # fork: MetalSharp has no x86_64-windows, its lsteamclient is its own ARM64X build [Claude Sonnet 5.5, 2026-12-04]
       cp -c "$clone/lib/wine/x86_64-windows/lsteamclient.dll" "$clone/lib/wine/aarch64-windows/" || exit 1
     fi
     printf '%s\n' "$stamp" > "$clone/.stamp" || exit 1

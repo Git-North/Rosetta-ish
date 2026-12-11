@@ -263,7 +263,47 @@ Open questions for the aarchx prototype (I don't know the answers):
   bridge the python patcher produced", which compares with the bridge the installed Proton-ish staged before v1.0.71's
   ntdll patch change (environment, not code). Not tested in Steam; not installed; not pushed.
 
+- Upstream sync (2026-12-11): upstream 1.0.75 to 1.0.80 merged (`1a507e7`). One conflict, in `compat_run.sh`, where
+  upstream rewrote the lines before the Highball block; resolved by taking upstream's side and putting the fork block
+  back after `fi # highball`. Upstream's new `l10ncheck` wanted the nine MetalSharp strings in `Localizable.xcstrings`;
+  they were added with English "new" placeholders (no machine translations). Then the fork code was moved out of
+  upstream's files (section 10). Not tested in Steam; not installed; not pushed.
+
 ## 9. Tests to keep green when changing these places
 
 `make runcheck runnervariantcheck routecheck envcheck settingscheck bridgecheck launchercheck` (run-script checks in
 `dylib/tests/*.sh`), `make compatcheck featcheck panel-behavior`, `make app-tests` (Swift), `make brandcheck`.
+
+Upstream CI runs more checks than the list above: every `make -s <target>` in `.github/workflows/*.yml` (41 of them,
+plus `app-tests`). Run them all before pushing; `npload-tests` is now `plugin-host-tests`.
+
+## 10. Keeping upstream merges easy
+
+The fork keeps its code in files upstream does not have, and touches upstream's files only with short hooks, each
+marked `fork:` on the same line. `git grep -n 'fork:'` lists every hook; `git diff origin/main --stat` shows the rest.
+
+Fork-only files (upstream never edits them, so they never conflict):
+- `app/Sources/NotProtonApp/Fork/ForkRunners.swift`: the MetalSharp `RunnerBuild` (`ForkRunners.builds`),
+  `SupportedRunners.all` (upstream's list plus the fork's), `servedTools`, `templateFlavors`, `bringsSteamBridge`,
+  `MetalSharpRuntime`, `RunnerInstaller.clone(fromMetalSharp:)`, `RunnerSetup.run(fromMetalSharp:)`.
+- `app/Sources/NotProtonApp/Fork/ForkStatus.swift`: `SystemStatus.downloadMetalSharp` and the Status screen's
+  `MetalSharpSection`.
+- `app/Sources/NotProtonApp/Fork/MetalSharpInstaller.swift`, this file, the fork's tests.
+
+Hooks in upstream's files (what to re-check after each upstream merge):
+- `SupportedRunner.swift`: `case aarchx` and its `name`; `servedTools` in `tools(...)`; upstream's array renamed
+  `upstreamBuilds`. When upstream adds a Highball release, it goes into `upstreamBuilds` and nothing conflicts.
+- `WineRuntime.swift`: `case metalsharp` and its `runtime` switch case.
+- `SystemStatus.swift`: `runnerOutcome` and `requireInstallableContent` made internal; `templateFlavors` in the
+  template size loop. `SupportPaths.swift`: `templateFlavors` in `prefixTemplates`.
+- `StatusView.swift`: one line, `MetalSharpSection(snapshot: snapshot)` after the Highball section.
+- `RunnerPatcher.swift`: the `bringsSteamBridge` guard in `builtins(in:)`.
+- `compat_run.sh`: one fork block right after `fi # highball` (MetalSharp env, AArchX wrappers, `refuse_without_aarchx`)
+  ending at `# end of fork block`, plus single-line hooks in `refuse_without_rosetta`, after the Rosetta check, in
+  `verify_runner` and in `install_game_runner`. The script is embedded into the dylib whole, so the fork block cannot
+  live in its own file without changing upstream's build and its tests.
+- `compat.c` (`is_runtime`, `is_flavor`), `webpatch.c` (`runtimes[]`), `compatcheck.c` (the aarchx tool line).
+- `Localizable.xcstrings`: the fork's strings; JSON sorted by key, so they merge like any other entries.
+- NOTICE and README: the fork's sections are separate paragraphs.
+
+After a merge: build, run every upstream CI check (section 9), and `git grep -n 'fork:'` to confirm the hooks survived.

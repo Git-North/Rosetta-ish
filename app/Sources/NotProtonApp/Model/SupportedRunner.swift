@@ -49,14 +49,6 @@ struct RunnerBuild: Sendable, Equatable, Identifiable {
 
     var flavorName: String { flavor?.uppercased() ?? "Rosetta" }
 
-    // The build's tools, plus an AArchX tool for each Highball build after its own. Why one rule here: every
-    // Highball build runs under ocerz the same way, and a line per entry would repeat it. [Claude Sonnet 5.5, 2026-12-04]
-    var servedTools: [CompatTool] {
-        guard runtime == .highball, let first = tools.first else { return tools }
-        let name = first.name.replacingOccurrences(of: "protonish-highball-", with: "protonish-highball-aarchx-")
-        return tools + [CompatTool(name: name, flavor: .aarchx, display: "\(first.display) - AArchX")]
-    }
-
     var displayVersion: String { "\(releaseVersion) \(flavorName)" }
 }
 
@@ -71,21 +63,10 @@ struct CompatTool: Sendable, Hashable, Identifiable {
     enum Flavor: String, Sendable, CaseIterable {
         case rosetta
         case fex
-        // Highball's x86_64 Wine started by AArchX (ocerz -native) instead of Rosetta. [Claude Sonnet 5.5, 2026-12-04]
-        case aarchx
+        case aarchx // fork: Highball's x86_64 Wine under AArchX (ocerz -native), see Fork/ForkRunners.swift [Claude Sonnet 5.5, 2026-12-04]
 
-        var name: String {
-            switch self {
-            case .fex: "FEX"
-            case .rosetta: "Rosetta"
-            case .aarchx: "AArchX"
-            }
-        }
+        var name: String { self == .fex ? "FEX" : self == .aarchx ? "AArchX" : "Rosetta" }
         var unixDir: String { self == .fex ? "aarch64-unix" : "x86_64-unix" }
-
-        // Flavors with a prefix template of their own. aarchx runs the same x86_64 Wine as rosetta and
-        // shares its x86_64-unix template, so counting it would list that folder twice. [Claude Sonnet 5.5, 2026-12-04]
-        static let templateFlavors: [Flavor] = allCases.filter { $0 != .aarchx }
 
         // CrossOver's FEX build needs Tahoe. Its Rosetta tool runs on Sequoia.
         static let fexAvailable = ProcessInfo.processInfo.isOperatingSystemAtLeast(
@@ -141,7 +122,7 @@ enum SupportedRunners {
         case .nobody: nil
         }
         let served = all.filter { installed.contains($0.id) }.flatMap { build in
-            build.servedTools.enumerated().map { index, tool in
+            build.servedTools.enumerated().map { index, tool in // fork: adds AArchX tools [Claude Sonnet 5.5, 2026-12-04]
                 let name = build.id == holder && index == 0 ? legacyToolName : tool.name
                 return InstalledTool(
                     tool: CompatTool(name: name, flavor: tool.flavor, display: tool.display), build: build.id
@@ -156,7 +137,7 @@ enum SupportedRunners {
             .map(\.element)
     }
 
-    static let all: [RunnerBuild] = [
+    static let upstreamBuilds: [RunnerBuild] = [ // fork: `all` adds Fork/ForkRunners.swift's builds [Claude Opus 5.5, 2026-12-11]
         RunnerBuild(
             bundleVersion: "26.3.0.39832",
             releaseVersion: "26.3",
@@ -513,21 +494,6 @@ enum SupportedRunners {
                            display: "Highball Wine 11 (r29)"),
             ],
             runtime: .highball
-        ),
-        // MetalSharp-Wine 11.12's arm64 app (Wine 11.22, FEX for x86 code; github.com/metalsharp/MetalSharp-Wine).
-        // Nothing is patched: its ntdll has WineForge's Steam bridge built in, so no ntdll is pinned either;
-        // the loader hash identifies the release. [Claude Sonnet 5.5, 2026-12-04]
-        RunnerBuild(
-            bundleVersion: "11.12",
-            releaseVersion: "11.12",
-            flavor: "fex",
-            loaderSHA256: "0935161631098f368760147cd3ef2a183c53959ba4e8f891e1750f9f0cc95b99",
-            cleanNtdll: [:],
-            patchedNtdll: [:],
-            tools: [
-                CompatTool(name: "protonish-metalsharp-11.12", flavor: .fex, display: "MetalSharp Wine 11.12 - FEX"),
-            ],
-            runtime: .metalsharp
         ),
     ]
 
