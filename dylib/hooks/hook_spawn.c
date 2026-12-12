@@ -47,25 +47,81 @@ static int np_is_insert(const char *entry) {
     return strncmp(entry, NP_INSERT_KEY, strlen(NP_INSERT_KEY)) == 0;
 }
 
+static int np_list_has(const char *list, const char *part, size_t n);
+
+// fork: tells a caller that an insert already in a child's environment gets ours merged in.
+// Why: Millennium looks it up with dlsym and then skips putting the insert back into
+// steam_osx's environ, which apps opened via LaunchServices would inherit. [Claude Opus 5.5, 2026-12-12]
+__attribute__((visibility("default"), used)) int notproton_insert_merges = 1;
+
+// fork: writes "DYLD_INSERT_LIBRARIES=<ours missing from theirs>:<theirs>" into out, or returns
+// NULL when every path of ours is already there. Why: Millennium sets its own child hook in that
+// variable, and skipping the child left its restarted CEF browser without protonish.dylib.
+// Ours go first, as at launch. [Claude Opus 5.5, 2026-12-12]
+static char *np_merge_insert(const char *entry, char *out) {
+    size_t key = strlen(NP_INSERT_KEY);
+    const char *ours = np_insert_entry + key;
+    const char *theirs = entry + key;
+    char *start = out + key;
+    char *o = start;
+    memcpy(out, NP_INSERT_KEY, key);
+    *o = '\0';
+    for (;;) {
+        const char *end = strchr(ours, ':');
+        size_t n = end ? (size_t)(end - ours) : strlen(ours);
+        if (n && !np_list_has(theirs, ours, n) && !np_list_has(start, ours, n)) {
+            if (o != start)
+                *o++ = ':';
+            memcpy(o, ours, n);
+            o += n;
+            *o = '\0';
+        }
+        if (!end)
+            break;
+        ours = end + 1;
+    }
+    if (o == start)
+        return NULL;
+    if (*theirs)
+        *o++ = ':';
+    strcpy(o, theirs);
+    return out;
+}
+
 static char **np_with_insert(char *const envp[]) {
     if (!np_insert_entry)
         return NULL;
 
+    // fork: finds the first insert instead of giving up on it; dyld reads the first copy.
+    // [Claude Opus 5.5, 2026-12-12]
     int count = 0;
+    int at = -1;
     if (envp) {
         for (; envp[count]; count++) {
-            if (np_is_insert(envp[count]))
-                return NULL;
+            if (at < 0 && np_is_insert(envp[count]))
+                at = count;
         }
     }
+    size_t room = at < 0 ? 0 : strlen(np_insert_entry) + strlen(envp[at]) + 2;
 
-    char **full = malloc(sizeof(char *) * (size_t)(count + 2));
+    char **full = malloc(sizeof(char *) * (size_t)(count + 2) + room);
     if (!full) {
         NP_WARN("[spawn] cannot allocate an environment with the insert, child starts without it");
         return NULL;
     }
     for (int i = 0; i < count; i++)
         full[i] = envp[i];
+    // fork: merged entry lives in the same block, so the callers' single free() still covers it.
+    // [Claude Opus 5.5, 2026-12-12]
+    if (at >= 0) {
+        full[at] = np_merge_insert(envp[at], (char *)(full + count + 2));
+        if (!full[at]) {
+            free(full);
+            return NULL;
+        }
+        full[count] = NULL;
+        return full;
+    }
     full[count] = np_insert_entry;
     full[count + 1] = NULL;
     return full;
