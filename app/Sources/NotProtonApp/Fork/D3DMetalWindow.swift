@@ -86,7 +86,27 @@ final class D3DMetalDownload: NSObject {
 
     func load() {
         phase = .browsing
+        request = nil
         webView.load(URLRequest(url: Self.page))
+    }
+
+    // An older release asked for in the version menu, until its download starts: still asking, turned away for
+    // want of a sign-in, or answered with a page instead of a file. [Claude Opus 5.5, 2026-12-12]
+    enum Request: Equatable {
+        case asking(D3DMetalRelease)
+        case signIn(D3DMetalRelease)
+        case notServed(D3DMetalRelease)
+    }
+    private(set) var request: Request?
+
+    // Starts Apple's own download of an older release in the same web view; the usual download catch takes over.
+    // Why a direct link: Apple serves it to a signed-in session, which is how MacPorts tells people to fetch it.
+    // [Claude Opus 5.5, 2026-12-12]
+    func get(_ release: D3DMetalRelease) {
+        discardImage()
+        phase = .browsing
+        request = .asking(release)
+        webView.load(URLRequest(url: release.url))
     }
 
     /// A new web view with Safari's identity and a session that outlives the window, for a sign-in that a plain one cannot finish.
@@ -198,6 +218,16 @@ extension D3DMetalDownload: WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         host = webView.url?.host() ?? ""
+        // An older release asked for before signing in: back to Apple's page to sign in, then pick it again
+        // [Claude Opus 5.5, 2026-12-12]
+        // A page instead of the file otherwise: Apple may no longer offer it. [Claude Opus 5.5, 2026-12-12]
+        guard case .asking(let release) = request else { return }
+        if D3DMetalReleases.isSignInRedirect(webView.url) {
+            request = .signIn(release)
+            webView.load(URLRequest(url: Self.page))
+        } else {
+            request = .notServed(release)
+        }
     }
 
     // A link that opens a new window (Apple's sign-in does this) loads in the same view
@@ -214,6 +244,7 @@ extension D3DMetalDownload: WKNavigationDelegate, WKUIDelegate, WKDownloadDelega
         let destination = folder.appending(path: name.isEmpty ? "download.dmg" : name)
         image = destination
         imageIsTemporary = true
+        request = nil
         phase = .downloading(name: name, fraction: 0)
         progressObservation = download.progress.observe(\.fractionCompleted, options: [.new]) { [weak self] progress, _ in
             let fraction = progress.fractionCompleted
@@ -268,6 +299,16 @@ struct D3DMetalWindowView: View {
             Button("Back") { close() }
             Text(headline).font(.callout).foregroundStyle(.secondary).lineLimit(2)
             Spacer()
+            // Older releases from Apple, the one Highball engines take marked. Off while a download or an
+            // import runs, which a new request would cut short. [Claude Opus 5.5, 2026-12-12]
+            Menu("Download an older version") {
+                ForEach(D3DMetalReleases.all) { release in
+                    Button(D3DMetalReleases.label(release, majors: highballMajors)) { model.get(release) }
+                }
+            }
+            .fixedSize()
+            .disabled(!isIdle)
+            .task { highballMajors = await Task.detached { D3DMetalReleases.highballMajors() }.value }
             Button("Choose a .dmg I already downloaded…") { model.choose() }
             Menu("Trouble signing in?") {
                 Button("Use Safari's identity and keep the sign-in for next time") { model.useSavedSafariSession() }
@@ -280,10 +321,34 @@ struct D3DMetalWindowView: View {
         .padding(10)
     }
 
+    // Highball's major versions for the menu's mark; 3 until the engines are looked at [Claude Opus 5.5, 2026-12-12]
+    @State private var highballMajors: Set<Int> = [D3DMetalReleases.highballDefaultMajor]
+
+    private var isIdle: Bool {
+        switch model.phase {
+        case .browsing, .confirming, .done, .failed: true
+        case .downloading, .inspecting, .importing: false
+        }
+    }
+
+    // What happened to an older release asked for in the menu [Claude Opus 5.5, 2026-12-12]
+    private func requestLine(_ request: D3DMetalDownload.Request) -> String {
+        switch request {
+        case .asking(let release):
+            String(localized: "Asking Apple for D3DMetal \(release.version)…")
+        case .signIn(let release):
+            String(localized: "Apple needs you signed in first. Sign in here, then pick D3DMetal \(release.version) again from “Download an older version”.")
+        case .notServed(let release):
+            String(localized: "Apple did not send D3DMetal \(release.version); it may no longer offer it. Pick another version, or use Apple's page.")
+        }
+    }
+
     private var headline: String {
         switch model.phase {
+        case .browsing where model.request != nil:
+            requestLine(model.request!)
         case .browsing, .downloading:
-            String(localized: "Sign in with your Apple ID, accept Apple's terms, and download the newest “Game Porting Toolkit” disk image. Rosetta-ish never sees what you type.")
+            String(localized: "Sign in with your Apple ID, accept Apple's terms, and download the newest “Game Porting Toolkit” disk image, or pick an older one from “Download an older version”. Rosetta-ish never sees what you type.")
         case .inspecting(let name): String(localized: "Checking \(name)…")
         case .confirming: String(localized: "Read Apple's licence, then accept to import.")
         case .importing: String(localized: "Importing…")
