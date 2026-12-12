@@ -57,6 +57,30 @@ static void survives(char *const envp[], const char *const want[], const char *w
     free(got);
 }
 
+// fork: the insert steam_osx and Steam Helper children get, as one entry at index `at`, or NULL
+// for "left alone". Fails when Millennium's hook pushes protonish.dylib out, or a path is doubled.
+// [Claude Opus 5.5, 2026-12-12]
+static void merges(char *const envp[], int at, const char *want, const char *what) {
+    char **got = np_with_insert(envp);
+    if (!want) {
+        check(got == NULL, what);
+        free(got);
+        return;
+    }
+    check(got && got[at] && strcmp(got[at], want) == 0, what);
+    if (got) {
+        int n = 0;
+        while (envp && envp[n])
+            n++;
+        check(got[at < n ? n : n + 1] == NULL, what);
+        for (int i = 0; i < n; i++) {
+            if (i != at)
+                check(got[i] == envp[i], what);
+        }
+    }
+    free(got);
+}
+
 static cpu_type_t spawned[4];
 
 static int record_spawn(pid_t *pid, const char *path, const posix_spawn_file_actions_t *fa,
@@ -190,6 +214,30 @@ int main(void) {
 
     char *compat_plain[] = { (char *)"STEAM_COMPAT_DATA_PATH=/c", NULL };
     survives(compat_plain, NULL, "a compat launch without an insert is not copied");
+
+    // fork: steam_osx and Steam Helper children get ours merged into an insert they already
+    // have, so Millennium's restarted CEF browser still loads protonish.dylib. [Claude Opus 5.5, 2026-12-12]
+#define MILL "/M/millennium_hook.dylib"
+    merges(plain, 2, "DYLD_INSERT_LIBRARIES=" NP_DYLIB, "a child without an insert gets ours added");
+    char *mill[] = { (char *)"PATH=/bin", (char *)"DYLD_INSERT_LIBRARIES=" MILL, NULL };
+    merges(mill, 1, "DYLD_INSERT_LIBRARIES=" NP_DYLIB ":" MILL, "ours goes in front of another insert");
+    merges(with, 0, NULL, "an insert that already has ours is left alone");
+    char *after[] = { (char *)"DYLD_INSERT_LIBRARIES=" MILL ":" NP_DYLIB, NULL };
+    merges(after, 0, NULL, "ours behind another insert is left alone");
+    char *blank[] = { (char *)"DYLD_INSERT_LIBRARIES=", NULL };
+    merges(blank, 0, "DYLD_INSERT_LIBRARIES=" NP_DYLIB, "an empty insert gets just ours");
+    char *two[] = { (char *)"DYLD_INSERT_LIBRARIES=" MILL, (char *)"DYLD_INSERT_LIBRARIES=/x.dylib", NULL };
+    merges(two, 0, "DYLD_INSERT_LIBRARIES=" NP_DYLIB ":" MILL, "only the first copy, the one dyld reads, is merged");
+    char *odd[] = { (char *)"DYLD_INSERT_LIBRARIES=" NP_DYLIB ".bak", NULL };
+    merges(odd, 0, "DYLD_INSERT_LIBRARIES=" NP_DYLIB ":" NP_DYLIB ".bak", "a path that only starts like ours does not count");
+    merges(NULL, 0, "DYLD_INSERT_LIBRARIES=" NP_DYLIB, "a null environment gets ours");
+
+    char *launched = np_insert_entry;
+    np_insert_entry = (char *)"DYLD_INSERT_LIBRARIES=" NP_DYLIB ":" MILL ":" NP_DYLIB;
+    char *partly[] = { (char *)"DYLD_INSERT_LIBRARIES=" MILL, NULL };
+    merges(partly, 0, "DYLD_INSERT_LIBRARIES=" NP_DYLIB ":" MILL, "only our missing paths are added, once");
+    np_insert_entry = launched;
+    check(notproton_insert_merges == 1, "the merge marker is set");
 
     np_insert_entry = NULL;
     np_block_entry  = NULL;

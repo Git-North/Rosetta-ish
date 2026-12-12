@@ -510,6 +510,9 @@ access-check: $(DOBBY_LIBS)
 
 SPAWN_LIVE := dylib/tests/spawn-live
 
+# fork: the last two checks cover a steam_osx child that already has another insert (Millennium's
+# hook), which must get protonish.dylib merged in, and the exported notproton_insert_merges marker
+# Millennium looks up. [Claude Opus 5.5, 2026-12-12]
 spawn-live: $(TARGET)
 	@if [ ! -d $(SPAWN_LIVE) ]; then $(call SKIP,spawn-live,$(SPAWN_LIVE)); exit 0; fi; \
 	tmp=$$(mktemp -d); trap 'rm -rf $$tmp' EXIT; mkdir -p $$tmp/sub; \
@@ -547,6 +550,14 @@ spawn-live: $(TARGET)
 	ov=$$(printf '%s\n' "$$out" | grep -c "/overlay.dylib$$"); \
 	if [ "$$ran:$$np:$$ov" != "1:0:0" ]; then \
 		echo "steam_osx -> compat launch: child ran $$ran, insert present $$np, overlay present $$ov, wanted 1, 0 and 0"; fail=1; fi; \
+	out=$$(DYLD_INSERT_LIBRARIES=$$PWD/$(TARGET) SPAWN_INSERT="$$tmp/overlay.dylib" \
+	       "$$tmp/steam_osx" "$$tmp/sub/steam_osx" 2>/dev/null); \
+	np=$$(printf '%s\n' "$$out" | grep -c "/protonish.dylib$$"); \
+	ov=$$(printf '%s\n' "$$out" | grep -c "/overlay.dylib$$"); \
+	if [ "$$np:$$ov" != "1:1" ]; then \
+		echo "steam_osx -> steam_osx with another insert: insert present $$np, other present $$ov, wanted 1 and 1"; fail=1; fi; \
+	if ! nm -gU $(TARGET) | grep -q " _notproton_insert_merges$$"; then \
+		echo "notproton_insert_merges is not exported"; fail=1; fi; \
 	if [ $$fail -ne 0 ]; then exit 1; fi; \
 	echo "==> spawn live: the hook lands, steam_osx and Steam Helper keep the insert, native games keep the overlay"
 
