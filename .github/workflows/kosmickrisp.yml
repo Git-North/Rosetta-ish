@@ -1,0 +1,86 @@
+# Builds the x86_64 KosmicKrisp Vulkan driver and the Khronos Vulkan loader with Nix 26.05 (newer Mesa and
+# Vulkan sources swapped in, see packaging/kosmickrisp/flake.nix), makes them relocatable with package.sh, and
+# publishes them as the `kosmickrisp-latest` release, which the KosmicKrisp add-on downloads first. Why
+# Actions: the build reruns here on every recipe change without this Mac, the binaries never enter the
+# repo, and GitHub records each asset's SHA-256, which the add-on checks. Not tested on a runner yet.
+# [Claude Opus 5.5, 2026-12-12]
+name: KosmicKrisp
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - packaging/kosmickrisp/**
+      - .github/workflows/kosmickrisp.yml
+
+permissions:
+  contents: write
+
+# One build at a time, so two runs can't replace the release asset under each other.
+concurrency:
+  group: kosmickrisp
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build x86_64 KosmicKrisp
+    # Public repo: GitHub's Apple-silicon runner. If the repo goes private, use the own runner instead.
+    runs-on: macos-26
+    # runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      # The build runs x86_64 tools under Rosetta, as on the user's Mac.
+      - name: Make sure Rosetta is there
+        run: |
+          /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
+          arch -x86_64 /usr/bin/true
+
+      # extra-platforms lets an Apple-silicon Nix build x86_64-darwin packages, the same setting the
+      # user's Mac has; sandbox off matches it too.
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            extra-platforms = x86_64-darwin
+            sandbox = false
+
+      - name: Build Mesa (KosmicKrisp) and the Vulkan loader
+        working-directory: packaging/kosmickrisp
+        run: |
+          nix build .#packages.x86_64-darwin.mesa --system x86_64-darwin -o result-mesa -L
+          nix build .#packages.x86_64-darwin.vulkan-loader --system x86_64-darwin -o result-loader -L
+
+      # package.sh refuses to finish if a /nix/store path or a non-x86_64 file is left.
+      - name: Package
+        run: |
+          out="$RUNNER_TEMP/kosmickrisp-x86_64"
+          sh packaging/kosmickrisp/package.sh \
+            "$(readlink packaging/kosmickrisp/result-mesa)" \
+            "$(readlink packaging/kosmickrisp/result-loader)" \
+            "$out"
+          tar -C "$RUNNER_TEMP" -cJf "$RUNNER_TEMP/kosmickrisp-x86_64.tar.xz" kosmickrisp-x86_64
+          ls -la "$out"
+          shasum -a 256 "$RUNNER_TEMP/kosmickrisp-x86_64.tar.xz"
+
+      # A rolling pre-release under one tag: the add-on reads it through GitHub's API and checks the digest.
+      # Only builds from the default branch replace it; other branches keep theirs as a workflow artifact.
+      - name: Publish kosmickrisp-latest
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="x86_64 KosmicKrisp (Mesa) and Khronos Vulkan loader, built by Nix from packaging/kosmickrisp at ${GITHUB_SHA}. For Rosetta-ish's KosmicKrisp add-on."
+          if gh release view kosmickrisp-latest >/dev/null 2>&1; then
+            gh release upload kosmickrisp-latest "$RUNNER_TEMP/kosmickrisp-x86_64.tar.xz" --clobber
+            gh release edit kosmickrisp-latest --notes "$notes"
+          else
+            gh release create kosmickrisp-latest "$RUNNER_TEMP/kosmickrisp-x86_64.tar.xz" \
+              --prerelease --title "KosmicKrisp x86_64 (rolling)" --notes "$notes"
+          fi
+
+      - name: Keep the build as an artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kosmickrisp-x86_64
+          path: ${{ runner.temp }}/kosmickrisp-x86_64.tar.xz
