@@ -3428,6 +3428,34 @@
         }
       }
     },
+    "Before macOS 26.4, 32-bit Windows programs do not run." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor macOS 26.4 laufen 32-Bit-Windows-Programme nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant macOS 26.4, les programmes Windows 32 bits ne fonctionnent pas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prima di macOS 26.4, i programmi Windows a 32 bit non funzionano."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 macOS 26.4 之前，32 位 Windows 程序无法运行。"
+          }
+        }
+      }
+    },
     "Block Client Updates" : {
       "localizations" : {
         "de" : {
@@ -8446,6 +8474,34 @@
         }
       }
     },
+    "Made for macOS up to %lld; it may not work on macOS %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für macOS bis %lld gemacht; unter macOS %@ funktioniert es womöglich nicht."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conçu pour macOS jusqu’à la version %lld ; il peut ne pas fonctionner sous macOS %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Realizzato per macOS fino alla versione %lld; potrebbe non funzionare su macOS %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于最高 macOS %lld；在 macOS %@ 上可能无法运行。"
+          }
+        }
+      }
+    },
     "Manual download" : {
       "localizations" : {
         "de" : {
@@ -8950,6 +9006,34 @@
         }
       }
     },
+    "Needs macOS %@ or later; this Mac runs macOS %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benötigt macOS %@ oder neuer; dieser Mac läuft mit macOS %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nécessite macOS %@ ou version ultérieure ; ce Mac utilise macOS %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiede macOS %@ o successivo; questo Mac usa macOS %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要 macOS %@ 或更高版本；这台 Mac 运行的是 macOS %@。"
+          }
+        }
+      }
+    },
     "Needs rebuilding" : {
       "localizations" : {
         "de" : {
@@ -9282,6 +9366,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未找到受支持的 CrossOver 应用。"
+          }
+        }
+      }
+    },
+    "Nobody has said whether this works on macOS %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niemand hat angegeben, ob dies unter macOS %@ funktioniert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personne n’a indiqué si cela fonctionne sous macOS %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuno ha indicato se funziona su macOS %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有人说明它能否在 macOS %@ 上运行。"
+          }
+        }
+      }
+    },
+    "Nobody has said which macOS versions this supports." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niemand hat angegeben, welche macOS-Versionen dies unterstützt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personne n’a indiqué quelles versions de macOS sont prises en charge."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuno ha indicato quali versioni di macOS supporta."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有人说明它支持哪些 macOS 版本。"
           }
         }
       }
@@ -13520,6 +13660,34 @@
         }
       }
     },
+    "Source: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quelle: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonte: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来源：%@"
+          }
+        }
+      }
+    },
     "Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2." : {
       "localizations" : {
         "de" : {
@@ -17737,6 +17905,34 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "macOS did not reset Steam's permissions."
+          }
+        }
+      }
+    },
+    "macOS version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS-Version"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version de macOS"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versione di macOS"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 版本"
           }
         }
       }

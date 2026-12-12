@@ -624,6 +624,7 @@ struct StatusView: View {
             }
             .animation(.easeInOut(duration: 0.3), value: status.highlightedRow == row.id)
             .id(row.id)
+            MacOSWarningRow(build: row.build) // fork: macOS range warning, Fork/MacOSSupport.swift [Claude Sonnet 5.5, 2026-12-13]
         }
         if case .ready = snapshot.runner, !snapshot.payload.missing(origin: .patched).isEmpty {
             StatusRow(
@@ -665,9 +666,11 @@ struct StatusView: View {
                     isEnabled: status.canInstall
                 ) { licenceSheet = .download(bytes: Self.engineDownloadBytes) }
             )
+            MacOSWarningRow(build: build) // fork: macOS range warning, Fork/MacOSSupport.swift [Claude Sonnet 5.5, 2026-12-13]
         }
         ForEach(snapshot.highball) { engine in
             highballRow(engine, snapshot: snapshot)
+            if case .supported(let build) = engine.support { MacOSWarningRow(build: build) } // fork [Claude Sonnet 5.5, 2026-12-13]
         }
         ForEach(SystemStatus.highballOrphans(snapshot.orphanedRunners), id: \.self) { build in
             StatusRow(

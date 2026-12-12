@@ -515,6 +515,7 @@ struct D3DMetalRows: View {
             ) { D3DMetalWindow.show() }
         )
         .onReceive(NotificationCenter.default.publisher(for: .d3dMetalImported)) { _ in revision += 1 }
+        MacOSWarningRow(key: "d3dmetal") // macOS range, Fork/MacOSSupport.swift [Claude Sonnet 5.5, 2026-12-13]
         versionRow(current: source?.version)
             // A copy imported before versions were kept gets listed once [Claude Opus 5.5, 2026-12-12]
             .task {
