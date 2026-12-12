@@ -545,6 +545,7 @@ static void tool_list_cases(void) {
           "protonish-26.3\t26.3.0.39832\trosetta\tCrossOver 26.3\n"
           "protonish-highball-x64-crossover26.3-r19\tx64-crossover26.3-r19\trosetta\thighball\tHighball Wine 11 (r19)\n"
           "protonish-highball-aarchx-x64-crossover26.3-r19\tx64-crossover26.3-r19\taarchx\thighball\tHighball Wine 11 (r19) - AArchX\n"
+          "protonish-crossarch-41428\t27.0.0.41428-fex\tcrossarch\tcrossover\tCrossOver 2026 12 11-ARM64 - CrossArchitecture\n"
           "protonish\t26.3.0.39832\trosetta\tcrossover\tDuplicate\n"
           "proton-other\t1\trosetta\tcrossover\tForeign\n"
           "protonish-x\t1\tarm\tcrossover\tBad flavor\n"
@@ -558,7 +559,10 @@ static void tool_list_cases(void) {
     int kept = np_compat_load_tool_list(path, "/tools");
     unlink(path);
 
-    check(kept == 6, "only well-formed, unique, protonish-named lines are kept");
+    check(kept == 7, "only well-formed, unique, protonish-named lines are kept");
+    // Fails if the dylib drops the CrossArchitecture tool, so Steam would never list it. [Claude Opus 5.5, 2026-12-12]
+    check(strcmp(g_tools[6].flavor, "crossarch") == 0
+          && strcmp(g_tools[6].build, "27.0.0.41428-fex") == 0, "a crossarch tool keeps its flavor");
     // Fails if the dylib drops the AArchX tool, so Steam would never list it. [Claude Sonnet 5.5, 2026-12-04]
     check(strcmp(g_tools[5].flavor, "aarchx") == 0
           && strcmp(g_tools[5].build, "x64-crossover26.3-r19") == 0, "an aarchx tool keeps its flavor");
@@ -584,11 +588,19 @@ static void tool_list_cases(void) {
     check(np_compat_registered_tool(mgr) == entries,
           "the first listed tool wins when the manager holds it");
 
-    const char *fex[3] = { NULL, NULL, NULL };
-    check(np_compat_fex_tools(fex, 3) == 2 && strcmp(fex[0], "protonish") == 0
-          && strcmp(fex[1], "protonish-fex-41069") == 0 && !fex[2],
-          "only the fex flavor counts as FEX, not a FEX build's Rosetta tool");
-    fex[0] = fex[1] = NULL;
+    // crossarch runs the same arm64 Wine, so the panel lists it with the FEX tools. [Claude Opus 5.5, 2026-12-12]
+    const char *fex[4] = { NULL, NULL, NULL, NULL };
+    check(np_compat_fex_tools(fex, 4) == 3 && strcmp(fex[0], "protonish") == 0
+          && strcmp(fex[1], "protonish-fex-41069") == 0
+          && strcmp(fex[2], "protonish-crossarch-41428") == 0 && !fex[3],
+          "the fex and crossarch flavors count as FEX, not a FEX build's Rosetta tool");
+    const char *bn[16], *bb[16], *ba[16];
+    size_t nb = np_compat_tool_builds(bn, bb, ba, 16);
+    int arm = 0;
+    for (size_t i = 0; i < nb; i++)
+        if (strcmp(bn[i], "protonish-crossarch-41428") == 0) arm = strcmp(ba[i], "aarch64") == 0;
+    check(arm, "a crossarch tool's variants are arm64 ones");
+    fex[0] = fex[1] = fex[2] = NULL;
     check(np_compat_fex_tools(fex, 1) == 1 && strcmp(fex[0], "protonish") == 0 && !fex[1],
           "the FEX list stops at its limit, keeping the first listed");
 

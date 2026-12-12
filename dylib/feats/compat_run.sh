@@ -684,7 +684,7 @@ np_variant_say() {
 # on which architecture a tool runs, or one offers a variant the other refuses.
 np_variant_arch() {
   case "$np_flavor" in
-    (fex) printf 'aarch64' ;;
+    (fex|crossarch) printf 'aarch64' ;; # fork: crossarch is arm64 Wine too [Claude Opus 5.5, 2026-12-12]
     (*)   printf 'x86_64' ;;
   esac
 }
@@ -1772,6 +1772,29 @@ if [ "$np_runtime" = metalsharp ]; then
   WINESERVER="$CX_ROOT/bin/wineserver"
   export WINEFORGE_STEAM_BRIDGE=1
 fi # metalsharp
+# CrossArchitecture: Apple's x86-to-arm64 translator that CrossOver Preview 27.0.0.41428 ships in
+# lib/apple_crossarchitecture. CrossOver's cxcompatdb.so reads CX_X86_EMULATOR (crossarch or fex; unset is
+# "auto"), puts that folder on the DLL path and loads libcrossarchitecture.dll in place of xtajit64.dll. The
+# crossarch tool asks for it, and the FEX tool pins fex on such builds so "auto" can't swap emulators under it.
+# The flavour wins over a CX_X86_EMULATOR in launch options: the tool's name says which emulator runs.
+# Read from CrossOver's strings and bottle settings, not tested in a game yet. [Claude Opus 5.5, 2026-12-12]
+np_crossarch_ready=""
+np_x86emu_from=""
+if [ "$np_runtime" = crossover ] && [ "${wine_unix##*/}" = aarch64-unix ] &&
+  [ -f "$CX_ROOT/lib/apple_crossarchitecture/wine/aarch64-windows/libcrossarchitecture.dll" ]; then
+  case "$np_flavor" in
+    crossarch) export CX_X86_EMULATOR=crossarch; np_crossarch_ready=1; np_x86emu_from="the crossarch tool" ;;
+    fex) export CX_X86_EMULATOR=fex; np_x86emu_from="the fex tool" ;;
+  esac
+fi
+# Stops a CrossArchitecture tool whose runner lacks the translator (an older CrossOver set up under it).
+# Why not fall back: CrossOver would quietly run FEX under a CrossArchitecture label. [Claude Opus 5.5, 2026-12-12]
+refuse_without_crossarch() {
+  [ "$np_flavor" = crossarch ] && [ -z "$np_crossarch_ready" ] || return 0
+  echo "=== $np_display needs CrossOver's CrossArchitecture, which build $np_build doesn't have at $CX_ROOT ===" >> "$log" 2>&1 || true
+  show_alert "CrossArchitecture is not available" "$(alert_safe "$np_display") needs a CrossOver Preview that ships Apple's CrossArchitecture. Set up such a build in Rosetta-ish, or pick the FEX tool for this game."
+  exit 1
+}
 # AArchX: the same x86_64 loader and server, started by ocerz -native instead of Rosetta. Wine's own
 # children and its wineserver inherit native mode through exec, so only the two paths this script runs
 # itself get wrappers (template env -i, wineserver -k/-w, the game bundle). Highball trees only: they
@@ -1973,7 +1996,7 @@ preview_name() {
 # Tool names already end in the arch, which the sentence names on its own.
 running_name() {
   run_name=$1
-  case "$run_name" in *" - Rosetta" | *" - FEX") run_name=${run_name% - *} ;; esac
+  case "$run_name" in *" - Rosetta" | *" - FEX" | *" - CrossArchitecture") run_name=${run_name% - *} ;; esac # fork: crossarch [Claude Opus 5.5, 2026-12-12]
   printf '%s, running through %s' "$(preview_name "$run_name")" "$2"
 }
 
@@ -2817,6 +2840,7 @@ echo "runner: build $np_build ($np_display) at $CX_ROOT" >> "$log" 2>&1 || true
 stage_step="rosetta check"
 refuse_without_rosetta
 stage_step="aarchx check"; refuse_without_aarchx # fork: defined in the fork block [Claude Opus 5.5, 2026-12-11]
+stage_step="crossarch check"; refuse_without_crossarch # fork: defined in the fork block [Claude Opus 5.5, 2026-12-12]
 
 # wineserver refuses to start when its directory is open to other users, which happens when
 # another tool created it with the default umask
@@ -3617,6 +3641,7 @@ if [ -n "$STEAM_COMPAT_DATA_PATH" ]; then
     echo "avx: ROSETTA_ADVERTISE_AVX=$ROSETTA_ADVERTISE_AVX from $avx_from" >> "$log" 2>&1 || true
   fi
   [ -z "${ROSETTA_X87_PATH-}" ] || echo "x87: ROSETTA_X87_PATH=$ROSETTA_X87_PATH from ${np_x87_from:-launch options}" >> "$log" 2>&1 || true # fork: x87sidecar [Claude Opus 5.5, 2026-12-12]
+  [ -z "${CX_X86_EMULATOR-}" ] || echo "x86 emulator: CX_X86_EMULATOR=$CX_X86_EMULATOR from ${np_x86emu_from:-launch options}" >> "$log" 2>&1 || true # fork: CrossArchitecture [Claude Opus 5.5, 2026-12-12]
   [ -z "${np_kk_from-}" ] || echo "vulkan: KosmicKrisp, CX_LIBVULKAN=$CX_LIBVULKAN from $np_kk_from" >> "$log" 2>&1 || true # fork: KosmicKrisp [Claude Opus 5.5, 2026-12-12]
   without_lock_fds "$WINESERVER" -k >> "$log" 2>&1 || true
   without_lock_fds "$WINESERVER" -w >> "$log" 2>&1 || true

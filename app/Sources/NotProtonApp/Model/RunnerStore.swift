@@ -135,7 +135,8 @@ enum CompatToolList {
         })
         if case .build = holder { kept.insert(SupportedRunners.legacyToolName) }
         return (builds, listed, SupportedRunners.tools(
-            for: builds, legacy: holder, fexAvailable: fexAvailable, keeping: kept))
+            for: builds, legacy: holder, fexAvailable: fexAvailable, keeping: kept,
+            crossArch: CrossArch.builds(in: runners))) // fork: same folder as the builds [Claude Opus 5.5, 2026-12-12]
     }
 
     // 1.0.x used the single 'notproton' tool name and wrote no tool list, so the

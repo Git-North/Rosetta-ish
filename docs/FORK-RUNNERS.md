@@ -309,9 +309,12 @@ Fork-only files (upstream never edits them, so they never conflict):
 - `app/Sources/NotProtonApp/Fork/MetalSharpInstaller.swift`, this file, the fork's tests.
 
 Hooks in upstream's files (what to re-check after each upstream merge):
-- `SupportedRunner.swift`: `case aarchx` and its `name`; `servedTools` in `tools(...)`; upstream's array renamed
+- `SupportedRunner.swift`: `case aarchx`, `case crossarch` and their `name`; `unixDir`, `prefixArch` and the Tahoe
+  filter in `tools(...)` ask `runsArm64Wine` instead of `== .fex`; the `crossArch:` parameter and its filter;
+  `servedTools` in `tools(...)`; upstream's array renamed
   `upstreamBuilds`. When upstream adds a Highball release, it goes into `upstreamBuilds` and nothing conflicts.
-- `WineRuntime.swift`: `case metalsharp` and `case whisky`, each with its `runtime` switch case.
+- `WineRuntime.swift`: `case metalsharp` and `case whisky`, each with its `runtime` switch case; CrossOver's
+  `layout` asks `runsArm64Wine`. `RunnerStore.swift`: `resolved` passes `CrossArch.builds(in: runners)`.
 - `SystemStatus.swift`: `runnerOutcome` and `requireInstallableContent` made internal; `templateFlavors` in the
   template size loop. `SupportPaths.swift`: `templateFlavors` in `prefixTemplates`.
 - `StatusView.swift`: three lines, `MetalSharpSection(snapshot: snapshot)`, `WhiskySection(snapshot: snapshot)` and
@@ -331,7 +334,10 @@ Hooks in upstream's files (what to re-check after each upstream merge):
   fork block further down), and single-line hooks in `refuse_without_rosetta`, after the Rosetta check, in
   `verify_runner`, in `install_game_runner`, and the `x87:` and `vulkan:` log lines next to `avx:`. The script is embedded into the dylib whole, so the fork block cannot
   live in its own file without changing upstream's build and its tests.
-- `compat.c` (`is_runtime`, `is_flavor`), `webpatch.c` (`runtimes[]`), `compatcheck.c` (the aarchx tool line).
+- `compat.c` (`is_runtime`, `is_flavor`, `is_arm64_flavor` where upstream compared with `"fex"`), `webpatch.c`
+  (`runtimes[]`), `compatcheck.c` (the aarchx and crossarch tool lines). `compat_run.sh`: the CrossArchitecture
+  part of the fork block, `refuse_without_crossarch` after the AArchX check, `np_variant_arch`, `running_name` and
+  the `x86 emulator:` log line. `envcheck.sh`: the CrossArchitecture cases.
   `is_runtime` and `runtimes[]` list `whisky`.
 - `ForkCredits.swift`'s sentence about Whisky changes the About text, so its catalog key changed with it.
 - `Localizable.xcstrings`: the fork's strings; JSON sorted by key, so they merge like any other entries.
@@ -500,3 +506,39 @@ downloads nothing itself: the user gets the disk image from Apple in the app and
   copy and Status says why. Highball's own layout uses links to the shared library inside the engine; that is kept.
 - CrossOver's `lib/apple_gptk*/external` copies belong to CodeWeavers and are never copied into other engines.
 
+## CrossOver's CrossArchitecture (flavor `crossarch`, added 2026-12-12)
+
+What it is: Apple's x86-to-arm64 translator (`com.apple.CrossArchitecture`, arm64e, no team id) that CrossOver
+Preview 27.0.0.41428 ships in `lib/apple_crossarchitecture` (`external/CrossArchitecture.framework`,
+`wine/aarch64-unix/libcrossarchitecture.so`, `wine/aarch64-windows/libcrossarchitecture.dll`). CrossOver offers
+it as a bottle's "x86 emulator" (Auto, CrossArchitecture, FEX).
+
+How CrossOver turns it on, read from readable strings and the user's bottles only (CrossOver's licence forbids
+disassembly, so nothing was decompiled):
+- Confirmed: `bottlewrapper.pyc` names `CX_X86_EMULATOR` with the values `crossarch` and `fex` next to
+  `EnvironmentVariables` and `CX_GRAPHICS_BACKEND`, so the bottle setting is an environment variable in
+  `cxbottle.conf`'s `[EnvironmentVariables]`, like the graphics backend. No bottle on this Mac sets it (all "Auto").
+- Confirmed: `lib/wine/aarch64-unix/cxcompatdb.so` reads `CX_X86_EMULATOR` (`set_x86_emulator`, "trying x86
+  emulator %s", "%s was set as the x86 emulator but it is unusable"), knows `lib/apple_crossarchitecture/wine`,
+  sets `CX_ACTIVE_X86_EMULATOR`, and has a hack `redirect_xtajit64_to_crossarch` that loads
+  `$CX_ROOT/lib/apple_crossarchitecture/wine/aarch64-windows/libcrossarchitecture.dll` in place of `xtajit64.dll`.
+  An arm64 bottle's registry names `xtajit64.dll` (amd64) and `xtajit.dll` (x86) under `Software\Microsoft\Wow64`.
+- Guessed, not checked: what "Auto" (unset) picks; whether 32-bit x86 code also goes to CrossArchitecture (only an
+  `xtajit64` redirect is named); its minimum macOS (it is offered with the FEX tools, so from Tahoe on).
+- The 41073 runner's `cxcompatdb.so` has no `CX_X86_EMULATOR`, so older builds ignore it.
+
+How Rosetta-ish runs it:
+- Every CrossOver build with a FEX tool also serves a twin (`CompatTool.crossArchTool` in `ForkRunners.swift`):
+  `protonish-crossarch-41428`, "CrossOver 2026 12 11-ARM64 - CrossArchitecture", flavor `crossarch`, same build,
+  arm64 Wine and arm64 prefix as FEX, sharing FEX's `aarch64-unix` prefix template. `SupportedRunners.tools(...)`
+  shows it only when the clone holds `libcrossarchitecture.dll` (`CrossArch.builds`), and only on Tahoe like FEX.
+- The run script (fork block) exports `CX_X86_EMULATOR=crossarch` for the crossarch tool and `fex` for the FEX tool
+  on a CrossOver runner that has the translator, so "Auto" can't swap emulators under a tool's name; the tool wins
+  over a launch option. A crossarch tool whose runner has no translator stops with an alert.
+- The dylib treats `crossarch` as arm64 wherever it compared with `"fex"` (`is_arm64_flavor`): the Steam panel's
+  FEX settings, the `defaults-fex` file and arm64 variants.
+- Licence: the translator stays in the user's own CrossOver copy. Rosetta-ish clones that copy locally into
+  `runners/` as it does for all of CrossOver (D3DMetal included) and never bundles, downloads or ships it.
+
+Not yet done: plugins with no `compatible_with` apply to `rosetta` and `fex` only (`conf.c` fallback and the panel's
+`cw`), so they skip crossarch tools, as they skip aarchx ones. Nothing has been run in Steam or a game.

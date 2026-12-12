@@ -119,16 +119,53 @@ extension RunnerBuild {
     // The build's tools, plus an AArchX tool for each Highball build after its own. Why one rule here: every
     // Highball build runs under ocerz the same way, and a line per entry would repeat it. [Claude Sonnet 5.5, 2026-12-04]
     var servedTools: [CompatTool] {
+        if runtime == .crossover, let fex = tools.first(where: { $0.flavor == .fex }) { return tools + [fex.crossArchTool] }
         guard runtime == .highball, let first = tools.first else { return tools }
         let name = first.name.replacingOccurrences(of: "protonish-highball-", with: "protonish-highball-aarchx-")
         return tools + [CompatTool(name: name, flavor: .aarchx, display: "\(first.display) - AArchX")]
     }
 }
 
+extension CompatTool {
+    // The CrossArchitecture twin of a CrossOver FEX tool: same build and arm64 Wine, named and labelled
+    // after it ("protonish-fex-41428" -> "protonish-crossarch-41428", "... - FEX" -> "... - CrossArchitecture").
+    // Why derived: every ARM64 CrossOver build gets one, and SupportedRunners.tools(for:) then shows it only
+    // where the clone holds Apple's translator (CrossArch.builds). [Claude Opus 5.5, 2026-12-12]
+    var crossArchTool: CompatTool {
+        let name = name.replacingOccurrences(of: "protonish-fex", with: "protonish-crossarch")
+        let base = display.hasSuffix(" - FEX") ? String(display.dropLast(" - FEX".count)) : display
+        return CompatTool(name: name, flavor: .crossarch, display: "\(base) - CrossArchitecture")
+    }
+}
+
+// Which cloned CrossOver builds carry Apple's CrossArchitecture x86-to-arm64 translator. CrossOver Preview
+// 27.0.0.41428 ships it in lib/apple_crossarchitecture; its cxcompatdb.so turns it on when CX_X86_EMULATOR
+// is "crossarch" (the run script sets that). Why a file check and not a build list: the folder comes and
+// goes with CrossOver releases, and it is the user's own copy, cloned like the rest of CrossOver and never
+// put in our payload. [Claude Opus 5.5, 2026-12-12]
+enum CrossArch {
+    static let marker = "lib/apple_crossarchitecture/wine/aarch64-windows/libcrossarchitecture.dll"
+
+    static func present(inRoot root: URL) -> Bool {
+        FileManager.default.fileExists(atPath: root.appending(path: marker).path(percentEncoded: false))
+    }
+
+    static func builds(in runners: URL = SupportPaths.runners) -> Set<String> {
+        Set(RunnerStore.clonedBuilds(in: runners).filter {
+            present(inRoot: SupportPaths.clonedRoot(forBuild: $0, runners: runners))
+        })
+    }
+}
+
 extension CompatTool.Flavor {
     // Flavors with a prefix template of their own. aarchx runs the same x86_64 Wine as rosetta and
     // shares its x86_64-unix template, so counting it would list that folder twice. [Claude Sonnet 5.5, 2026-12-04]
-    static let templateFlavors: [CompatTool.Flavor] = allCases.filter { $0 != .aarchx }
+    // crossarch likewise shares fex's aarch64-unix one. [Claude Opus 5.5, 2026-12-12]
+    static let templateFlavors: [CompatTool.Flavor] = allCases.filter { $0 != .aarchx && $0 != .crossarch }
+
+    // Flavors that run CrossOver's arm64 Wine (aarch64-unix loader, arm64 prefix). Why one property: FEX
+    // and CrossArchitecture differ only in which DLL translates x86 code inside that Wine. [Claude Opus 5.5, 2026-12-12]
+    var runsArm64Wine: Bool { self == .fex || self == .crossarch }
 }
 
 extension RuntimeKind {

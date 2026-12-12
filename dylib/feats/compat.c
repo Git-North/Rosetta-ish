@@ -479,7 +479,15 @@ static int is_runtime(const char *s) {
 // How a runner's loader is started. aarchx runs the x86_64 loader under ocerz -native instead of
 // Rosetta. Why: one list for the tools file and adopted tools. [Claude Sonnet 5.5, 2026-12-04]
 static int is_flavor(const char *s) {
-    return s && (strcmp(s, "fex") == 0 || strcmp(s, "rosetta") == 0 || strcmp(s, "aarchx") == 0);
+    return s && (strcmp(s, "fex") == 0 || strcmp(s, "rosetta") == 0 || strcmp(s, "aarchx") == 0 ||
+                 strcmp(s, "crossarch") == 0); // fork: crossarch [Claude Opus 5.5, 2026-12-12]
+}
+
+// Flavors that run CrossOver's arm64 Wine. crossarch is the same Wine as fex with Apple's
+// CrossArchitecture translating x86 code instead of FEX, so the panel, defaults and variants treat both
+// as the FEX runner. Mirrors CompatTool.Flavor.runsArm64Wine in the app. [Claude Opus 5.5, 2026-12-12]
+static int is_arm64_flavor(const char *s) {
+    return strcmp(s, "fex") == 0 || strcmp(s, "crossarch") == 0;
 }
 
 // name, build, flavor, [runtime,] display. Lines without a runtime come from an app
@@ -1464,7 +1472,7 @@ size_t np_compat_tool_builds(const char **names, const char **builds, const char
         if (!*t->build) continue;
         names[n] = t->name;
         builds[n] = t->build;
-        archs[n] = strcmp(t->flavor, "fex") == 0 ? "aarch64" : "x86_64";
+        archs[n] = is_arm64_flavor(t->flavor) ? "aarch64" : "x86_64"; // fork: crossarch [Claude Opus 5.5, 2026-12-12]
         n++;
     }
     return n;
@@ -1493,7 +1501,7 @@ size_t np_compat_fex_tools(const char **names, size_t max) {
     size_t n = 0;
     for (int i = 0; i < g_tool_count + g_adopted_count; i++) {
         const tool_entry_t *t = i < g_tool_count ? &g_tools[i] : &g_adopted[i - g_tool_count];
-        if (strcmp(t->flavor, "fex") != 0) continue;
+        if (!is_arm64_flavor(t->flavor)) continue; // fork: crossarch [Claude Opus 5.5, 2026-12-12]
         if (n == max) {
             static atomic_flag warned = ATOMIC_FLAG_INIT;
             if (!atomic_flag_test_and_set(&warned))
@@ -1508,7 +1516,7 @@ size_t np_compat_fex_tools(const char **names, size_t max) {
 
 static np_compat_tool_info_t tool_info(int i) {
     return (np_compat_tool_info_t){ g_tools[i].name, g_tools[i].build, g_tools[i].display,
-                                    strcmp(g_tools[i].flavor, "fex") == 0 };
+                                    is_arm64_flavor(g_tools[i].flavor) }; // fork: crossarch [Claude Opus 5.5, 2026-12-12]
 }
 
 size_t np_compat_tools(np_compat_tool_info_t *out, size_t max) {
