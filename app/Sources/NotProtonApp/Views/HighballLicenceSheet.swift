@@ -27,6 +27,12 @@ struct HighballLicenceSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.headline)
             Text(intro).fixedSize(horizontal: false, vertical: true)
+            // fork: the engine's macOS range, from Fork/MacOSSupport.swift; a warning only, the download is never blocked [Claude Sonnet 5.5, 2026-12-13]
+            if !macOSWarnings.isEmpty {
+                Text(macOSWarnings.joined(separator: "\n"))
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text("Apple's licence for D3DMetal").font(.subheadline.weight(.semibold))
             ScrollView {
                 Text(licence)
@@ -66,6 +72,16 @@ struct HighballLicenceSheet: View {
         case .enable(let engine):
             String(localized: "D3DMetal is already part of \(engine.displayName). Accepting Apple's licence below lets games use it.")
         }
+    }
+
+    // The warnings for the engine this sheet is about: the one to download, or the one being enabled
+    private var macOSWarnings: [String] {
+        let build: RunnerBuild? = switch mode {
+        case .download: HighballInstaller.build
+        case .enable(let engine): if case .supported(let build) = engine.support { build } else { nil }
+        }
+        guard let build else { return [] }
+        return MacOSSupport.lines(for: build, tools: MacOSSupport.shownTools(of: build))
     }
 
     private var acceptLabel: String {

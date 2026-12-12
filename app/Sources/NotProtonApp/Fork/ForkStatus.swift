@@ -59,6 +59,7 @@ struct MetalSharpSection: View {
                         isEnabled: status.canInstall
                     ) { Task { await status.downloadMetalSharp(replacingExisting: copy != .notSetUp) } }
                 )
+                MacOSWarningRow(build: build) // [Claude Sonnet 5.5, 2026-12-13]
             }
         } header: {
             Text("MetalSharp Wine (free, no Rosetta)")
@@ -133,6 +134,7 @@ struct WhiskySection: View {
                         isEnabled: status.canInstall
                     ) { Task { await status.downloadWhisky(replacingExisting: copy != .notSetUp) } }
                 )
+                MacOSWarningRow(build: build) // [Claude Sonnet 5.5, 2026-12-13]
             }
         } header: {
             Text("Whisky Wine (free, needs Rosetta)")
@@ -197,6 +199,7 @@ struct ForkAddonsSection: View {
                         }
                     }
                 )
+                MacOSWarningRow(key: addon.folder) // macOS range, Fork/MacOSSupport.swift [Claude Sonnet 5.5, 2026-12-13]
             }
             if only == nil || only == "d3dmetal" { D3DMetalRows() } // Apple's D3DMetal, imported in a window (Fork/D3DMetalWindow.swift) [Claude Sonnet 5.5, 2026-12-12]
             if ForkAddons.x87sidecar.installed != nil, only == nil || only == ForkAddons.x87sidecar.folder {
