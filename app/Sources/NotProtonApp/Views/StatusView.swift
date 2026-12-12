@@ -436,6 +436,7 @@ struct StatusView: View {
             if part.includes(.troubleshooting) { CloneDedupSection() } // fork: share identical files, Fork/CloneDedupStatus.swift [Claude Opus 5.5, 2026-12-12]
 
             if part.includes(.about) { // fork [Claude Opus 5.5, 2026-12-12]
+            ForkCreditsSection() // fork: the fork's credit above upstream's thanks, Fork/ForkCreditsSection.swift [Claude Opus 5.5, 2026-12-13]
             Section("Thanks") {
                 Text("Proton-ish is a fork of NotProtonNot/NotProton and runs games with Highball's engine. Thank you both.")
                 HStack(spacing: 16) {
