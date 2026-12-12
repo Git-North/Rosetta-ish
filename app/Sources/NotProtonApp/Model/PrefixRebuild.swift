@@ -146,6 +146,7 @@ extension PrefixTools {
             )
         }
 
+        if let made = try CompactBackup.backUp(prefix, now: now) { return made } // fork: git or .tar.xz off APFS, Fork/CompactBackup.swift [Claude Opus 5.5, 2026-12-12]
         let slot = backupSlot(in: prefix.root, at: now)
         do {
             try fm.copyItem(at: prefix.pfx, to: slot)

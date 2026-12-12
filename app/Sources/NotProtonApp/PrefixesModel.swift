@@ -189,6 +189,7 @@ final class PrefixesModel {
     }
 
     func backUp(_ targets: [WinePrefix]) async {
+        if CompactBackup.asksAboutTools(targets) { CompactBackupQuestion.shared.targets = targets; return } // fork: ask once about Apple's tools [Claude Opus 5.5, 2026-12-12]
         await eachInTurn(targets, makeBackup) { saved in
             guard let first = saved.first else { return nil }
             guard saved.count == 1 else { return String(localized: "Backed up \(saved.count) prefixes.") }
@@ -219,6 +220,7 @@ final class PrefixesModel {
     }
 
     func reveal(_ backup: PrefixBackup) {
+        if CompactBackup.isSnapshot(backup.url) { revealSnapshot(backup); return } // fork: Fork/CompactBackupQuestion.swift [Claude Opus 5.5, 2026-12-12]
         PrefixTools.reveal(at: backup.url)
     }
 

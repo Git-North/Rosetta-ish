@@ -108,6 +108,7 @@ struct PrefixesView: View {
         .sheet(item: $winetricksPrefix) { prefix in
             WinetricksView(prefix: prefix)
         }
+        .modifier(CompactBackupDialogs(model: model)) // fork: Fork/CompactBackupQuestion.swift [Claude Opus 5.5, 2026-12-12]
     }
 
     private enum Question {

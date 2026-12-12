@@ -390,6 +390,7 @@ enum PrefixTools {
     }
 
     static func deleteBackup(_ backup: URL) throws {
+        if try CompactBackup.delete(backup) { return } // fork: git snapshots and .tar.xz archives [Claude Opus 5.5, 2026-12-12]
         try WriteRefused.catching(backup.path(percentEncoded: false)) {
             try FileManager.default.removeItem(at: backup)
         }
