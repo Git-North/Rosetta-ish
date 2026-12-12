@@ -291,8 +291,7 @@ Fork-only files (upstream never edits them, so they never conflict):
 - `app/Sources/NotProtonApp/Fork/ForkAddon.swift`: one downloadable add-on (the author's newest GitHub release,
   checked against GitHub's SHA-256, then pinned backups), unpacked and swapped into `addons/<name>/` whole.
 - `app/Sources/NotProtonApp/Fork/ForkAddons.swift`: the add-ons and their sources: x87sidecar (athei; backup
-  Highball's v1.9.0), MoltenVK (Khronos; backup Procyon @fa0f5055f807), KosmicKrisp (Procyon's x86_64 build, the only
-  one published), upstream DXVK (doitsujin, with Wine's builtin marker stamped into the variant copies).
+  Highball's v1.9.0), MoltenVK (Khronos; backup Procyon @fa0f5055f807), KosmicKrisp (our own Nix build, `packaging/kosmickrisp`; backup Procyon's lone x86_64 driver), upstream DXVK (doitsujin, with Wine's builtin marker stamped into the variant copies).
 - `app/Sources/NotProtonApp/Fork/ForkPlugins.swift`: writes `plugins/80-rosetta-ish.conf` and
   `variants/80-rosetta-ish.conf`, so the per-game switches (x87sidecar, KosmicKrisp, Khronos MoltenVK, Procyon's
   DXVK/MoltenVK settings) show in each game's properties in Steam through upstream's plugin system.
@@ -346,3 +345,31 @@ temporary worktree next to the checkout it undoes the rename, merges upstream, r
 on the current branch as one merge commit whose parents are the branch and upstream. Lines that only differ by the name
 therefore never conflict. If a fork hook conflicts, it stops and says where to resolve it; then run it again with
 `--continue`. Afterwards: build and run the checks of section 9.
+
+## KosmicKrisp build (`packaging/kosmickrisp`)
+
+Highball's Wine is an Intel program under Rosetta, so it only loads x86_64 libraries, and Homebrew no longer
+builds for Intel. `flake.nix` builds Mesa's KosmicKrisp driver and the Khronos Vulkan loader for
+`x86_64-darwin` from nixpkgs 26.05 (the last release that supports it), with targeted overrides only (a global
+zlib or libxml2 change would rebuild LLVM): Vulkan SDK pieces at `vulkan-sdk-1.4.363.0`, zlib 1.4, Mesa 26.3.2.
+LLVM/Clang 21.1.8, meson and the macOS 26 SDK stay at 26.05. Three 26.05 patches (SPIRV-Headers' backport,
+glslang's external-gtest, zlib's export-variable) are already in the newer sources and are dropped, and `vulkanLayers` is empty because
+26.3 no longer accepts `anti-lag`; `opencl.patch` still applies (offsets and fuzz only).
+
+```
+cd packaging/kosmickrisp
+nice -n 10 nix build .#mesa .#vulkan-loader --system x86_64-darwin --out-link result   # needs extra-platforms = x86_64-darwin
+./package.sh "$(readlink -f result)" "$(readlink -f result-1)" out/kosmickrisp
+tar -C out -cJf kosmickrisp-x86_64.tar.xz kosmickrisp   # asset of the release tagged kosmickrisp-latest
+```
+
+`package.sh` copies the loader, `libvulkan_kosmickrisp.dylib` and every non-system dylib they need, rewrites
+install names to `@loader_path`, drops store rpaths, signs ad hoc, writes `kosmickrisp_icd.json` with a relative
+`library_path`, and fails if a `/nix/store` path or a non-x86_64 slice is left. The driver needs no libLLVM at
+run time (only `libgallium`, which is not shipped, links it); it links libxcb and four of its extension libraries.
+
+Tested outside Steam (2026-12-12, Highball r27, a throwaway prefix, native x86_64 check and mingw Windows
+checks): the loader finds the driver and reports Vulkan 1.4.363 on the Apple GPU; inside Wine a window, Win32
+surface, device and 3-image swapchain work and an image is acquired. Highball's win32u honours `CX_LIBVULKAN`
+only with `CX_ACTIVE_GRAPHICS_BACKEND=wined3d`; without it Wine loads its own MoltenVK. Not yet tried: a game,
+DXVK on top, presenting frames.

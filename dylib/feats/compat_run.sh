@@ -1826,8 +1826,9 @@ fi
 # Highball's win32u reads (CrossOver 27's no longer does). On with the game's switch (NOTPROTON_KOSMICKRISP=1)
 # or KOSMICKRISP=1 in launch options; a CX_LIBVULKAN the user set wins. With a Khronos loader next to the
 # driver, the loader is used and pointed at the driver alone, as dappermint's Whisky lane does; otherwise
-# the driver itself. Untested in a game: whether this Wine needs CX_ACTIVE_GRAPHICS_BACKEND=wined3d to
-# honour the variable, as dappermint's notes say for their engine. [Claude Opus 5.5, 2026-12-12]
+# the driver itself. Highball's win32u ignores CX_LIBVULKAN unless CX_ACTIVE_GRAPHICS_BACKEND=wined3d (tested
+# outside Steam 2026-12-12: without it Wine loaded its own MoltenVK, with it our loader and KosmicKrisp), so
+# that is set with it. Not yet tried inside a game. [Claude Opus 5.5, Claude Sonnet 5.5, 2026-12-12]
 np_kk_dir="$np_support/addons/kosmickrisp"
 np_kk_from=""
 if [ "$np_runtime" = highball ] && [ -z "${CX_LIBVULKAN-}" ] && [ -f "$np_kk_dir/libvulkan_kosmickrisp.dylib" ]; then
@@ -1838,9 +1839,10 @@ if [ "$np_runtime" = highball ] && [ -z "${CX_LIBVULKAN-}" ] && [ -f "$np_kk_dir
   esac
   if [ -n "$np_kk_from" ] && [ -f "$np_kk_dir/libvulkan.1.dylib" ] && [ -f "$np_kk_dir/kosmickrisp_icd.json" ]; then
     export CX_LIBVULKAN="$np_kk_dir/libvulkan.1.dylib" VK_DRIVER_FILES="$np_kk_dir/kosmickrisp_icd.json"
+    export CX_ACTIVE_GRAPHICS_BACKEND=wined3d
     unset -v VK_ICD_FILENAMES VK_LOADER_DRIVERS_SELECT VK_LOADER_DRIVERS_DISABLE
   elif [ -n "$np_kk_from" ]; then
-    export CX_LIBVULKAN="$np_kk_dir/libvulkan_kosmickrisp.dylib"
+    export CX_LIBVULKAN="$np_kk_dir/libvulkan_kosmickrisp.dylib" CX_ACTIVE_GRAPHICS_BACKEND=wined3d
   fi
 fi
 # end of fork block

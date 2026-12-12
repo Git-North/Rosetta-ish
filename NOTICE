@@ -91,7 +91,10 @@ its author's own GitHub release, or, if that fails, from the pinned backup named
   https://github.com/gauthierpiarrette/highball-engine, release x87sidecar-v1.9.0-20261103T004206Z.
 - MoltenVK (https://github.com/KhronosGroup/MoltenVK, Apache-2.0); backup: the copy in Procyon
   (https://github.com/italomandara/Procyon, GPL-3.0) at commit fa0f5055f807.
-- KosmicKrisp (Mesa, https://docs.mesa3d.org/drivers/kosmickrisp.html, MIT): Procyon's x86_64 build
-  at commit fa0f5055f807.
+- KosmicKrisp (Mesa, https://docs.mesa3d.org/drivers/kosmickrisp.html, MIT): our own x86_64 build of
+  Mesa, with the Khronos Vulkan loader (https://github.com/KhronosGroup/Vulkan-Loader, Apache-2.0) and the
+  libxcb libraries it links (MIT), built from packaging/kosmickrisp in this repository and published as the
+  release `kosmickrisp-latest` of https://github.com/Git-North/Rosetta-ish; backup: Procyon's x86_64 driver at
+  commit fa0f5055f807.
 - DXVK (https://github.com/doitsujin/dxvk, zlib licence). The copies the runner variants use carry
   Wine's builtin marker over their DOS stub; nothing else in them is changed.

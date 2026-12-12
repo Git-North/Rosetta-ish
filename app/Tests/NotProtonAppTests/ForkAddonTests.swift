@@ -1,7 +1,7 @@
 // Tests for the fork's add-on downloads and plugin files, offline parts only. If these fail: a good backup
 // would be refused (blob id), DXVK's x64/x32 files would be mixed up or not found, a versioned release asset
 // would be missed, DXVK's DLLs would be refused by the variant check (builtin marker), or a game's switch
-// would be missing in Steam. [Claude Opus 5.5, 2026-12-12]
+// would be missing in Steam, or KosmicKrisp's helper dylibs would be left behind (whole-folder collect). [Claude Opus 5.5, Claude Sonnet 5.5, 2026-12-12]
 
 import Foundation
 import Testing
@@ -45,6 +45,28 @@ struct ForkAddonTests {
         #expect(try String(contentsOf: staged.appending(path: "x64/d3d11.dll"), encoding: .utf8) == "x64")
         #expect(try String(contentsOf: staged.appending(path: "x32/d3d11.dll"), encoding: .utf8) == "x32")
         #expect(fm.isExecutableFile(atPath: staged.appending(path: "dxgi.dll").path(percentEncoded: false)))
+    }
+
+    @Test("A whole-folder add-on takes the named files and their neighbours, and nothing from other folders")
+    func collectWholeFolder() throws {
+        let work = try scratchDirectory("forkaddon-whole")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let fm = FileManager.default
+        let root = work.appending(path: "unpacked/kosmickrisp")
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        try fm.createDirectory(at: work.appending(path: "unpacked/other"), withIntermediateDirectories: true)
+        for name in ["libvulkan.1.dylib", "libxcb.1.dylib", "kosmickrisp_icd.json"] {
+            try Data(name.utf8).write(to: root.appending(path: name))
+        }
+        try Data("x".utf8).write(to: work.appending(path: "unpacked/other/stray.dylib"))
+        let addon = ForkAddon(
+            name: "t", folder: "t", files: ["libvulkan.1.dylib", "kosmickrisp_icd.json"], sources: [], wholeFolder: true)
+        let staged = work.appending(path: "staged")
+        try fm.createDirectory(at: staged, withIntermediateDirectories: true)
+        try addon.collect(from: work.appending(path: "unpacked"), into: staged)
+        #expect(fm.fileExists(atPath: staged.appending(path: "libxcb.1.dylib").path(percentEncoded: false)))
+        #expect(fm.fileExists(atPath: staged.appending(path: "kosmickrisp_icd.json").path(percentEncoded: false)))
+        #expect(!fm.fileExists(atPath: staged.appending(path: "stray.dylib").path(percentEncoded: false)))
     }
 
     @Test("The builtin marker goes over the DOS stub, and a DLL with no room for it is refused")

@@ -13,6 +13,10 @@ struct ForkAddon: Sendable {
         /// The newest release of a GitHub repo; the asset's SHA-256 comes from GitHub's release API. An
         /// asset ending in `*` matches by prefix, for names that carry the version (dxvk-3.2.1.tar.gz).
         case latestRelease(repo: String, asset: String)
+        /// A named release of a GitHub repo (a rolling tag such as `kosmickrisp-latest`), checked like `latestRelease`.
+        /// Why: the fork's own repo has app releases too, so its newest release is not the add-on's.
+        /// [Claude Sonnet 5.5, 2026-12-12]
+        case taggedRelease(repo: String, tag: String, asset: String)
         /// A fixed archive, pinned by SHA-256.
         case pinnedArchive(label: String, version: String, file: String, sha256: String, base: URL)
         /// Raw files at a pinned commit, each checked against its git blob id.
@@ -38,6 +42,13 @@ struct ForkAddon: Sendable {
     /// Files that must end up in the folder; looked up by name anywhere in an archive.
     let files: [String]
     let sources: [Source]
+    /// Files that count as installed, when fewer than `files` (a backup source may bring only some of them).
+    /// [Claude Sonnet 5.5, 2026-12-12]
+    var ready: [String]? = nil
+    /// Take every file that sits next to the first of `files` in an archive, not only the named ones. Why:
+    /// KosmicKrisp's folder carries helper dylibs (libxcb and others) whose list changes with Mesa.
+    /// [Claude Sonnet 5.5, 2026-12-12]
+    var wholeFolder = false
     /// Files the user's settings live in; kept across updates.
     var keep: [String] = ["enabled"]
     /// Lays out extra files in the staged folder before it is swapped in (the trees variants copy from).
@@ -50,7 +61,7 @@ struct ForkAddon: Sendable {
     func path(_ file: String) -> URL { directory.appending(path: file) }
 
     var isInstalled: Bool {
-        files.allSatisfy { FileManager.default.fileExists(atPath: path($0).path(percentEncoded: false)) }
+        (ready ?? files).allSatisfy { FileManager.default.fileExists(atPath: path($0).path(percentEncoded: false)) }
     }
 
     var installed: Installed? {
@@ -125,24 +136,10 @@ struct ForkAddon: Sendable {
     ) async throws -> Installed {
         switch source {
         case let .latestRelease(repo, assetName):
-            // The release API names the asset's URL and sha256; PinnedDownload refuses a file that differs.
-            var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repo)/releases/latest")!)
-            request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-            let (data, response) = try await session.data(for: request)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-                throw StepFailure(step: step, detail: String(localized: "GitHub did not list the \(name) release."))
-            }
-            let release = try JSONDecoder().decode(Release.self, from: data)
-            guard let asset = release.assets.first(where: { Self.asset($0.name, matches: assetName) }),
-                  let digest = asset.digest, digest.hasPrefix("sha256:") else {
-                throw StepFailure(step: step, detail: String(localized: "The \(name) release has no checked download."))
-            }
-            let archive = try await PinnedDownload.obtain(
-                file: asset.name, sha256: String(digest.dropFirst("sha256:".count)),
-                bases: [asset.browserDownloadURL.deletingLastPathComponent()],
-                into: work, step: step, from: "GitHub", session: session, report: report)
-            try unpack(archive, work: work, into: staged)
-            return Installed(source: repo, version: release.tagName, digest: digest)
+            return try await fetchRelease(repo: repo, path: "latest", asset: assetName, into: staged, work: work, session: session, report: report)
+
+        case let .taggedRelease(repo, tag, assetName):
+            return try await fetchRelease(repo: repo, path: "tags/\(tag)", asset: assetName, into: staged, work: work, session: session, report: report)
 
         case let .pinnedArchive(label, version, file, sha256, base):
             let archive = try await PinnedDownload.obtain(
@@ -165,6 +162,31 @@ struct ForkAddon: Sendable {
             }
             return Installed(source: label, version: version, digest: mirrors.first?.gitBlob ?? "")
         }
+    }
+
+    // The release API names the asset's URL and sha256; PinnedDownload refuses a file that differs.
+    // Why a helper: the latest and the tagged release differ only in the API path. [Claude Sonnet 5.5, 2026-12-12]
+    func fetchRelease(
+        repo: String, path: String, asset assetName: String, into staged: URL, work: URL, session: URLSession,
+        report: @Sendable (PinnedDownload.Progress) -> Void
+    ) async throws -> Installed {
+        var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repo)/releases/\(path)")!)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        let (data, response) = try await session.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            throw StepFailure(step: step, detail: String(localized: "GitHub did not list the \(name) release."))
+        }
+        let release = try JSONDecoder().decode(Release.self, from: data)
+        guard let asset = release.assets.first(where: { Self.asset($0.name, matches: assetName) }),
+              let digest = asset.digest, digest.hasPrefix("sha256:") else {
+            throw StepFailure(step: step, detail: String(localized: "The \(name) release has no checked download."))
+        }
+        let archive = try await PinnedDownload.obtain(
+            file: asset.name, sha256: String(digest.dropFirst("sha256:".count)),
+            bases: [asset.browserDownloadURL.deletingLastPathComponent()],
+            into: work, step: step, from: "GitHub", session: session, report: report)
+        try unpack(archive, work: work, into: staged)
+        return Installed(source: repo, version: release.tagName, digest: digest)
     }
 
     static func asset(_ name: String, matches wanted: String) -> Bool {
@@ -190,7 +212,7 @@ struct ForkAddon: Sendable {
             .compactMap { $0 as? URL } ?? [])
             .filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
             .sorted { $0.pathComponents.count < $1.pathComponents.count }
-        let sources = try files.map { file in
+        var sources = try files.map { file in
             let match = found.first { url in
                 file.contains("/") ? url.path(percentEncoded: false).hasSuffix("/" + file) : url.lastPathComponent == file
             }
@@ -198,6 +220,16 @@ struct ForkAddon: Sendable {
                 throw StepFailure(step: step, detail: String(localized: "The \(name) download has no \(file)."))
             }
             return (file, source)
+        }
+        // Whole-folder add-ons also take every sibling of the first named file; the list is complete before
+        // anything moves, so a refused archive still leaves nothing half moved. [Claude Sonnet 5.5, 2026-12-12]
+        if wholeFolder, let first = sources.first?.1 {
+            let folder = first.deletingLastPathComponent().path(percentEncoded: false)
+            let named = Set(sources.map(\.0))
+            for url in found where url.deletingLastPathComponent().path(percentEncoded: false) == folder
+                && !named.contains(url.lastPathComponent) {
+                sources.append((url.lastPathComponent, url))
+            }
         }
         for (file, source) in sources {
             let target = staged.appending(path: file)

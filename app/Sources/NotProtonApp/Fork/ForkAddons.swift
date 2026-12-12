@@ -53,18 +53,25 @@ enum ForkAddons {
 
     /// Mesa's KosmicKrisp Vulkan driver, built for x86_64 because Highball's and Whisky's Wine run under
     /// Rosetta and cannot load an arm64 library (Homebrew's Mesa is arm64 only). No author publishes an
-    /// x86_64 build, so the only source today is Procyon's own build (2026-04-07; Procyon left its own
-    /// KosmicKrisp option switched off). A build of ours from current Mesa goes first once published.
+    /// x86_64 build, so the first source is our own build of current Mesa (packaging/kosmickrisp: Nix, then
+    /// package.sh): the Khronos loader, the driver, its helper dylibs and an ICD json, on the rolling release
+    /// tag `kosmickrisp-latest` of this fork's repo. Why a loader and json: Wine cannot load the driver
+    /// directly, it exports only vk_icd* and no vkGetInstanceProcAddr. The last resort is Procyon's lone driver
+    /// (2026-04-07; Procyon left its own KosmicKrisp option switched off), which has no loader, so the launch
+    /// script falls back to pointing Wine at it directly. [Claude Sonnet 5.5, 2026-12-12]
     static let kosmicKrisp = ForkAddon(
         name: "KosmicKrisp",
         folder: "kosmickrisp",
-        files: ["libvulkan_kosmickrisp.dylib"],
+        files: ["libvulkan.1.dylib", "libvulkan_kosmickrisp.dylib", "kosmickrisp_icd.json"],
         sources: [
+            .taggedRelease(repo: "Git-North/Rosetta-ish", tag: "kosmickrisp-latest", asset: "kosmickrisp-x86_64.tar.xz"),
             .gitBlobs(label: "italomandara/Procyon", version: "fa0f5055f807", files: [
                 .init(file: "libvulkan_kosmickrisp.dylib", gitBlob: "b2644ca32df2e52681e787fd94af4d9330b4fda3",
                       url: URL(string: procyonBase + "libvulkan_kosmickrisp.dylib")!),
             ]),
-        ])
+        ],
+        ready: ["libvulkan_kosmickrisp.dylib"],
+        wholeFolder: true)
 
     static let dxvkDLLs = ["d3d9.dll", "d3d10core.dll", "d3d11.dll", "dxgi.dll"]
 
