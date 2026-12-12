@@ -66,7 +66,13 @@ struct ParchmentRootView: View {
                 HStack(alignment: .top, spacing: 16) {
                     ParchmentPanel(title: nav.tab.label) { list }
                         .frame(width: 230)
-                    ParchmentPanel(title: String(localized: "Details")) { details }
+                    ParchmentPanel(title: String(localized: "Details")) {
+                        VStack(spacing: 0) {
+                            details.frame(maxHeight: .infinity)
+                            // The third-party terms for what this panel is about (Fork/ParchmentTerms.swift) [Claude Opus 5.5, 2026-12-12]
+                            ParchmentTermsBar(terms: ParchmentTerms.links(tab: nav.tab, item: pickedID))
+                        }
+                    }
                 }
             }
             statusBar
