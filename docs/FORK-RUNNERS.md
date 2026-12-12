@@ -306,6 +306,8 @@ Fork-only files (upstream never edits them, so they never conflict):
 - `app/Sources/NotProtonApp/Fork/D3DMetalStore.swift`, `D3DMetalWindow.swift`: Apple's D3DMetal, imported once from Apple's
   own Game Porting Toolkit disk image into `addons/d3dmetal` (see "D3DMetal, imported from Apple" below) and cloned into the
   engines. The Status rows (`D3DMetalRows`) are shown by `ForkAddonsSection`, so upstream's StatusView has no extra line.
+- `app/Sources/NotProtonApp/Fork/CloneDedup.swift`, `CloneDedupStatus.swift`: Troubleshooting → Disk space, which turns
+  identical files in installed Wine engines and add-ons into APFS clones of one copy (see "Sharing identical files" below).
 - `app/Sources/NotProtonApp/Fork/MetalSharpInstaller.swift`, this file, the fork's tests.
 
 Hooks in upstream's files (what to re-check after each upstream merge):
@@ -319,6 +321,7 @@ Hooks in upstream's files (what to re-check after each upstream merge):
   template size loop. `SupportPaths.swift`: `templateFlavors` in `prefixTemplates`.
 - `StatusView.swift`: three lines, `MetalSharpSection(snapshot: snapshot)`, `WhiskySection(snapshot: snapshot)` and
   `ForkAddonsSection()` after the Highball section.
+  One more line, `CloneDedupSection()`, after `componentsSection` in the troubleshooting part.
 - `RunnerPatcher.swift`: the `bringsSteamBridge` guard in `builtins(in:)`, and `shipsUnsignedLoader` where only
   Highball's loader used to get a fresh signature (`grantLoaderEntitlement`).
 - `NtdllPatcher.swift`: `patches(for:)` falls back to `ForkRunners.ntdllPatches` (CrossOver Preview 41428, which
@@ -562,3 +565,39 @@ How Rosetta-ish runs it:
 
 Not yet done: plugins with no `compatible_with` apply to `rosetta` and `fex` only (`conf.c` fallback and the panel's
 `cw`), so they skip crossarch tools, as they skip aarchx ones. Nothing has been run in Steam or a game.
+
+## Sharing identical files (added 2026-12-12)
+
+Troubleshooting → Disk space → **Check** counts, **Share** shares identical files in the installed Wine engines and
+add-ons. After an engine, add-on or D3DMetal install, update or
+reinstall (`CloneDedup.offer(after:)`, hooked in `SystemStatus.perform`), the app asks "Share identical Wine files?";
+"Not Now" changes nothing. Nothing is shared in the background.
+
+`CloneDedup.appRoots`, in keeper order: read-only sources first (each CrossOver app found by `CrossOverSource.discover`,
+Highball's `engines/*`), then `addons/`, `runners/*`, `bridge/`. Read-only means cloned from, never replaced: those belong
+to CodeWeavers and Highball and may hold the user's own edits. Installed Wine files only: prefixes, prefix templates and
+CrossOver's bottles are not looked at (the user's call, 2026-12-12).
+
+- Finding duplicates, cheapest first: volume and size from metadata; SHA-256 of the first and last 16 KiB (files of
+  32 KiB or less are hashed whole); full SHA-256 only for what still matches. Files that share an APFS clone ID are read
+  once. Nothing is compared pairwise across the set. Under 4 KiB, symlinks, hard-linked, compressed or locked files and
+  template builds in progress (`*.building.*`) are left alone.
+- Same-named files (same last three path parts) in two roots with other bytes are never shared and are counted and
+  logged (some 50): another engine version, or a file the user changed.
+- Each duplicate: checked unchanged since the scan (inode, size, ctime; no second byte compare), then `clonefile` of
+  the keeper to `.<name>.rosettaish-dedup-<pid>` beside it, the target's own xattrs, ACL, mode, flags and times put on it
+  (`copyfile` `COPYFILE_STAT|XATTR|ACL`, after clearing what came from the keeper), `renamex_np(RENAME_SWAP)`, a check that
+  the old file was not written meanwhile (else swapped back), and the old file deleted. A new inode takes the name, so
+  nothing is written in place and a signed Mach-O stays valid.
+- Why clones, never hardlinks or symlinks: a hardlink is one file, so `codesign -f`, the ntdll patcher, an update or Wine
+  writing through one name would change every copy. A clone shares blocks until written, then only that copy changes; an
+  engine update (in place, atomic replace, truncate, delete, or a whole new tree) cannot reach another engine's copy.
+  `CloneDedupTests.updatingOneEngineLeavesOthersAlone` checks that byte for byte.
+- Runs under `DeploymentContent.acquireInstallationLock()`, refuses while any `wineserver` or a program inside a writable
+  root runs (`ps`, rechecked every 2 s while sharing), skips files a process holds open (libproc), skips a writable root
+  on a volume without clones. Leftover temporaries from an interrupted run are deleted at the next Share.
+- Installs already clone (`FileManager.copyItem` and `cp -c` everywhere big trees are copied), so no install path changed.
+  What still makes full copies: archives unpacked by MetalSharp/Whisky installs. Share covers those after the fact.
+- Existing hardlink left as it was: the per-game Game Mode loader (`ln "$WINELOADER" "$loader_macos/wine"` in
+  `compat_run.sh`) is a hardlink to the runner's loader. Nothing writes to it today; if something ever signs or patches
+  that loader in place, it would change the runner's copy too. A `cp -c` there would be the clone-safe form.
