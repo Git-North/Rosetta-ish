@@ -73,6 +73,18 @@ enum ForkPlugins {
         tools       = protonish-whisky-*
         group       = Rosetta-ish
 
+        [NOTPROTON_FRAMEGEN]
+        label       = Frame generation (MetalFX)
+        description = DLSS Frame Generation on Apple's MetalFX, in games that offer it: turn on DLSS and Frame Generation in the game too. Needs D3DMetal 4 or later (Add-ons) and macOS 26. In Streamline games, MetalStream's two DLLs replace the game's while it runs and the game's come back when it quits; anti-cheat may flag that, and the app warns when it finds one. Whisky Wine only.
+        requires    = \(homeRelative(frameGenHook))
+        env         = D3DM_ENABLE_METALFX=1
+        env         = D3DM_NVNGX_PATH=\(ngxWindowsDir)
+        prelaunch   = \(homeRelative(frameGenHook))
+        postexit    = \(homeRelative(frameGenHook))
+        graphics_backends = d3dmetal
+        tools       = protonish-whisky-*
+        group       = Rosetta-ish
+
         [NOTPROTON_MOLTENVK_KHRONOS]
         label       = Khronos MoltenVK
         description = The newest MoltenVK release in place of the engine's own (Procyon's "latest").
@@ -169,7 +181,171 @@ enum ForkPlugins {
     }
 
     /// Writes both files when they differ, so an unchanged file keeps its date and variants aren't rebuilt.
+    // MARK: Frame generation (MetalFX), a switch off by default. The user's choices: MetalFX through DLSS Frame
+    // Generation first; anti-cheat only warns, never refuses; nothing from a list shipped with the app, so the
+    // anti-cheat lists are fetched at launch. Why Whisky only: frame generation needs D3DMetal 4, and Highball
+    // engines take only their own 3.x (they also set D3DM_NVNGX_PATH themselves). [Claude Opus 5.5, 2026-12-13]
+
+    /// The hook for the switch's prelaunch and postexit. Next to the plugin file, which the plugin reader
+    /// ignores because only `.conf` files are plugins.
+    static var frameGenHook: URL { SupportPaths.plugins.appending(path: "rosetta-ish-framegen.sh") }
+
+    /// Where NGX finds its core in the prefix, as Windows sees it. D3DMetal writes D3DM_NVNGX_PATH (129
+    /// characters at most) into HKLM\SOFTWARE\NVIDIA Corporation\Global\NGXCore\FullPath, as on Highball.
+    static let ngxWindowsDir = #"C:\rosettaish\ngx"#
+
+    static func writeFrameGenHook() {
+        let data = Data(frameGenHookText().utf8)
+        let url = frameGenHook
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if (try? Data(contentsOf: url)) != data { try data.write(to: url, options: .atomic) }
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path(percentEncoded: false))
+        } catch {
+            AppLog.note("Rosetta-ish plugins: \(url.lastPathComponent): \(error.localizedDescription)")
+        }
+    }
+
+    // Single quotes for the shell; a quote inside is closed, escaped and reopened.
+    static func shellQuoted(_ url: URL) -> String {
+        "'" + url.path(percentEncoded: false).replacingOccurrences(of: "'", with: #"'\''"#) + "'"
+    }
+
+    // The hook itself. Runs with the game's Steam environment; its output goes to the game's log.
+    // prelaunch: puts Apple's signed DLSS bridge where NGX looks for its core, logs whether frame generation can
+    // work (macOS, D3DMetal version, nvngx_dlssg.dll), looks for anti-cheat (the game folder, AreWeAntiCheatYet's
+    // list, Steam's VAC category) and warns with a notification, then swaps MetalStream into every folder that
+    // has Streamline, keeping the game's files as .orig. postexit: puts the game's files back. A list in the
+    // prefix's folder records what was swapped, so a crash is undone at the next launch. Not run in a game yet.
+    // The folders are parameters so a test can run the hook on scratch folders. [Claude Opus 5.5, 2026-12-13]
+    static func frameGenHookText(
+        addon addonFolder: URL = ForkAddons.metalStream.path("sl.interposer.dll").deletingLastPathComponent(),
+        renderer: URL = whiskyRenderer("d3dmetal")
+    ) -> String {
+        let addon = shellQuoted(addonFolder)
+        let bridge = shellQuoted(renderer.appending(path: "x86_64-windows"))
+        let external = shellQuoted(renderer.deletingLastPathComponent().appending(path: "external"))
+        return """
+        #!/bin/sh
+        # Written by Rosetta-ish (Fork/ForkPlugins.swift); rewritten on each start, edits are lost.
+        # The frame generation switch's prelaunch and postexit hook.
+        addon=\(addon)
+        bridge=\(bridge)
+        external=\(external)
+        game=${STEAM_COMPAT_INSTALL_PATH-}
+        data=${STEAM_COMPAT_DATA_PATH-}
+        prefix=${WINEPREFIX:-$data/pfx}
+        list="$data/rosettaish-metalstream.list"
+        cache="$HOME/Library/Caches/Rosetta-ish"
+        say() { printf 'framegen: %s\\n' "$*"; }
+
+        restore() {
+          [ -f "$list" ] || return 0
+          while IFS=' ' read -r kind file; do
+            [ -n "$file" ] || continue
+            ours="$addon/${file##*/}"
+            cmp -s "$file" "$ours" || continue
+            case $kind in
+              (swap) [ -f "$file.orig" ] && mv -f "$file.orig" "$file" && say "put back ${file#"$game"/}" ;;
+              (add) rm -f "$file" && say "removed ${file#"$game"/}" ;;
+            esac
+          done < "$list"
+          rm -f "$list"
+        }
+
+        put() {
+          if [ -f "$2" ]; then
+            cmp -s "$2" "$1" && { echo "swap $2" >> "$list"; return 0; }
+            [ -e "$2.orig" ] || mv "$2" "$2.orig" || return 1
+            echo "swap $2" >> "$list"
+          else
+            echo "add $2" >> "$list"
+          fi
+          cp "$1" "$2.rosettaish-new" && mv -f "$2.rosettaish-new" "$2"
+        }
+
+        anticheat() {
+          found=""
+          note() { case ", $found, " in (*", $1, "*) ;; (*) found="${found:+$found, }$1" ;; esac; }
+          for hit in $(find "$game" -maxdepth 4 \\( -iname EasyAntiCheat -o -iname 'EasyAntiCheat*.sys' -o -iname start_protected_game.exe \\
+              -o -iname BattlEye -o -iname 'BEService*.exe' -o -iname GameGuard -o -iname 'xigncode*' -o -iname 'pbsvc*' \\) 2>/dev/null \\
+              | tr ' ' '_' | head -20); do
+            case $(printf '%s' "${hit##*/}" | tr 'A-Z' 'a-z') in
+              (easyanticheat*|start_protected_game.exe) note "Easy Anti-Cheat" ;;
+              (battleye|beservice*) note "BattlEye" ;;
+              (gameguard) note "nProtect GameGuard" ;;
+              (xigncode*) note "XIGNCODE" ;;
+              (pbsvc*) note "PunkBuster" ;;
+            esac
+          done
+          app=${STEAM_COMPAT_APP_ID-}
+          case $app in (''|*[!0-9]*) app="" ;; esac
+          if [ -n "$app" ] && [ -x /usr/bin/jq ]; then
+            mkdir -p "$cache"
+            awacy="$cache/areweanticheatyet-games.json"
+            if [ -z "$(find "$awacy" -mtime -1 2>/dev/null)" ]; then
+              curl -fsS --max-time 5 -o "$awacy.new" \\
+                https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/master/games.json \\
+                && mv -f "$awacy.new" "$awacy" || { rm -f "$awacy.new"; say "AreWeAntiCheatYet's list could not be fetched"; }
+            fi
+            if [ -f "$awacy" ]; then
+              names=$(/usr/bin/jq -r --arg id "$app" '.[] | select(.storeIds.steam == $id) | .anticheats[]?' "$awacy" 2>/dev/null)
+              while IFS= read -r name; do [ -z "$name" ] || note "$name"; done <<EOF
+        $names
+        EOF
+            fi
+            vac=$(curl -fsS --max-time 5 "https://store.steampowered.com/api/appdetails?appids=$app&filters=categories" 2>/dev/null \\
+              | /usr/bin/jq -r --arg id "$app" '.[$id].data.categories[]?.id' 2>/dev/null | grep -x 8)
+            [ -z "$vac" ] || note "VAC"
+          fi
+          [ -n "$found" ] || return 0
+          say "anti-cheat found: $found. MetalStream's files go into the game folder anyway; anti-cheat may flag that."
+          /usr/bin/osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title "Rosetta-ish: frame generation"' -e 'end run' \\
+            "$found found. MetalStream's files are in the game folder while it runs; anti-cheat may flag that." >/dev/null 2>&1 || true
+        }
+
+        case ${1-} in
+        (prelaunch)
+          [ -n "$game" ] && [ -d "$game" ] && [ -n "$data" ] || { say "no game folder from Steam, nothing done"; exit 0; }
+          restore
+          macos=$(sw_vers -productVersion 2>/dev/null)
+          [ "${macos%%.*}" -ge 26 ] 2>/dev/null || say "macOS $macos: frame generation needs macOS 26 or later"
+          d3dm=$(/usr/bin/plutil -extract CFBundleShortVersionString raw "$external/D3DMetal.framework/Versions/A/Resources/Info.plist" 2>/dev/null)
+          if [ -z "$d3dm" ]; then say "no imported D3DMetal in Whisky Wine; import one under Add-ons"
+          elif [ "${d3dm%%.*}" -lt 4 ] 2>/dev/null; then say "D3DMetal $d3dm: frame generation needs 4 or later; DLSS upscaling still works"
+          else say "D3DMetal $d3dm"; fi
+          core=""
+          for name in nvngx.dll nvngx-on-metalfx.dll; do [ -f "$bridge/$name" ] && { core="$bridge/$name"; break; }; done
+          if [ -n "$core" ]; then
+            mkdir -p "$prefix/drive_c/rosettaish/ngx"
+            for name in nvngx.dll _nvngx.dll; do
+              cmp -s "$core" "$prefix/drive_c/rosettaish/ngx/$name" || cp "$core" "$prefix/drive_c/rosettaish/ngx/$name"
+            done
+          else
+            say "D3DMetal's DLSS bridge (nvngx-on-metalfx.dll) is missing, so DLSS can't load"
+          fi
+          if [ -n "$(find "$game" -maxdepth 6 -iname nvngx_dlssg.dll 2>/dev/null | head -1)" ]; then say "the game ships nvngx_dlssg.dll"
+          else say "the game has no nvngx_dlssg.dll, so it offers no DLSS Frame Generation"; fi
+          anticheat
+          find "$game" -maxdepth 6 -iname sl.interposer.dll 2>/dev/null | while IFS= read -r sl; do
+            dir=${sl%/*}
+            if [ ! -f "$addon/sl.interposer.dll" ]; then say "Streamline in ${dir#"$game"/}, but MetalStream isn't downloaded (Add-ons)"; continue; fi
+            put "$addon/sl.interposer.dll" "$sl" && put "$addon/sl.dlss.dll" "$dir/sl.dlss.dll" \\
+              && { [ -f "$dir/metalstream.ini" ] || put "$addon/metalstream.ini" "$dir/metalstream.ini"; } \\
+              && say "MetalStream in ${dir#"$game"/}" || say "MetalStream could not go into ${dir#"$game"/}"
+          done
+          ;;
+        (postexit)
+          [ -n "$data" ] && restore
+          ;;
+        esac
+        exit 0
+
+        """
+    }
+
     static func write() {
+        writeFrameGenHook()
         for (url, text) in [(pluginFile, pluginText()), (variantFile, variantText())] {
             let data = Data(text.utf8)
             guard (try? Data(contentsOf: url)) != data else { continue }
