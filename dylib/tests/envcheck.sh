@@ -671,6 +671,35 @@ is "a helper follows the game's last launch" "1 carried-over" "$WINEMSYNC $msync
 unset -v STEAM_COMPAT_DATA_PATH WINEMSYNC
 verb=run
 
+# Fails if the crossarch tool stops asking CrossOver for CrossArchitecture, if the FEX tool stops pinning
+# FEX where both exist, or if either sets the variable on Wine without the translator or on x86 Wine.
+# [Claude Opus 5.5, 2026-12-12]
+echo "== CrossArchitecture: CX_X86_EMULATOR follows the tool's flavour =="
+xa=$(sed -n '/^np_crossarch_ready=""$/,/^fi$/p' "$SRC")
+[ -n "$xa" ] || { echo "FAIL: CrossArchitecture block not found"; exit 1; }
+xa_work=$(mktemp -d)
+CX_ROOT="$xa_work/R"
+mkdir -p "$CX_ROOT/lib/apple_crossarchitecture/wine/aarch64-windows"
+: > "$CX_ROOT/lib/apple_crossarchitecture/wine/aarch64-windows/libcrossarchitecture.dll"
+xa_run() {
+  unset -v CX_X86_EMULATOR
+  [ -z "$4" ] || CX_X86_EMULATOR=$4
+  np_runtime=$1 np_flavor=$2 wine_unix="$CX_ROOT/lib/wine/$3"
+  eval "$xa"
+  printf '%s %s %s' "${CX_X86_EMULATOR-unset}" "${np_crossarch_ready:-0}" "${np_x86emu_from:-none}"
+}
+is "the crossarch tool asks for it" "crossarch 1 the crossarch tool" "$(xa_run crossover crossarch aarch64-unix)"
+is "and wins over a launch option" "crossarch 1 the crossarch tool" "$(xa_run crossover crossarch aarch64-unix fex)"
+is "the FEX tool pins FEX" "fex 0 the fex tool" "$(xa_run crossover fex aarch64-unix)"
+is "a Rosetta tool leaves it alone" "unset 0 none" "$(xa_run crossover rosetta x86_64-unix)"
+is "a launch option on a Rosetta tool stays" "fex 0 none" "$(xa_run crossover rosetta x86_64-unix fex)"
+is "another runtime leaves it alone" "unset 0 none" "$(xa_run metalsharp fex aarch64-unix)"
+rm -rf "$CX_ROOT/lib/apple_crossarchitecture"
+is "without the translator the crossarch tool is not ready" "unset 0 none" "$(xa_run crossover crossarch aarch64-unix)"
+is "and the FEX tool sets nothing an older CrossOver wouldn't know" "unset 0 none" "$(xa_run crossover fex aarch64-unix)"
+rm -rf "$xa_work"
+unset -v CX_ROOT np_runtime np_flavor wine_unix CX_X86_EMULATOR xa xa_work
+
 if [ "$fails" -eq 0 ]; then
 	echo "==> envcheck: all assertions hold"
 else
