@@ -22,6 +22,10 @@ struct ForkAddonTests {
         #expect(!ForkAddon.asset("dxvk-native-3.2.1-steamrt-sniper.tar.gz.sig", matches: "dxvk-*"))
         #expect(ForkAddon.asset("x87sidecar.tar.xz", matches: "x87sidecar.tar.xz"))
         #expect(!ForkAddon.asset("x87sidecar_entitled.tar.xz", matches: "x87sidecar.tar.xz"))
+        // MetalStream's zip, never its debug symbols [Claude Opus 5.5, 2026-12-13]
+        #expect(ForkAddon.asset("MetalStream-26.10.23.zip", matches: "MetalStream-*"))
+        #expect(!ForkAddon.asset("MetalStream-26.10.23-debug-symbols.zip", matches: "MetalStream-*"))
+        #expect(!ForkAddon.asset("SHA256SUMS", matches: "MetalStream-*"))
     }
 
     @Test("Files are found by name or by folder, each lands in its own place, and a missing one is refused")
@@ -106,7 +110,8 @@ struct ForkAddonTests {
         let plugins = ForkPlugins.pluginText()
         let variants = ForkPlugins.variantText()
         for key in ["NOTPROTON_X87SIDECAR", "NOTPROTON_KOSMICKRISP", "NOTPROTON_MOLTENVK_KHRONOS",
-                    "NOTPROTON_DXVK_ASYNC", "NOTPROTON_MVK_HEAP", "NOTPROTON_MVK_ARGBUF", "NOTPROTON_MVK_UE4"] {
+                    "NOTPROTON_DXVK_ASYNC", "NOTPROTON_MVK_HEAP", "NOTPROTON_MVK_ARGBUF", "NOTPROTON_MVK_UE4",
+                    "NOTPROTON_FRAMEGEN"] {
             #expect(plugins.contains("[\(key)]"))
         }
         for name in ["rosettaish-moltenvk", "rosettaish-dxvk"] {
@@ -134,5 +139,68 @@ struct ForkAddonTests {
             #expect(block.contains("build   = \(WhiskyRunner.build.id)"))
             #expect(block.contains("\(folder)\n"))
         }
+    }
+    // Fails if the frame generation switch reaches Highball (whose own D3DM_NVNGX_PATH it would override), loses
+    // DLSS or the NGX path, or its hook is not run before and after the game. [Claude Opus 5.5, 2026-12-13]
+    @Test("The frame generation switch is Whisky and D3DMetal only, turns DLSS on and runs its hook around the game")
+    func frameGenPlugin() {
+        let block = ForkPlugins.pluginText().components(separatedBy: "[NOTPROTON_FRAMEGEN]").last?
+            .components(separatedBy: "\n\n").first ?? ""
+        let hook = ForkPlugins.homeRelative(ForkPlugins.frameGenHook)
+        for line in ["env         = D3DM_ENABLE_METALFX=1", #"env         = D3DM_NVNGX_PATH=C:\rosettaish\ngx"#,
+                     "prelaunch   = \(hook)", "postexit    = \(hook)", "requires    = \(hook)",
+                     "graphics_backends = d3dmetal", "tools       = protonish-whisky-*"] {
+            #expect(block.contains(line), "\(line)")
+        }
+        #expect(!ForkPlugins.frameGenHook.lastPathComponent.hasSuffix(".conf"), "the plugin reader would take the hook for a plugin")
+    }
+
+    // Fails if the hook leaves a game's Streamline files replaced after it quits, overwrites a backup, puts
+    // MetalStream where there is no Streamline, or does not undo a crashed run. [Claude Opus 5.5, 2026-12-13]
+    @Test("The hook swaps MetalStream into Streamline folders before the game and puts the game's files back after")
+    func frameGenHook() throws {
+        let scratch = try scratchDirectory("framegen")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let fm = FileManager.default
+        func write(_ text: String, _ path: String) throws {
+            let url = scratch.appending(path: path)
+            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: url)
+        }
+        func read(_ path: String) -> String? { try? String(contentsOf: scratch.appending(path: path), encoding: .utf8) }
+        for name in ["sl.interposer.dll", "sl.dlss.dll", "metalstream.ini"] { try write("ours \(name)", "addon/\(name)") }
+        try write("bridge", "renderer/wine/x86_64-windows/nvngx-on-metalfx.dll")
+        try write("game interposer", "game/bin/sl.interposer.dll")
+        try write("game dlss", "game/bin/sl.dlss.dll")
+        try write("other", "game/other/readme.txt")
+        try fm.createDirectory(at: scratch.appending(path: "data/pfx"), withIntermediateDirectories: true)
+        try write(ForkPlugins.frameGenHookText(addon: scratch.appending(path: "addon"),
+                                               renderer: scratch.appending(path: "renderer/wine")), "hook.sh")
+        func run(_ mode: String) throws -> String {
+            let out = try Shell.run("/bin/sh", [scratch.appending(path: "hook.sh").path(percentEncoded: false), mode], environment: [
+                "HOME": scratch.path(percentEncoded: false), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+                "STEAM_COMPAT_INSTALL_PATH": scratch.appending(path: "game").path(percentEncoded: false),
+                "STEAM_COMPAT_DATA_PATH": scratch.appending(path: "data").path(percentEncoded: false),
+            ])
+            #expect(out.status == 0, "\(out.stdout)\(out.stderr)")
+            return out.stdout + out.stderr
+        }
+        _ = try run("prelaunch")
+        #expect(read("game/bin/sl.interposer.dll") == "ours sl.interposer.dll")
+        #expect(read("game/bin/sl.dlss.dll") == "ours sl.dlss.dll")
+        #expect(read("game/bin/sl.interposer.dll.orig") == "game interposer")
+        #expect(read("game/bin/metalstream.ini") == "ours metalstream.ini")
+        #expect(read("game/other/sl.interposer.dll") == nil)
+        #expect(read("data/pfx/drive_c/rosettaish/ngx/_nvngx.dll") == "bridge")
+        #expect(read("data/pfx/drive_c/rosettaish/ngx/nvngx.dll") == "bridge")
+        // A second prelaunch (after a crash) keeps the game's backup, not ours
+        _ = try run("prelaunch")
+        #expect(read("game/bin/sl.interposer.dll.orig") == "game interposer")
+        _ = try run("postexit")
+        #expect(read("game/bin/sl.interposer.dll") == "game interposer")
+        #expect(read("game/bin/sl.dlss.dll") == "game dlss")
+        #expect(read("game/bin/sl.interposer.dll.orig") == nil)
+        #expect(read("game/bin/metalstream.ini") == nil)
+        #expect(read("data/rosettaish-metalstream.list") == nil)
     }
 }

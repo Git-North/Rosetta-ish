@@ -84,6 +84,15 @@ struct ParchmentRootView: View {
         .scrollContentBackground(.hidden)
         .background(ParchmentBackdrop())
         .preferredColorScheme(.light)
+        // The window's title bar (also its toolbar) in the same flat ink as the panel title bars. The user's
+        // words: "can you make this bar the dark brown we used". Why our own title: the window keeps the light
+        // look, which wins over the toolbar's dark scheme, so the system title stayed black on ink; the same
+        // words are drawn in light paper instead. [Claude Opus 5.5, 2026-12-13]
+        .toolbarBackground(Parchment.ink, for: .windowToolbar)
+        .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
+        .toolbarColorScheme(.dark, for: .windowToolbar)
+        .toolbar(removing: .title)
+        .toolbar { ParchmentWindowTitle(text: pane.label) }
         .frame(minWidth: 860, minHeight: 620)
         .onChange(of: pane, initial: true) { _, wanted in follow(pane: wanted) }
         .onChange(of: nav.tab) { syncPane() }
@@ -290,5 +299,25 @@ private struct EmbeddedTable: ViewModifier {
             .alternatingRowBackgrounds(.disabled)
             .foregroundStyle(Parchment.ink)
             .padding(6)
+    }
+}
+
+// The title on the ink title bar, in light paper, flat: no glass capsule behind it on macOS 26.
+// [Claude Opus 5.5, 2026-12-13]
+struct ParchmentWindowTitle: ToolbarContent {
+    let text: String
+
+    var body: some ToolbarContent {
+        if #available(macOS 26.0, *) {
+            ToolbarItem(placement: .navigation) { label }.sharedBackgroundVisibility(.hidden)
+            // Keeps the Status page's Refresh button at the right edge, where it sat beside the system title
+            ToolbarSpacer(.flexible)
+        } else {
+            ToolbarItem(placement: .navigation) { label }
+        }
+    }
+
+    private var label: some View {
+        Text(text).font(.headline).foregroundStyle(Parchment.lightPaper)
     }
 }

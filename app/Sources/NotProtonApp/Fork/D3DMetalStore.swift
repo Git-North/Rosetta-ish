@@ -40,6 +40,17 @@ enum D3DMetalStore {
         return names.filter { $0.hasSuffix(".dll") }.sorted()
     }
 
+    /// The names games look for when Apple ships the DLSS bridge as nvngx-on-metalfx.dll (GPTK 4, and 3.0's
+    /// optional copy): nvngx.dll for NGX itself and _nvngx.dll for the core Streamline loads, each with a .so
+    /// half from the caller's loop. As Highball's prepareDLSSBridge does for its engines; Whisky had none, so
+    /// DLSS could not load there. Nothing when nvngx.dll is already there. [Claude Opus 5.5, 2026-12-13]
+    static func ngxAliases(in windows: URL) -> [(from: String, to: String)] {
+        let fm = FileManager.default
+        let has = { (name: String) in fm.fileExists(atPath: windows.appending(path: name).path(percentEncoded: false)) }
+        guard has("nvngx-on-metalfx.dll"), !has("nvngx.dll") else { return [] }
+        return [("nvngx-on-metalfx.dll", "nvngx.dll"), ("nvngx-on-metalfx.dll", "_nvngx.dll")]
+    }
+
     /// Whether the store holds a whole import: the record, both Apple libraries and the three DLLs every game path needs.
     static func isComplete(_ store: URL = folder) -> Bool {
         let fm = FileManager.default
@@ -163,7 +174,10 @@ enum D3DMetalStore {
             try clone(windowsFolder(in: store), to: staging.appending(path: "wine/x86_64-windows"))
             let unix = staging.appending(path: "wine/x86_64-unix")
             try fm.createDirectory(at: unix, withIntermediateDirectories: true)
-            for dll in dllNames(in: store) {
+            let windows = staging.appending(path: "wine/x86_64-windows")
+            for alias in ngxAliases(in: windows) { try clone(windows.appending(path: alias.from), to: windows.appending(path: alias.to)) }
+            // The staged folder's DLLs, aliases included, each get their .so half [Claude Opus 5.5, 2026-12-13]
+            for dll in dllNames(in: staging) {
                 try clone(sharedLibrary(in: store), to: unix.appending(path: String(dll.dropLast(4)) + ".so"))
             }
             try clone(external(in: store), to: staging.appending(path: "external"))

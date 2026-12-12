@@ -9,7 +9,18 @@ enum ForkAddons {
 
     static let procyonBase = "https://raw.githubusercontent.com/italomandara/Procyon/fa0f5055f807/Procyon/Libs/"
 
-    static var all: [ForkAddon] { [x87sidecar, moltenVK, kosmicKrisp, dxvk] }
+    static var all: [ForkAddon] { [x87sidecar, moltenVK, kosmicKrisp, dxvk, metalStream] }
+
+    /// DuolaD/MetalStream (MIT): its sl.interposer.dll and sl.dlss.dll stand in for NVIDIA Streamline's in a
+    /// game's folder, so Streamline games keep DLSS Frame Generation under Wine (Streamline drops it for want
+    /// of hardware GPU scheduling) and pass it to D3DMetal 4's MetalFX frame interpolator. Used only by the
+    /// frame generation switch (ForkPlugins), which puts them in while the game runs and the game's own back
+    /// after. [Claude Opus 5.5, 2026-12-13]
+    static let metalStream = ForkAddon(
+        name: "MetalStream",
+        folder: "metalstream",
+        files: ["sl.interposer.dll", "sl.dlss.dll", "metalstream.ini"],
+        sources: [.latestRelease(repo: "DuolaD/MetalStream", asset: "MetalStream-*")])
 
     /// athei/x87sidecar (MIT). Why not rosettax87_jit: Highball's Wine (its patch 0012) runs
     /// `<tool> --cooperative <wine> ...`, and only x87sidecar has that mode. The plain build, not

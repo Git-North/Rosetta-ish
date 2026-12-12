@@ -189,9 +189,12 @@ struct ForkAddon: Sendable {
         return Installed(source: repo, version: release.tagName, digest: digest)
     }
 
+    // A .zip matches too, and a debug-symbols archive never does. Why: MetalStream ships MetalStream-<v>.zip next
+    // to MetalStream-<v>-debug-symbols.zip; bsdtar unpacks a zip like a tar. [Claude Opus 5.5, 2026-12-13]
     static func asset(_ name: String, matches wanted: String) -> Bool {
         guard wanted.hasSuffix("*") else { return name == wanted }
-        return name.hasPrefix(String(wanted.dropLast())) && name.hasSuffix(".tar.gz")
+        return name.hasPrefix(String(wanted.dropLast())) && (name.hasSuffix(".tar.gz") || name.hasSuffix(".zip"))
+            && !name.contains("debug-symbols")
     }
 
     // bsdtar reads .tar, .tar.gz and .tar.xz with plain -x.

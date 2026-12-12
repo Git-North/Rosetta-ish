@@ -150,6 +150,16 @@ struct D3DMetalTests {
         #expect(try Data(contentsOf: staged.appending(path: "wine/x86_64-unix/d3d11.so")) == Data("shared library".utf8))
         #expect(type("external/D3DMetal.framework/D3DMetal") == .typeSymbolicLink)
         #expect(type("external/libd3dshared.dylib") == .typeRegular)
+        #expect(type("wine/x86_64-windows/nvngx.dll") == nil, "no aliases without Apple's bridge")
+        // With GPTK's nvngx-on-metalfx.dll, the names NGX and Streamline load come along, each with a .so half.
+        // Fails if Whisky loses DLSS's bridge names. [Claude Opus 5.5, 2026-12-13]
+        try Data("bridge".utf8).write(to: D3DMetalStore.windowsFolder(in: store).appending(path: "nvngx-on-metalfx.dll"))
+        #expect(try D3DMetalStore.stageWhisky(runnerRoot: root, store: store))
+        for name in ["nvngx", "_nvngx", "nvngx-on-metalfx"] {
+            #expect(type("wine/x86_64-windows/\(name).dll") == .typeRegular, "\(name).dll")
+            #expect(type("wine/x86_64-unix/\(name).so") == .typeRegular, "\(name).so")
+        }
+        #expect(try Data(contentsOf: staged.appending(path: "wine/x86_64-windows/_nvngx.dll")) == Data("bridge".utf8))
         // Nothing to lay out without an import, or without a runner
         #expect(try !D3DMetalStore.stageWhisky(runnerRoot: root, store: scratch.appending(path: "nothing")))
         #expect(try !D3DMetalStore.stageWhisky(runnerRoot: scratch.appending(path: "no-runner"), store: store))

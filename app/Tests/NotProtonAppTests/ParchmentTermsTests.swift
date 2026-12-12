@@ -12,7 +12,7 @@ struct ParchmentTermsTests {
     private let items: [(ParchmentTab, String)] = [
         (.steam, "steam"), (.steam, "troubleshooting"),
         (.engines, "crossover"), (.engines, "highball"), (.engines, "metalsharp"), (.engines, "whisky"),
-        (.addons, "x87sidecar"), (.addons, "moltenvk"), (.addons, "kosmickrisp"), (.addons, "dxvk"), (.addons, "d3dmetal"),
+        (.addons, "x87sidecar"), (.addons, "moltenvk"), (.addons, "kosmickrisp"), (.addons, "dxvk"), (.addons, "metalstream"), (.addons, "d3dmetal"),
         (.prefixes, "prefixes"),
     ]
 

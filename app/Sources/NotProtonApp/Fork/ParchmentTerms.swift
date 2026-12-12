@@ -46,6 +46,9 @@ enum ParchmentTerms {
              term(String(localized: "Vulkan loader licence (Apache 2.0)"), "https://github.com/KhronosGroup/Vulkan-Loader/blob/main/LICENSE.txt")]
         case (.addons, "dxvk"):
             [dxvk]
+        // MetalStream (frame generation's Streamline stand-in), checked 2026-12-13 [Claude Opus 5.5, 2026-12-13]
+        case (.addons, "metalstream"):
+            [term(String(localized: "MetalStream licence (MIT)"), "https://github.com/DuolaD/MetalStream/blob/main/LICENSE")]
         case (.addons, "d3dmetal"):
             // Apple publishes no page for D3DMetal's own licence; it ships in the disk image and the import shows
             // it. The download itself is under Apple's developer agreements.
