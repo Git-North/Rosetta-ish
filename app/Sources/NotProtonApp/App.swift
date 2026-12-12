@@ -4,6 +4,7 @@ import SwiftUI
 
 struct NotProtonApp: App {
 
+    private let ownBundleID: Void = OwnBundleID.copyOldSettingsOnce() // fork: first, before any setting is read [Claude Opus 5.5, 2026-12-13]
     @State private var status = SystemStatus()
     @State private var prefixes = PrefixesModel()
     @State private var plugins = PluginsModel()

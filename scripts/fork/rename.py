@@ -10,10 +10,11 @@ Usage: rename.py           apply the name
        rename.py --check   exit 1 if anything still needs renaming
 
 Renamed: text in code (not comment lines), the string catalog's keys and values, the app's bundle name,
-the built .app and .zip names, the update feed. Kept, because they are identifiers an installed copy
-depends on or credits to upstream: the support folder, dylib and Steam tool ids (all "protonish"),
-the bundle id, the "Proton-ish Local Signing" keychain certificate, the icon file names, and links
-(a "/" before the name). README, NOTICE, CHANGELOG and docs are written by hand.
+the bundle id (io.github.git-north.rosetta-ish, since 2026-12-13), the built .app and .zip names, the
+update feed. Kept, because they are identifiers an installed copy depends on or credits to upstream: the
+support folder, dylib and Steam tool ids (all "protonish"), the "Proton-ish Local Signing" keychain
+certificate, the icon file names, and links (a "/" before the name). README, NOTICE, CHANGELOG and docs
+are written by hand.
 """
 import json
 import pathlib
@@ -36,8 +37,14 @@ LITERAL = {
         ("<key>CFBundleName</key>\n\t<string>Proton-ish</string>", "<key>CFBundleName</key>\n\t<string>Rosetta-ish</string>"),
         # Why: the upstream feed would offer Proton-ish's releases and replace the fork
         ("github.com/MagnusPladsen/Proton-ish/releases", "github.com/Git-North/Rosetta-ish/releases"),
+        # Why: a shared id made macOS treat Rosetta-ish and an installed Proton-ish as one app (settings,
+        # privacy permissions, which one opens). Fork/OwnBundleID.swift copies the old settings once.
+        # [Claude Opus 5.5, 2026-12-13]
+        ("<string>com.magnuspladsen.protonish</string>", "<string>io.github.git-north.rosetta-ish</string>"),
     ],
 }
+LITERAL["Makefile"].append(
+    ("defaults read com.magnuspladsen.protonish ", "defaults read io.github.git-north.rosetta-ish "))
 # Comment lines per language. Why per language: "#" starts Swift's #expect and C's #define, which hold
 # real strings; only shell treats it as a comment. [Claude Opus 5.5, 2026-12-11]
 COMMENT = re.compile(r"^\s*(//|/\*|\*/|\*\s|\*$)")
