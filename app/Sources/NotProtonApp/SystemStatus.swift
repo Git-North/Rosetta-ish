@@ -530,6 +530,7 @@ final class SystemStatus {
                 try RunnerSetup.run(from: engine) { progress($0.label) }
             }.value
             return runnerOutcome(result) + adoptHighballAsDefault()
+                + D3DMetalStore.shareWithHighball() // fork: the imported D3DMetal, Fork/D3DMetalStore.swift [Claude Opus 5.5, 2026-12-12]
         }
     }
 
@@ -540,6 +541,7 @@ final class SystemStatus {
                                             arguments: ["accept", "--engine", engine.id], progress: progress)
             do { try RendererList.sync() } catch { AppLog.note("renderer list not written: \(error)") }
             return String(localized: "D3DMetal is enabled for \(engine.displayName).")
+                + D3DMetalStore.shareWithHighball() // fork: the imported D3DMetal, Fork/D3DMetalStore.swift [Claude Opus 5.5, 2026-12-12]
         }
     }
 

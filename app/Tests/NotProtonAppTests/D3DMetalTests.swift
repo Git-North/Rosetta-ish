@@ -188,6 +188,68 @@ struct D3DMetalTests {
         #expect(!FileManager.default.fileExists(atPath: newer.appending(path: "renderers/d3dmetal").path(percentEncoded: false)))
     }
 
+    // Imports one fake image of `version` into `store`. [Claude Opus 5.5, 2026-12-12]
+    private func importFake(_ version: String, into store: URL, scratch: URL) throws {
+        let content = scratch.appending(path: "content-\(version)")
+        try makePayload(in: content, version: version)
+        let image = scratch.appending(path: "gptk-\(version).dmg")
+        try makeImage(from: content, to: image)
+        try D3DMetalImporter.importImage(image, store: store, verify: apple)
+    }
+
+    // Fails if an import is not kept under its version, the menu lists versions out of order, or picking an
+    // older version leaves the copy in use half made. [Claude Opus 5.5, 2026-12-12]
+    @Test("Each imported version is kept, and any kept one can be made the copy in use")
+    func keptVersions() throws {
+        let scratch = try scratchDirectory("d3dm-versions")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let store = scratch.appending(path: "addons/d3dmetal")
+        let library = scratch.appending(path: "addons/d3dmetal-versions")
+        try importFake("3.0", into: store, scratch: scratch)
+        try D3DMetalStore.keepInLibrary(store: store, library: library)
+        try importFake("4.0b2", into: store, scratch: scratch)
+        try D3DMetalStore.keepInLibrary(store: store, library: library)
+        #expect(D3DMetalStore.versions(in: library).map(\.version) == ["3.0", "4.0b2"])
+        #expect(D3DMetalStore.source(in: store)?.version == "4.0b2")
+
+        try D3DMetalStore.use(version: "3.0", store: store, library: library)
+        #expect(D3DMetalStore.isComplete(store))
+        #expect(D3DMetalStore.source(in: store)?.version == "3.0")
+        // Keeping the copy in use again changes nothing, and a version never imported is refused
+        try D3DMetalStore.keepInLibrary(store: store, library: library)
+        #expect(D3DMetalStore.versions(in: library).count == 2)
+        #expect(throws: StepFailure.self) { try D3DMetalStore.use(version: "9.9", store: store, library: library) }
+        #expect(D3DMetalStore.source(in: store)?.version == "3.0")
+    }
+
+    // Fails if switching to a version of another major leaves the earlier staged copy in front of Highball's
+    // shim, or if a renderers folder Rosetta-ish did not make is removed. [Claude Opus 5.5, 2026-12-12]
+    @Test("Switching to another major version takes Highball back to its own copy")
+    func highballSwitchBack() throws {
+        let scratch = try scratchDirectory("d3dm-switch")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let store = scratch.appending(path: "store")
+        try importFake("3.1", into: store, scratch: scratch)
+        let engine = scratch.appending(path: "engine")
+        let own = engine.appending(path: "frameworks/renderer/d3dmetal/external/D3DMetal.framework/Versions/A/Resources")
+        try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: ["CFBundleShortVersionString": "3.0"], format: .xml, options: 0)
+            .write(to: own.appending(path: "Info.plist"))
+        let staged = engine.appending(path: "renderers/d3dmetal")
+        #expect(try D3DMetalStore.stageHighball(engineDirectory: engine, store: store) == nil)
+        #expect(FileManager.default.fileExists(atPath: staged.path(percentEncoded: false)))
+
+        try importFake("4.0", into: store, scratch: scratch)
+        #expect(try D3DMetalStore.stageHighball(engineDirectory: engine, store: store) != nil)
+        #expect(!FileManager.default.fileExists(atPath: staged.path(percentEncoded: false)))
+        #expect(FileManager.default.fileExists(atPath: engine.appending(path: "frameworks/renderer/d3dmetal/external").path(percentEncoded: false)))
+
+        // A renderers folder without Rosetta-ish's source.json is someone else's and stays
+        try FileManager.default.createDirectory(at: staged, withIntermediateDirectories: true)
+        _ = try D3DMetalStore.stageHighball(engineDirectory: engine, store: store)
+        #expect(FileManager.default.fileExists(atPath: staged.path(percentEncoded: false)))
+    }
+
     @Test("The leading number of a version is its major, 4 for 4.0b2")
     func major() {
         #expect(D3DMetalStore.major(of: "4.0b2") == 4)

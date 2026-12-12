@@ -96,6 +96,55 @@ enum D3DMetalStore {
         try fm.moveItem(at: staging, to: target)
     }
 
+    // MARK: Versions
+
+    /// Every version the user imported, each kept whole: `addons/d3dmetal-versions/<version>`. The copy in use stays
+    /// at `folder`, so the engines and everything else read it where they always did. Why keep old ones: the user
+    /// wanted to pick the Game Porting Toolkit version from a menu. [Claude Opus 5.5, 2026-12-12]
+    static var library: URL { SupportPaths.support.appending(path: "addons/d3dmetal-versions") }
+
+    /// A version as a folder name: "3.0", "4.0b2"; anything that is not a letter, digit, dot or dash becomes "_".
+    static func slotName(_ version: String) -> String {
+        String(version.map { $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" ? $0 : "_" })
+    }
+
+    /// The kept versions, oldest first by version number.
+    static func versions(in library: URL = library) -> [Source] {
+        let fm = FileManager.default
+        let names = (try? fm.contentsOfDirectory(atPath: library.path(percentEncoded: false))) ?? []
+        return names.filter { !$0.hasPrefix(".") }
+            .map { library.appending(path: $0) }
+            .filter { isComplete($0) }
+            .compactMap { source(in: $0) }
+            .sorted { $0.version.compare($1.version, options: .numeric) == .orderedAscending }
+    }
+
+    /// Clones everything in one folder into a new one (files, folders and links as they are).
+    private static func cloneContents(of from: URL, into staging: URL) throws {
+        let names = try FileManager.default.contentsOfDirectory(atPath: from.path(percentEncoded: false))
+        for name in names where !name.hasPrefix(".") {
+            try clone(from.appending(path: name), to: staging.appending(path: name))
+        }
+    }
+
+    /// Keeps the copy in use in the library under its version, replacing an earlier import of the same version.
+    /// Clones, so the kept copy costs no disk space. Also how a copy imported before versions existed gets listed.
+    static func keepInLibrary(store: URL = folder, library: URL = library) throws {
+        guard isComplete(store), let kept = source(in: store) else { return }
+        let slot = library.appending(path: slotName(kept.version))
+        if isComplete(slot), source(in: slot)?.dmgSHA256 == kept.dmgSHA256 { return }
+        try replace(slot) { staging in try cloneContents(of: store, into: staging) }
+    }
+
+    /// Makes a kept version the copy in use. Call shareEverywhere afterwards so the engines get it.
+    static func use(version: String, store: URL = folder, library: URL = library) throws {
+        let slot = library.appending(path: slotName(version))
+        guard isComplete(slot) else {
+            throw StepFailure(step: step, detail: String(localized: "D3DMetal \(version) is not kept any more. Import it again."))
+        }
+        try replace(store) { staging in try cloneContents(of: slot, into: staging) }
+    }
+
     // MARK: Whisky
 
     static let whiskyFolder = "renderers/d3dmetal"
@@ -139,6 +188,10 @@ enum D3DMetalStore {
             return String(localized: "The engine has no D3DMetal of its own to compare with.")
         }
         guard major(of: ownVersion) == major(of: version) else {
+            // A copy staged earlier from another version would still sit in front, so it goes; the engine falls
+            // back to its own. Only ours, which carries source.json. [Claude Opus 5.5, 2026-12-12]
+            let staged = engineDirectory.appending(path: "renderers/d3dmetal")
+            if fm.fileExists(atPath: staged.appending(path: "source.json").path(percentEncoded: false)) { try? fm.removeItem(at: staged) }
             return String(localized: "The engine's own D3DMetal is \(ownVersion) and the imported one is \(version). Its timestamp shim was made for the engine's own, so it keeps that copy.")
         }
         let target = engineDirectory.appending(path: "renderers/d3dmetal")
@@ -157,6 +210,24 @@ enum D3DMetalStore {
             try? fm.copyItem(at: store.appending(path: "source.json"), to: staging.appending(path: "source.json"))
         }
         return nil
+    }
+
+    /// The imported copy for Highball engines that accepted Apple's licence, after one is downloaded or enabled
+    /// (an import shares it at once, but an engine that comes later did not get it). "" when nothing was
+    /// imported; else one sentence per engine, to add to the step's outcome. [Claude Opus 5.5, 2026-12-12]
+    static func shareWithHighball(engines: [HighballEngine] = HighballSource.discover()) -> String {
+        guard isComplete(folder) else { return "" }
+        var notes: [String] = []
+        for engine in engines where engine.isUsable && engine.d3dmetalAccepted {
+            do {
+                if let why = try stageHighball(engineDirectory: engine.directory) {
+                    notes.append("\(engine.displayName): \(why)")
+                } else {
+                    notes.append(String(localized: "\(engine.displayName) uses the imported D3DMetal."))
+                }
+            } catch { notes.append("\(engine.displayName): \(error.localizedDescription)") }
+        }
+        return notes.isEmpty ? "" : " " + notes.joined(separator: " ")
     }
 
     /// Lays the store into every installed Whisky runner and every Highball engine that already accepted Apple's
