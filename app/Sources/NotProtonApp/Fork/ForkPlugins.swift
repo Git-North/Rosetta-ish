@@ -3,7 +3,8 @@
 // KosmicKrisp. The launch script's fork block reads NOTPROTON_X87SIDECAR and NOTPROTON_KOSMICKRISP itself,
 // because plugin environment is applied after that block runs. Why upstream's plugin system and not new code: it already turns a switch into environment
 // variables or a runner variant per game, on every engine, and its checks refuse broken trees. Why
-// `requires`: a switch whose add-on isn't downloaded stays hidden. [Claude Opus 5.5, 2026-12-12]
+// `requires`: a switch whose add-on isn't downloaded stays hidden. The two Whisky switches are turned on by the
+// launch script from the Graphics dropdown, since Whisky's Wine has no backend switch of its own. [Claude Opus 5.5, 2026-12-12; Whisky switches Claude Sonnet 5.5, 2026-12-12]
 
 import Foundation
 
@@ -25,6 +26,8 @@ enum ForkPlugins {
         let x87 = homeRelative(ForkAddons.x87sidecar.path("x87sidecar"))
         let mvk = homeRelative(ForkAddons.moltenVK.path("libMoltenVK.dylib"))
         let kk = homeRelative(ForkAddons.kosmicKrisp.path("libvulkan_kosmickrisp.dylib"))
+        let whiskyDXVK = homeRelative(whiskyRenderer("dxvk").appending(path: "x86_64-windows/d3d11.dll"))
+        let whiskyDXMT = homeRelative(whiskyRenderer("dxmt").appending(path: "x86_64-windows/d3d11.dll"))
         return """
         # Written by Rosetta-ish (Fork/ForkPlugins.swift); rewritten on each start, edits are lost.
 
@@ -36,10 +39,28 @@ enum ForkPlugins {
 
         [NOTPROTON_KOSMICKRISP]
         label       = KosmicKrisp with DXVK 3 (experimental)
-        description = Mesa's Vulkan driver in place of MoltenVK, with upstream DXVK. Highball and Whisky engines only.
+        description = Mesa's Vulkan driver in place of MoltenVK, with upstream DXVK on Highball. Whisky keeps its own DXVK 1.10.3.
         requires    = \(kk)
         variants    = rosettaish-dxvk
         graphics_backends = dxvk
+        group       = Rosetta-ish
+
+        [NOTPROTON_WHISKY_DXVK]
+        label       = DXVK 1.10.3 (Whisky)
+        description = Whisky's DXVK in place of Wine's Direct3D. Switched on by the Graphics dropdown (DXVK); Whisky Wine only.
+        requires    = \(whiskyDXVK)
+        variants    = rosettaish-whisky-dxvk
+        graphics_backends = dxvk
+        tools       = protonish-whisky-*
+        group       = Rosetta-ish
+
+        [NOTPROTON_WHISKY_DXMT]
+        label       = DXMT 0.80 (Whisky)
+        description = Whisky's DXMT, Direct3D 10 and 11 on Metal. Switched on by the Graphics dropdown (DXMT); Whisky Wine only.
+        requires    = \(whiskyDXMT)
+        variants    = rosettaish-whisky-dxmt
+        graphics_backends = dxmt
+        tools       = protonish-whisky-*
         group       = Rosetta-ish
 
         [NOTPROTON_MOLTENVK_KHRONOS]
@@ -78,10 +99,21 @@ enum ForkPlugins {
         """
     }
 
+    // Whisky's marked DXVK or DXMT DLLs inside its runner, laid out at install by WhiskyRunner.layoutRenderers.
+    // [Claude Sonnet 5.5, 2026-12-12]
+    static func whiskyRenderer(_ name: String) -> URL {
+        SupportPaths.runners
+            .appending(path: "\(WhiskyRunner.build.runtime.rawValue)-\(WhiskyRunner.build.id)")
+            .appending(path: SupportPaths.clonedFolder)
+            .appending(path: "renderers/\(name)/wine")
+    }
+
     // Absolute paths: the variant reader takes them as they are, and the support folder has a space in it.
     static func variantText() -> String {
         let mvk = ForkAddons.moltenVK.path("tree").path(percentEncoded: false)
         let dxvk = ForkAddons.dxvk.path("tree").path(percentEncoded: false)
+        let whiskyDXVK = whiskyRenderer("dxvk").path(percentEncoded: false)
+        let whiskyDXMT = whiskyRenderer("dxmt").path(percentEncoded: false)
         return """
         # Written by Rosetta-ish (Fork/ForkPlugins.swift); rewritten on each start, edits are lost.
         # Each tree holds every engine's layout; a folder only lands where the runner has one.
@@ -97,6 +129,22 @@ enum ForkPlugins {
         remove = lib/dxvk/x86_64-windows/d3d10_1.dll
         remove = lib/dxvk/i386-windows/d3d10.dll
         remove = lib/dxvk/i386-windows/d3d10_1.dll
+
+        # Whisky's own DXVK and DXMT over the Wine DLLs they replace. One group: only one backend at a time.
+        # build names the Whisky build because these overwrite Wine's own files in lib/wine.
+        [rosettaish-whisky-dxvk]
+        label   = DXVK 1.10.3 (Whisky)
+        variant = Whisky renderer
+        src     = \(whiskyDXVK)
+        dst     = lib/wine
+        build   = \(WhiskyRunner.build.id)
+
+        [rosettaish-whisky-dxmt]
+        label   = DXMT 0.80 (Whisky)
+        variant = Whisky renderer
+        src     = \(whiskyDXMT)
+        dst     = lib/wine
+        build   = \(WhiskyRunner.build.id)
 
         """
     }

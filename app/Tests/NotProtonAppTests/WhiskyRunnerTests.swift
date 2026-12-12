@@ -63,13 +63,18 @@ struct WhiskyRunnerTests {
         ])
     }
 
-    // Fails if the copy lands anywhere but whisky-<build>/root, drops the renderer folders or the plist, or
+    // Fails if the copy lands anywhere but whisky-<build>/root, drops the marked renderer DLLs or the plist, or
     // skips the loader check.
     @Test("A Libraries folder becomes the runner root, with its extras beside, checked by the loader hash")
     func cloneFromLibraries() throws {
         let scratch = try scratchDirectory("whisky-clone")
         defer { try? FileManager.default.removeItem(at: scratch) }
         let libraries = scratch.appending(path: "Libraries")
+        // A DLL as small as markBuiltin accepts: "MZ", e_lfanew at 0x3C pointing past the marker's room.
+        var dll = Data(count: 0x100)
+        dll[0] = 0x4D
+        dll[1] = 0x5A
+        dll[0x3C] = 0x80
         func write(_ path: String, _ text: String) throws -> String {
             let file = libraries.appending(path: path)
             try writeText(text, to: file)
@@ -77,8 +82,11 @@ struct WhiskyRunnerTests {
         }
         let loader = try write("Wine/lib/wine/x86_64-unix/wine", "loader")
         _ = try write("Wine/bin/wineserver", "server")
-        _ = try write("DXVK/x64/d3d11.dll", "dxvk")
-        _ = try write("DXMT/x64/d3d11.dll", "dxmt")
+        for path in ["DXVK/x64/d3d11.dll", "DXVK/x32/d3d11.dll", "DXMT/x64/d3d11.dll", "DXMT/x64/winemetal.dll"] {
+            let file = libraries.appending(path: path)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try dll.write(to: file)
+        }
         _ = try write("WhiskyWineVersion.plist", "plist")
         let build = RunnerBuild(
             bundleVersion: "0.1", releaseVersion: "0.1", flavor: nil, loaderSHA256: loader,
@@ -88,10 +96,17 @@ struct WhiskyRunnerTests {
 
         _ = try RunnerInstaller.clone(fromWhisky: libraries, build: build, runners: runners)
         let root = runners.appending(path: "whisky-0.1/root")
-        for path in ["lib/wine/x86_64-unix/wine", "bin/wineserver", "renderers/dxvk/x64/d3d11.dll",
-                     "renderers/dxmt/x64/d3d11.dll", "WhiskyWineVersion.plist"] {
+        for path in ["lib/wine/x86_64-unix/wine", "bin/wineserver", "WhiskyWineVersion.plist"] {
             #expect(FileManager.default.fileExists(atPath: root.appending(path: path).path(percentEncoded: false)), "\(path)")
         }
+        // The renderer DLLs sit in Wine's layout with the builtin marker at 0x40; winemetal.dll stays out.
+        let marker = Data("Wine builtin DLL".utf8)
+        for path in ["renderers/dxvk/wine/x86_64-windows/d3d11.dll", "renderers/dxvk/wine/i386-windows/d3d11.dll",
+                     "renderers/dxmt/wine/x86_64-windows/d3d11.dll"] {
+            let data = try Data(contentsOf: root.appending(path: path))
+            #expect(data[0x40..<(0x40 + marker.count)] == marker, "\(path)")
+        }
+        #expect(!FileManager.default.fileExists(atPath: root.appending(path: "renderers/dxmt/wine/x86_64-windows/winemetal.dll").path(percentEncoded: false)))
 
         _ = try write("Wine/lib/wine/x86_64-unix/wine", "someone else's loader")
         #expect(throws: StepFailure.self) {

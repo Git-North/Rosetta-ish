@@ -75,14 +75,16 @@ struct ForkAddonTests {
         defer { try? FileManager.default.removeItem(at: work) }
         var pe = Data(count: 0x100)
         pe[0] = 0x4D; pe[1] = 0x5A; pe[0x3C] = 0x80
+        // mingw's DOS-stub text runs through 0x50; the marker's NUL must clear it or Wine ignores the DLL.
+        pe[0x50] = 0x69
         let good = work.appending(path: "good.dll")
         try pe.write(to: good)
         try ForkAddons.markBuiltin(good)
         let marked = try Data(contentsOf: good)
-        #expect(marked[0x40..<0x50] == Data("Wine builtin DLL".utf8))
+        #expect(marked[0x40..<0x51] == Data("Wine builtin DLL\0".utf8))
         #expect(marked.count == 0x100 && marked[0x3C] == 0x80)
 
-        pe[0x3C] = 0x40
+        pe[0x3C] = 0x4F
         let tight = work.appending(path: "tight.dll")
         try pe.write(to: tight)
         #expect(throws: StepFailure.self) { try ForkAddons.markBuiltin(tight) }
@@ -110,6 +112,26 @@ struct ForkAddonTests {
         for name in ["rosettaish-moltenvk", "rosettaish-dxvk"] {
             #expect(plugins.contains("variants    = \(name)"))
             #expect(variants.contains("[\(name)]"))
+        }
+    }
+
+    // Fails if a Whisky renderer switch or variant is dropped or loses its build pin, so Whisky's DXVK and
+    // DXMT would stop following the Graphics dropdown, or a variant would overwrite Wine files unpinned.
+    @Test("Whisky's DXVK and DXMT each have a switch and a variant that lands in lib/wine for its build")
+    func whiskyRendererPlugins() {
+        let plugins = ForkPlugins.pluginText()
+        let variants = ForkPlugins.variantText()
+        for (key, backend, name, folder) in [
+            ("NOTPROTON_WHISKY_DXVK", "dxvk", "rosettaish-whisky-dxvk", "renderers/dxvk/wine"),
+            ("NOTPROTON_WHISKY_DXMT", "dxmt", "rosettaish-whisky-dxmt", "renderers/dxmt/wine"),
+        ] {
+            #expect(plugins.contains("[\(key)]"))
+            #expect(plugins.contains("variants    = \(name)"))
+            #expect(plugins.contains("graphics_backends = \(backend)"))
+            let block = variants.components(separatedBy: "[\(name)]").last?.components(separatedBy: "\n\n").first ?? ""
+            #expect(block.contains("dst     = lib/wine"))
+            #expect(block.contains("build   = \(WhiskyRunner.build.id)"))
+            #expect(block.contains("\(folder)\n"))
         }
     }
 }

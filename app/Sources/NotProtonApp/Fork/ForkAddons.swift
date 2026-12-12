@@ -98,9 +98,11 @@ enum ForkAddons {
     // Writes winebuild's "Wine builtin DLL" marker over the DOS stub at 0x40, as Gcenx's -builtin DXVK
     // builds carry it. Why: the engines load these folders as builtins, and the variant check refuses a
     // DLL without the marker because Wine would load it as native and fail. Only the stub is touched; the
-    // PE header must start past the marker, or the file is refused.
+    // PE header must start past the marker, or the file is refused. Why the NUL: Wine compares its
+    // 17-byte signature, terminator included, so a DLL whose DOS-stub text ran on past 0x50 (mingw's
+    // does) was ignored as "not a builtin" with the 16 bytes alone. [Claude Sonnet 5.5, 2026-12-12]
     static func markBuiltin(_ dll: URL) throws {
-        let marker = Data("Wine builtin DLL".utf8)
+        let marker = Data("Wine builtin DLL\0".utf8)
         var data = try Data(contentsOf: dll)
         guard data.count > 0x40 + marker.count, data[0] == 0x4D, data[1] == 0x5A else {
             throw StepFailure(step: dxvk.step, detail: String(localized: "\(dll.lastPathComponent) is not a Windows DLL."))

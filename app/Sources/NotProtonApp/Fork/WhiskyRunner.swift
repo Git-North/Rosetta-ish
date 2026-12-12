@@ -65,15 +65,46 @@ enum WhiskyRunner {
         ),
     ]
 
-    // What the release carries besides the Wine tree, copied into the runner untouched: the DXVK 1.10.3 and
-    // DXMT 0.80 DLLs (under renderers/, not wired in: neither carries Wine's builtin marker, so each would
-    // have to be copied into a prefix) and the version plist. D3DMetal is not in the release (Apple's
-    // licence); see docs/FORK-RUNNERS.md. [Claude Sonnet 5.5, 2026-12-12]
+    // What the release carries besides the Wine tree, copied into the runner untouched: the version plist.
+    // DXVK and DXMT are not copied as they come: layoutRenderers below writes Wine's builtin marker into
+    // them. D3DMetal is not in the release (Apple's licence); see docs/FORK-RUNNERS.md.
+    // [Claude Sonnet 5.5, 2026-12-12]
     static let extras: [(from: String, to: String)] = [
-        ("DXVK", "renderers/dxvk"),
-        ("DXMT", "renderers/dxmt"),
         ("WhiskyWineVersion.plist", "WhiskyWineVersion.plist"),
     ]
+
+    // The release's renderer folders and where each lands in the runner, in Wine's <arch>-windows layout:
+    // x64 is x86_64-windows and x32 is i386-windows. Why renderers/<name>/wine: it is the folder the launch
+    // script already reads for Highball's DXMT, and not lib/dxvk, because upstream's DXVK variant lands
+    // in any runner that has a lib/dxvk and would then change files nothing loads.
+    // DXMT's winemetal.dll is left out: the runner's own copy is byte-for-byte the same, and its unix half
+    // (winemetal.so) stays in lib/wine/x86_64-unix as Whisky ships it. [Claude Sonnet 5.5, 2026-12-12]
+    static let renderers: [(from: String, to: String, skip: Set<String>)] = [
+        ("DXVK", "renderers/dxvk/wine", []),
+        ("DXMT", "renderers/dxmt/wine", ["winemetal.dll"]),
+    ]
+
+    // Copies each renderer's DLLs into root/<to>/<arch>-windows with Wine's "builtin" marker over the DOS
+    // stub (ForkAddons.markBuiltin). Why marked: a variant puts these over Wine's own d3d11/dxgi/d3d10core,
+    // Wine loads a DLL from lib/wine only as a builtin when it carries the marker, and the variant check
+    // refuses an unmarked one. A missing folder is skipped so a trimmed release still installs.
+    // [Claude Sonnet 5.5, 2026-12-12]
+    static func layoutRenderers(from libraries: URL, into root: URL) throws {
+        let fm = FileManager.default
+        for renderer in renderers {
+            for (folder, arch) in [("x64", "x86_64-windows"), ("x32", "i386-windows")] {
+                let source = libraries.appending(path: "\(renderer.from)/\(folder)")
+                guard let names = try? fm.contentsOfDirectory(atPath: source.path(percentEncoded: false)) else { continue }
+                let destination = root.appending(path: "\(renderer.to)/\(arch)")
+                for name in names.sorted() where name.hasSuffix(".dll") && !renderer.skip.contains(name) {
+                    try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+                    let target = destination.appending(path: name)
+                    try fm.copyItem(at: source.appending(path: name), to: target)
+                    try ForkAddons.markBuiltin(target)
+                }
+            }
+        }
+    }
 }
 
 // Whisky's Wine tree copied flat into root (bin, lib, share). Same loader path as CrossOver's Rosetta tool,
@@ -111,8 +142,9 @@ extension RuntimeKind {
 }
 
 extension RunnerInstaller {
-    // Copies the release's Wine tree as the runner root and its renderer folders and plist beside it,
-    // leaving the unpacked download untouched. Same staging and move as the Highball clone.
+    // Copies the release's Wine tree as the runner root, its DXVK and DXMT DLLs (marked as builtins) into
+    // lib/dxvk and lib/dxmt, and the plist, leaving the unpacked download untouched. Same staging and move
+    // as the Highball clone.
     // [Claude Sonnet 5.5, 2026-12-12]
     static func clone(fromWhisky libraries: URL, build: RunnerBuild, replacingExisting: Bool = false,
                       runners: URL = SupportPaths.runners) throws -> RunnerBuild {
@@ -123,7 +155,7 @@ extension RunnerInstaller {
             try? fm.removeItem(at: staging)
             try copyPayload(from: libraries.appending(path: "Wine"), to: staging)
             let root = staging.appending(path: SupportPaths.clonedFolder)
-            try fm.createDirectory(at: root.appending(path: "renderers"), withIntermediateDirectories: true)
+            try WhiskyRunner.layoutRenderers(from: libraries, into: root)
             for extra in WhiskyRunner.extras {
                 let source = libraries.appending(path: extra.from)
                 guard fm.fileExists(atPath: source.path(percentEncoded: false)) else { continue }

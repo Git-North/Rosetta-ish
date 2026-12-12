@@ -1699,6 +1699,8 @@ else
 fi
 
 
+# fork: Whisky's Wine has no backend switch of its own, so the Graphics choice turns on the matching feature, whose variant puts the marked DXVK or DXMT over Wine's Direct3D [Claude Sonnet 5.5, 2026-12-12]
+[ "$np_runtime" != whisky ] || case "${CX_GRAPHICS_BACKEND-}" in (dxvk) export NOTPROTON_WHISKY_DXVK=1 ;; (dxmt) export NOTPROTON_WHISKY_DXMT=1 ;; esac
 np_feat_pick_variants
 if [ -n "$np_feat_variants" ]; then
   np_variant="${np_variant:+$np_variant+}$np_feat_variants"

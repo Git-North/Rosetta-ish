@@ -292,6 +292,7 @@ Fork-only files (upstream never edits them, so they never conflict):
   checked against GitHub's SHA-256, then pinned backups), unpacked and swapped into `addons/<name>/` whole.
 - `app/Sources/NotProtonApp/Fork/ForkAddons.swift`: the add-ons and their sources: x87sidecar (athei; backup
   Highball's v1.9.0), MoltenVK (Khronos; backup Procyon @fa0f5055f807), KosmicKrisp (our own Nix build, `packaging/kosmickrisp`; backup Procyon's lone x86_64 driver), upstream DXVK (doitsujin, with Wine's builtin marker stamped into the variant copies).
+  The marker is Wine's 17-byte signature with its NUL; the first version wrote 16 bytes, which Wine ignores ("found in WINEDLLPATH but not a builtin") when the DLL's DOS-stub text runs past 0x50, as mingw's does. Seen with Whisky's DXVK; upstream DXVK 3 was not re-tested, so an add-on downloaded before 2026-12-12 should be downloaded again.
 - `app/Sources/NotProtonApp/Fork/ForkPlugins.swift`: writes `plugins/80-rosetta-ish.conf` and
   `variants/80-rosetta-ish.conf`, so the per-game switches (x87sidecar, KosmicKrisp, Khronos MoltenVK, Procyon's
   DXVK/MoltenVK settings) show in each game's properties in Steam through upstream's plugin system.
@@ -322,7 +323,9 @@ Hooks in upstream's files (what to re-check after each upstream merge):
 - `compat_run.sh`: one fork block right after `fi # highball` (MetalSharp env, AArchX wrappers, `refuse_without_aarchx`)
   x87sidecar (`ROSETTA_X87_PATH` for Highball under Rosetta) and KosmicKrisp (`CX_LIBVULKAN` for Highball and
   Whisky), and a comment on why Whisky needs nothing else, ending at `# end of fork block`, plus
-  single-line hooks in `refuse_without_rosetta`, after the Rosetta check, in
+  a two-line hook just before `np_feat_pick_variants` (it exports `NOTPROTON_WHISKY_DXVK=1` or `NOTPROTON_WHISKY_DXMT=1`
+  from `CX_GRAPHICS_BACKEND` on the whisky runtime; it has to run before the variant is chosen, so it can't sit in the
+  fork block further down), and single-line hooks in `refuse_without_rosetta`, after the Rosetta check, in
   `verify_runner`, in `install_game_runner`, and the `x87:` and `vulkan:` log lines next to `avx:`. The script is embedded into the dylib whole, so the fork block cannot
   live in its own file without changing upstream's build and its tests.
 - `compat.c` (`is_runtime`, `is_flavor`), `webpatch.c` (`runtimes[]`), `compatcheck.c` (the aarchx tool line).
@@ -401,8 +404,19 @@ x87sidecar) but does have `WINEMSYNC`. D3DMetal is not in the archive (`lib/exte
 GPTK itself).
 
 How Rosetta-ish runs it:
-- Runner folder `runners/whisky-4.8.11/root` = the archive's `Wine/` plus `renderers/dxvk`, `renderers/dxmt` and
-  `WhiskyWineVersion.plist` (`RunnerInstaller.clone(fromWhisky:)`). The loader is recognised by its SHA-256.
+- Runner folder `runners/whisky-4.8.11/root` = the archive's `Wine/` plus `renderers/dxvk/wine/<arch>-windows`,
+  `renderers/dxmt/wine/<arch>-windows` (the archive's DXVK 1.10.3 and DXMT 0.80 DLLs, each with Wine's builtin marker
+  written by `ForkAddons.markBuiltin`; DXMT's `winemetal.dll` is left out because the runner's own is identical, and its
+  unix half `winemetal.so` stays in `lib/wine/x86_64-unix` as Whisky ships it) and `WhiskyWineVersion.plist`
+  (`RunnerInstaller.clone(fromWhisky:)`). The loader is recognised by its SHA-256.
+- Backends: Whisky's Wine has no `CX_GRAPHICS_BACKEND` handling, so the choice is made by runner variants
+  (`rosettaish-whisky-dxvk`, `rosettaish-whisky-dxmt`: `src` = those folders, `dst = lib/wine`, `build = 4.8.11`, written by
+  `ForkPlugins`) behind two features (`NOTPROTON_WHISKY_DXVK`, `NOTPROTON_WHISKY_DXMT`, `graphics_backends` = the backend,
+  `tools = protonish-whisky-*`). The two-line hook in `compat_run.sh` turns the right one on from the Graphics dropdown's
+  `CX_GRAPHICS_BACKEND`, so the launch builds `runners/whisky-4.8.11+rosettaish-whisky-dxvk@<hash>/root` (a clone with the
+  DLLs laid over Wine's own `d3d11`, `d3d10core` and, for 32-bit, `dxgi`). The folders are not called `lib/dxvk` or
+  `lib/dxmt` on purpose: upstream's `rosettaish-dxvk` variant (DXVK 3 for KosmicKrisp) would then land in them and
+  change files nothing loads.
 - The launch script's **default Rosetta path** already fits (x86_64-unix loader, `bin/wineserver`, per-game `wine.app`
   clone, prefix user `crossover` linked to `steamuser`), so the fork block only has a comment for it. The Highball
   launcher path is not used (no `highball-env`, no `runtime.env`).
@@ -416,13 +430,24 @@ How Rosetta-ish runs it:
   as well, same as Highball.
 
 Not done:
-- **D3DMetal.** Highball's copy (`frameworks/renderer/d3dmetal/{wine,external}` in its runner) does not simply work for
-  Whisky: with `WINEDLLPATH_PREPEND` and `CX_APPLEGPTK_LIBD3DSHARED_PATH` pointing at it, a D3D11 test still loaded the prefix's
-  own builtin `d3d11.dll`/`dxgi.dll` (system32) and ran wined3d on Vulkan (feature level 9.3). Using it would need the
-  renderer-variant staging that Highball has (`RendererList`, `highball_environment`, the prefix recipe) generalised to
-  Whisky, plus a way to get Apple's files with the user's licence acceptance (today only `highball-env` does). Left off.
-- **DXVK and DXMT** from the archive are kept under `renderers/` but not wired in: neither has Wine's builtin marker, so each
-  would have to be copied into a prefix's system32 (Whisky's own approach).
+- **D3DMetal. Stopped on the licence, not tried.** The only copy on this Mac is Highball's
+  (`frameworks/renderer/d3dmetal/` in its runner), with Apple's `License.rtf` ("Apple Game Porting Toolkit" agreement). It
+  does not say that using the files with another Wine is allowed or forbidden; it says nothing about other Wines at all.
+  What it does say: 2A "you are granted a limited, non-exclusive, non-transferable, personal copyright license to (i)
+  install, internally use, and test the Apple Software for the sole purpose of developing, testing, or evaluating video
+  games for use on Apple-branded products; … (iii) distribute the Apple Software solely for non-commercial purposes";
+  2C "The Apple Software is provided as part of a bundle and its components may not be separated from the Apple Software
+  for distribution" (with an exception for the Framework and Redistributables, non-commercial); 2D no "modify, or create
+  derivative works". Purpose is evaluating games, not playing them, and whether laying the files into a second runner
+  counts as separating components is not answered. Because it is not clear, nothing was built. Earlier finding, still
+  true: `WINEDLLPATH_PREPEND` does nothing in Whisky's Wine (a D3D11 test stayed on wined3d), so it would need the
+  variant approach used for DXVK and DXMT (Windows DLLs over `lib/wine/x86_64-windows`, `lib/external` copied,
+  `d3d10/d3d11/d3d12/dxgi.so` as links to `libd3dshared.dylib`, `CX_APPLEGPTK_LIBD3DSHARED_PATH` set).
+- **DXVK:** the archive's `DXVK/x64` has no `dxgi.dll`, so 64-bit DXVK runs with Wine's own `dxgi.dll` (DXVK logs "Adapter is
+  not a DXVK adapter" and still creates its own device and presents). 32-bit DXVK (its `dxgi.dll` is there) crashes in a
+  Vulkan call (`vkDestroyInstance`, exception in a Unix call) after the adapter probe, also with the DLLs copied into a
+  prefix as native files, so it is not the wiring. The KosmicKrisp feature's upstream DXVK 3 variant does not apply to
+  Whisky (the KosmicKrisp feature gives Whisky its Vulkan driver only).
 - **x87sidecar:** the Wine has no hook for it.
 - Not tried: a game, Steam, the Steam bridge inside a game, `highball`-style per-game environment, `WINEMSYNC` defaults.
 
@@ -430,3 +455,10 @@ Tested outside Steam (2026-12-12, throwaway prefix): `wineboot -i`, `cmd.exe /c 
 `C:\windows\syswow64\cmd.exe` (32-bit, `x86`), with msync on and off, from the installed layout (patched ntdll, re-signed
 loader, our lsteamclient) and from a per-game `wine.app` clone with `DYLD_INSERT_LIBRARIES` (overlay shim) set; a mingw
 Vulkan check with KosmicKrisp (device and 3-image swapchain). `wineserver -k` run, prefixes deleted.
+
+Backends tested outside Steam (2026-12-12, throwaway prefix, runner installed by the app's own code, variant and feature
+chosen by the launch script's own block with `CX_GRAPHICS_BACKEND` set; not run through Steam): a mingw D3D11 program
+that creates a device with a swap chain, clears and presents five frames. `+loaddll` shows: without a backend, wined3d and
+`dxgi.dll`/`d3d11.dll` from Wine (feature level 9.3); `dxvk`, `d3d11.dll` loaded from the variant's marked DXVK 1.10.3
+(DXVK's own log is written, device "Apple M2 Max", feature level 11.0, Present OK); `dxmt`, `winemetal.dll`, `DXGI.DLL` and
+`d3d11.dll` from DXMT 0.80 (feature level 11.0, Present OK), also in 32-bit. 32-bit DXVK crashes (see above).
