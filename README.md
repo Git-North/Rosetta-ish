@@ -6,6 +6,12 @@
 > `ocerz -native`). Neither has been tested in Steam yet. Everything below is Proton-ish's own README: its releases,
 > Homebrew cask, website and update feed are Proton-ish's, not this fork's. Rosetta-ish is not affiliated with or
 > endorsed by Proton-ish. How the fork is built and kept in step with Proton-ish: [docs/FORK-RUNNERS.md](docs/FORK-RUNNERS.md).
+>
+> With a CrossOver Preview that ships Apple's **CrossArchitecture** x86 translator (27.0.0.41428), Rosetta-ish also
+> offers a CrossArchitecture tool beside CrossOver's FEX and Rosetta ones. It uses the translator in place, from your
+> own CrossOver, and never copies it into Rosetta-ish. Using it falls under the
+> [CrossOver EULA](https://www.codeweavers.com/crossover/eula), and following those terms is up to each user. Not
+> tested in Steam yet.
 
 
 [![Latest release](https://img.shields.io/github/v/release/MagnusPladsen/Proton-ish)](https://github.com/MagnusPladsen/Proton-ish/releases/latest)
