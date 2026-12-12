@@ -112,3 +112,8 @@ its author's own GitHub release, or, if that fails, from the pinned backup named
   commit fa0f5055f807.
 - DXVK (https://github.com/doitsujin/dxvk, zlib licence). The copies the runner variants use carry
   Wine's builtin marker over their DOS stub; nothing else in them is changed.
+
+The app icon is built from "Reconstruction of the stela of which the Rosetta Stone was
+originally a part" by A. Parrot (Wikimedia Commons), licensed CC BY-SA 4.0. The icon,
+recoloured and with its background removed, is under the same licence. See
+packaging/icon/README.md.
