@@ -417,6 +417,7 @@ final class SystemStatus {
             outcome = try await body { label in
                 Task { @MainActor in self.report(run, label) }
             }
+            CloneDedup.offer(after: first) // fork: ask whether to share identical files after an install, Fork/CloneDedupStatus.swift [Claude Opus 5.5, 2026-12-12]
         } catch {
             record(error)
         }

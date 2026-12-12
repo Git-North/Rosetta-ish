@@ -433,6 +433,7 @@ struct StatusView: View {
             if part.includesAddons { ForkAddonsSection(only: part.addon) } // fork: Fork/ForkStatus.swift [Claude Opus 5.5, 2026-12-12]
 
             if part.includes(.troubleshooting) { componentsSection(snapshot.payload) } // fork [Claude Opus 5.5, 2026-12-12]
+            if part.includes(.troubleshooting) { CloneDedupSection() } // fork: share identical files, Fork/CloneDedupStatus.swift [Claude Opus 5.5, 2026-12-12]
 
             if part.includes(.about) { // fork [Claude Opus 5.5, 2026-12-12]
             Section("Thanks") {

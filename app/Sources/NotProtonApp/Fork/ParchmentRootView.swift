@@ -93,6 +93,8 @@ struct ParchmentRootView: View {
             if row != nil { nav.tab = .engines; nav.picked[.engines] = "crossover" }
         }
         .onReceive(NotificationCenter.default.publisher(for: .d3dMetalImported)) { _ in addonRevision += 1 }
+        // Asks after an install whether to share identical files (Fork/CloneDedupStatus.swift) [Claude Opus 5.5, 2026-12-12]
+        .modifier(CloneDedup.Ask())
     }
 
     // MARK: Bars
