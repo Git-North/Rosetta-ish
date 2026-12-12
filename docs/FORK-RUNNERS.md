@@ -513,19 +513,18 @@ Preview 27.0.0.41428 ships in `lib/apple_crossarchitecture` (`external/CrossArch
 `wine/aarch64-unix/libcrossarchitecture.so`, `wine/aarch64-windows/libcrossarchitecture.dll`). CrossOver offers
 it as a bottle's "x86 emulator" (Auto, CrossArchitecture, FEX).
 
-How CrossOver turns it on, read from readable strings and the user's bottles only (CrossOver's licence forbids
-disassembly, so nothing was decompiled):
-- Confirmed: `bottlewrapper.pyc` names `CX_X86_EMULATOR` with the values `crossarch` and `fex` next to
-  `EnvironmentVariables` and `CX_GRAPHICS_BACKEND`, so the bottle setting is an environment variable in
-  `cxbottle.conf`'s `[EnvironmentVariables]`, like the graphics backend. No bottle on this Mac sets it (all "Auto").
-- Confirmed: `lib/wine/aarch64-unix/cxcompatdb.so` reads `CX_X86_EMULATOR` (`set_x86_emulator`, "trying x86
-  emulator %s", "%s was set as the x86 emulator but it is unusable"), knows `lib/apple_crossarchitecture/wine`,
-  sets `CX_ACTIVE_X86_EMULATOR`, and has a hack `redirect_xtajit64_to_crossarch` that loads
-  `$CX_ROOT/lib/apple_crossarchitecture/wine/aarch64-windows/libcrossarchitecture.dll` in place of `xtajit64.dll`.
-  An arm64 bottle's registry names `xtajit64.dll` (amd64) and `xtajit.dll` (x86) under `Software\Microsoft\Wow64`.
-- Guessed, not checked: what "Auto" (unset) picks; whether 32-bit x86 code also goes to CrossArchitecture (only an
-  `xtajit64` redirect is named); its minimum macOS (it is offered with the FEX tools, so from Tahoe on).
-- The 41073 runner's `cxcompatdb.so` has no `CX_X86_EMULATOR`, so older builds ignore it.
+How CrossOver turns it on. Learned by reading which names appear in CrossOver's files and the user's own
+bottles. Nothing was decompiled or disassembled, and no CrossOver code or text is copied here. Only the interface
+facts needed to switch it are recorded:
+- Confirmed: the bottle setting is the environment variable `CX_X86_EMULATOR` (values `crossarch` and `fex`;
+  unset means Auto), stored in `cxbottle.conf`'s `[EnvironmentVariables]` like `CX_GRAPHICS_BACKEND`. No bottle on
+  this Mac sets it (all Auto).
+- Confirmed: CrossOver's Wine (41428's `cxcompatdb.so`) reads that variable and, for `crossarch`, loads
+  `lib/apple_crossarchitecture/wine/aarch64-windows/libcrossarchitecture.dll` in place of `xtajit64.dll`. An arm64
+  bottle's registry names `xtajit64.dll` (amd64) and `xtajit.dll` (x86) under `Software\Microsoft\Wow64`.
+- Guessed, not checked: what Auto picks; whether 32-bit x86 code also goes to CrossArchitecture (only the 64-bit
+  DLL is redirected, as far as the names show); its minimum macOS (it is offered with the FEX tools, so Tahoe on).
+- The 41073 runner's Wine doesn't know the variable, so older builds ignore it.
 
 How Rosetta-ish runs it:
 - Every CrossOver build with a FEX tool also serves a twin (`CompatTool.crossArchTool` in `ForkRunners.swift`):
@@ -537,8 +536,20 @@ How Rosetta-ish runs it:
   over a launch option. A crossarch tool whose runner has no translator stops with an alert.
 - The dylib treats `crossarch` as arm64 wherever it compared with `"fex"` (`is_arm64_flavor`): the Steam panel's
   FEX settings, the `defaults-fex` file and arm64 variants.
-- Licence: the translator stays in the user's own CrossOver copy. Rosetta-ish clones that copy locally into
-  `runners/` as it does for all of CrossOver (D3DMetal included) and never bundles, downloads or ships it.
+- Copyright: Rosetta-ish copies no CrossOver or Apple file or code into its repo, payload or releases. The
+  translator is used in place, from the user's own CrossOver, through the local clone in `runners/` that
+  Rosetta-ish already makes of all of CrossOver (D3DMetal included) on the user's Mac.
+- Terms (each user's to follow): CodeWeavers' CrossOver EULA (https://www.codeweavers.com/crossover/eula, linked
+  on the CrossOver panel) allows one person at a time to run it and forbids decompiling, reverse engineering,
+  disassembling, distributing it or making derivative works. Apple ships no licence with CrossArchitecture
+  (no file in the framework, nothing in CrossOver's licence or third-party list) and no public terms page was
+  found on 2026-12-12, so the app links none; it comes to the user under CrossOver's licence. Whether running
+  CrossOver's components from a Steam compatibility tool fits that licence is not settled; it is the same
+  question for every CrossOver tool here.
+- Signatures: CrossOver's arm64 loader is signed by CodeWeavers (Developer ID) with Apple's
+  cross-architecture-support entitlement. The per-game copy that upstream's `install_game_runner` makes removes
+  that bundle's `_CodeSignature` seal and swaps its Info.plist; it leaves the binary's own signature alone and
+  re-signs only ad-hoc bundles. The crossarch tool adds nothing to this; it goes through the same path as FEX.
 
 Not yet done: plugins with no `compatible_with` apply to `rosetta` and `fex` only (`conf.c` fallback and the panel's
 `cw`), so they skip crossarch tools, as they skip aarchx ones. Nothing has been run in Steam or a game.
