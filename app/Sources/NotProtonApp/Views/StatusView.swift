@@ -73,12 +73,12 @@ struct StatusRow: View {
                         .font(.headline)
                     if let value {
                         Text(value)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(StatusSecondaryStyle()) // fork: dark ink under Parchment [Claude Opus 5.5, 2026-12-12]
                     }
                     if let detail {
                         Text(detail)
                             .font(.callout)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(StatusSecondaryStyle()) // fork: dark ink under Parchment [Claude Opus 5.5, 2026-12-12]
                             .textSelection(.enabled)
                     }
                 }
@@ -90,7 +90,7 @@ struct StatusRow: View {
             if let trailing {
                 Text(trailing)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(StatusSecondaryStyle()) // fork: dark ink under Parchment [Claude Opus 5.5, 2026-12-12]
                     .multilineTextAlignment(.trailing)
                     .padding(.trailing, action == nil && menu.isEmpty ? 0 : 8)
             }
@@ -329,7 +329,7 @@ struct StatusView: View {
                     ProgressView()
                         .controlSize(.small)
                     Text(activity)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(StatusSecondaryStyle()) // fork: dark ink under Parchment [Claude Opus 5.5, 2026-12-12]
                 }
             }
 
@@ -407,7 +407,7 @@ struct StatusView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Buying CrossOver supports future Wine development: CodeWeavers does much of the Wine work every engine builds on, Highball's included.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(StatusSecondaryStyle()) // fork: dark ink under Parchment [Claude Opus 5.5, 2026-12-12]
                     HStack {
                         Link("CrossOver at CodeWeavers", destination: ProjectLinks.crossOver)
                         Spacer()

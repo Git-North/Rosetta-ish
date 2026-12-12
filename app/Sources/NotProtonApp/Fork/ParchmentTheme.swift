@@ -234,3 +234,11 @@ struct ParchmentPanel<Content: View>: View {
         .overlay(ParchmentCorners())
     }
 }
+
+// The grey of StatusRow's second lines: upstream's `.secondary`, or ink at three quarters under Parchment, where
+// the system grey was too faint on paper. [Claude Opus 5.5, 2026-12-12]
+struct StatusSecondaryStyle: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        environment.parchment ? AnyShapeStyle(Parchment.ink.opacity(0.75)) : AnyShapeStyle(HierarchicalShapeStyle.secondary)
+    }
+}
