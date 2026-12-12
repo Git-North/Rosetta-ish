@@ -20,7 +20,7 @@ struct NotProtonApp: App {
 
     var body: some Scene {
         Window("Rosetta-ish", id: "main") {
-            RootView(pane: $pane)
+            ParchmentRootView(pane: $pane) // fork: the Parchment layout, Fork/ParchmentRootView.swift; upstream used RootView [Claude Opus 5.5, 2026-12-12]
                 .environment(status)
                 .environment(prefixes)
                 .environment(plugins)

@@ -61,9 +61,7 @@ struct StatusRow: View {
         HStack(alignment: .center, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: StatusMetrics.symbolSpacing) {
                 if let tone {
-                    Image(systemName: tone.symbol)
-                        .font(.system(size: 8))
-                        .foregroundStyle(tone.color)
+                    StatusToneMark(tone: tone) // fork: Parchment's square or upstream's dot, Fork/ParchmentTheme.swift [Claude Opus 5.5, 2026-12-12]
                         .frame(width: StatusMetrics.symbolWidth)
                         .accessibilityHidden(true)
                 } else {
@@ -98,7 +96,7 @@ struct StatusRow: View {
             }
             if let toggle {
                 Toggle(title, isOn: toggle)
-                    .toggleStyle(.switch)
+                    .toggleStyle(StatusToggleStyle()) // fork: .switch unless Parchment [Claude Opus 5.5, 2026-12-12]
                     .labelsHidden()
             }
             if let secondaryAction {
@@ -126,7 +124,7 @@ struct StatusRow: View {
                     }
                 }
                 .menuStyle(.button)
-                .buttonStyle(.bordered)
+                .buttonStyle(StatusButtonStyle()) // fork: .bordered unless Parchment [Claude Opus 5.5, 2026-12-12]
                 .menuIndicator(menuLabel == nil ? .hidden : .automatic)
                 .fixedSize()
                 .help(menuLabel == nil ? String(localized: "More actions") : "")
@@ -140,6 +138,7 @@ struct StatusRow: View {
         .contextMenu {
             menuItems([action, secondaryAction].compactMap { $0 } + menu, hidingUnavailable: true)
         }
+        .modifier(StatusRowChrome()) // fork: a paper box under Parchment [Claude Opus 5.5, 2026-12-12]
     }
 
     @ViewBuilder
@@ -156,10 +155,10 @@ struct StatusRow: View {
     private func button(_ action: StatusAction) -> some View {
         if action.isProminent {
             Button(action.label, role: action.role, action: action.perform)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(StatusButtonStyle(prominent: true)) // fork [Claude Opus 5.5, 2026-12-12]
         } else {
             Button(action.label, role: action.role, action: action.perform)
-                .buttonStyle(.bordered)
+                .buttonStyle(StatusButtonStyle()) // fork [Claude Opus 5.5, 2026-12-12]
         }
     }
 }
@@ -168,6 +167,10 @@ struct StatusView: View {
     @Environment(SystemStatus.self) private var status
     @Environment(PrefixesModel.self) private var prefixes
     @State private var licenceSheet: HighballLicenceSheet.Mode?
+    // fork: which part the Parchment layout shows; .all is upstream's full list (Fork/ParchmentStatus.swift) [Claude Opus 5.5, 2026-12-12]
+    var part: StatusPart = .all
+
+    init(part: StatusPart = .all) { self.part = part }
 
     private static let updateBlockPrompt =
         String(localized: "Steam client updates may break Rosetta-ish. If you don't want to wait for Rosetta-ish to be updated to be compatible with future Steam versions at the cost of not getting updates to the Steam client, you can stop the Steam client from updating itself.")
@@ -301,7 +304,7 @@ struct StatusView: View {
     }
 
     private func form(_ snapshot: StatusSnapshot) -> some View {
-        Form {
+        StatusContainer(part: part) { // fork: upstream's grouped Form for .all, a plain list for one part [Claude Opus 5.5, 2026-12-12]
             if let failure = status.failure {
                 StatusRow(
                     title: String(localized: "Failed"),
@@ -339,7 +342,9 @@ struct StatusView: View {
                 )
             }
 
+            if part.includes(.steam) || part.includes(.troubleshooting) { // fork [Claude Opus 5.5, 2026-12-12]
             Section("Steam") {
+                if part.includes(.steam) { // fork [Claude Opus 5.5, 2026-12-12]
                 StatusRow(
                     title: String(localized: "Location"),
                     value: SupportPaths.Steam.app.path(percentEncoded: false),
@@ -370,6 +375,8 @@ struct StatusView: View {
                         isEnabled: status.isIdle
                     ) { Task { await status.resetSteamPermissions() } }
                 )
+                }
+                if part.includes(.troubleshooting) { // fork [Claude Opus 5.5, 2026-12-12]
                 StatusRow(
                     title: String(localized: "Repair Steam"),
                     value: String(localized: "Restore Steam to its original state."),
@@ -388,8 +395,11 @@ struct StatusView: View {
                         isEnabled: status.isIdle
                     ) { status.pendingConfirmation = .removeEverything }
                 )
+                }
+            }
             }
 
+            if part.includes(.crossOver) { // fork [Claude Opus 5.5, 2026-12-12]
             Section {
                 crossOverSection(snapshot)
             } header: {
@@ -408,18 +418,23 @@ struct StatusView: View {
                 }
             }
 
+            }
+
+            if part.includes(.highball) { // fork [Claude Opus 5.5, 2026-12-12]
             Section {
                 highballSection(snapshot)
             } header: {
                 Text("Highball (free)")
             }
+            }
 
-            MetalSharpSection(snapshot: snapshot) // fork: Fork/ForkStatus.swift [Claude Opus 5.5, 2026-12-11]
-            WhiskySection(snapshot: snapshot) // fork: Fork/ForkStatus.swift [Claude Sonnet 5.5, 2026-12-12]
-            ForkAddonsSection() // fork: Fork/ForkStatus.swift [Claude Opus 5.5, 2026-12-12]
+            if part.includes(.metalSharp) { MetalSharpSection(snapshot: snapshot) } // fork: Fork/ForkStatus.swift [Claude Opus 5.5, 2026-12-11]
+            if part.includes(.whisky) { WhiskySection(snapshot: snapshot) } // fork: Fork/ForkStatus.swift [Claude Sonnet 5.5, 2026-12-12]
+            if part.includesAddons { ForkAddonsSection(only: part.addon) } // fork: Fork/ForkStatus.swift [Claude Opus 5.5, 2026-12-12]
 
-            componentsSection(snapshot.payload)
+            if part.includes(.troubleshooting) { componentsSection(snapshot.payload) } // fork [Claude Opus 5.5, 2026-12-12]
 
+            if part.includes(.about) { // fork [Claude Opus 5.5, 2026-12-12]
             Section("Thanks") {
                 Text("Proton-ish is a fork of NotProtonNot/NotProton and runs games with Highball's engine. Thank you both.")
                 HStack(spacing: 16) {
@@ -427,8 +442,8 @@ struct StatusView: View {
                     Link("gauthierpiarrette/highball on GitHub", destination: ProjectLinks.highball)
                 }
             }
+            }
         }
-        .formStyle(.grouped)
     }
 
     private var refreshButton: some View {
