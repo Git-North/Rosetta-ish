@@ -115,12 +115,62 @@ enum CompactBackup {
         // show up as a backup.
         let partial = prefix.root.appending(path: ".\(name).partial")
         defer { try? fm.removeItem(at: partial) }
-        try Shell.check("/usr/bin/tar", [
-            "-cJf", partial.path(percentEncoded: false), "--options", "xz:threads=0",
-            "-C", prefix.root.path(percentEncoded: false), "pfx",
-        ])
+        try compress(folder: prefix.root, item: "pfx", into: partial)
         try fm.moveItem(at: partial, to: destination)
         return destination
+    }
+
+    // xz from Homebrew or MacPorts when one is installed. Why: only the xz tool has the extreme mode (-9e);
+    // macOS's tar stops at level 9. Its absence just means level 9. [Claude Opus 5.5, 2026-12-12]
+    static func xzTool() -> String? {
+        ["/opt/homebrew/bin/xz", "/usr/local/bin/xz", "/opt/local/bin/xz"]
+            .first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+
+    // Threads for xz at its highest level: one per 4 GB of memory, at most one per core. Why: each thread at
+    // -9 needs about 1 GB, and an archive must not push the Mac into swap. Threads cut the file into blocks,
+    // which costs a little size; a prefix makes few blocks, so few threads ever run. [Claude Opus 5.5, 2026-12-12]
+    static func xzThreads() -> Int {
+        let byMemory = Int(ProcessInfo.processInfo.physicalMemory / (4 << 30))
+        return max(1, min(ProcessInfo.processInfo.activeProcessorCount, byMemory))
+    }
+
+    // Packs one item of a folder into an .xz-compressed tar at the highest compression on offer: tar piped
+    // into xz -9e when xz is installed, otherwise tar's own xz at level 9. [Claude Opus 5.5, 2026-12-12]
+    static func compress(folder: URL, item: String, into archive: URL, xz: String? = xzTool()) throws {
+        let threads = xzThreads()
+        guard let xz else {
+            try Shell.check("/usr/bin/tar", [
+                "-cJf", archive.path(percentEncoded: false),
+                "--options", "xz:compression-level=9,xz:threads=\(threads)",
+                "-C", folder.path(percentEncoded: false), item,
+            ])
+            return
+        }
+        guard FileManager.default.createFile(atPath: archive.path(percentEncoded: false), contents: nil) else {
+            throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: archive.path(percentEncoded: false)])
+        }
+        let output = try FileHandle(forWritingTo: archive)
+        defer { try? output.close() }
+        let tar = Process(), pack = Process(), pipe = Pipe()
+        tar.executableURL = URL(filePath: "/usr/bin/tar")
+        tar.arguments = ["-cf", "-", "-C", folder.path(percentEncoded: false), item]
+        tar.standardOutput = pipe
+        tar.standardError = FileHandle.nullDevice
+        pack.executableURL = URL(filePath: xz)
+        pack.arguments = ["-9e", "-T\(threads)", "-c"]
+        pack.standardInput = pipe
+        pack.standardOutput = output
+        pack.standardError = FileHandle.nullDevice
+        try pack.run()
+        try tar.run()
+        tar.waitUntilExit()
+        pack.waitUntilExit()
+        guard tar.terminationStatus == 0, pack.terminationStatus == 0 else {
+            throw CocoaError(.fileWriteUnknown, userInfo: [
+                NSLocalizedDescriptionKey: "tar exited \(tar.terminationStatus), xz exited \(pack.terminationStatus)",
+            ])
+        }
     }
 
     static func repo(of prefix: WinePrefix) -> URL { prefix.root.appending(path: repoName) }
