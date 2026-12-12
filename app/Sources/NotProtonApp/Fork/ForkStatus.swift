@@ -161,6 +161,11 @@ extension SystemStatus {
 struct ForkAddonsSection: View {
     @Environment(SystemStatus.self) private var status
     @State private var revision = 0
+    // One add-on's folder name, or "d3dmetal", when the Parchment layout shows a single add-on; nil shows all.
+    // [Claude Opus 5.5, 2026-12-12]
+    var only: String?
+
+    init(only: String? = nil) { self.only = only }
 
     static func about(_ addon: ForkAddon) -> String {
         switch addon.folder {
@@ -174,7 +179,7 @@ struct ForkAddonsSection: View {
     var body: some View {
         let _ = revision
         Section {
-            ForEach(ForkAddons.all, id: \.folder) { addon in
+            ForEach(ForkAddons.all.filter { only == nil || only == $0.folder }, id: \.folder) { addon in
                 let installed = addon.installed
                 StatusRow(
                     title: addon.name,
@@ -193,8 +198,8 @@ struct ForkAddonsSection: View {
                     }
                 )
             }
-            D3DMetalRows() // Apple's D3DMetal, imported in a window (Fork/D3DMetalWindow.swift) [Claude Sonnet 5.5, 2026-12-12]
-            if ForkAddons.x87sidecar.installed != nil {
+            if only == nil || only == "d3dmetal" { D3DMetalRows() } // Apple's D3DMetal, imported in a window (Fork/D3DMetalWindow.swift) [Claude Sonnet 5.5, 2026-12-12]
+            if ForkAddons.x87sidecar.installed != nil, only == nil || only == ForkAddons.x87sidecar.folder {
                 StatusRow(
                     title: String(localized: "Use x87sidecar with every Highball game"),
                     value: String(localized: "For one game, its switch in Steam or ROSETTA_X87=0 or 1 in its launch options wins."),

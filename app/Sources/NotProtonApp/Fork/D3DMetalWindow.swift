@@ -1,10 +1,12 @@
-// The window that gets D3DMetal from Apple: Apple's developer downloads page in a WKWebView, where the user
+// The page that gets D3DMetal from Apple (shown inside the main window since the Parchment layout; it was its
+// own window before, which the user did not want [Claude Opus 5.5, 2026-12-12]): Apple's developer downloads page in a WKWebView, where the user
 // signs in with their own Apple ID and accepts Apple's terms, a catch for the disk image the page offers, and
 // then D3DMetalStore's import. Also a picker for an image they already have. Everything stays in the app.
 // Why a plain, non-persistent web view first: nothing the user types is kept, and nothing is read from the page
 // but the download it offers. "Trouble signing in?" switches to Safari's identity and a saved session, in
 // case Apple's sign-in refuses a plain web view. The app never sees the Apple ID, password or code.
-// Hook: the Status screen's D3DMetal rows (D3DMetalRows, below, shown by ForkAddonsSection).
+// Hook: the Status screen's D3DMetal rows (D3DMetalRows, below, shown by ForkAddonsSection), which open the page
+// in the main window through ParchmentNav.
 // [Claude Sonnet 5.5, 2026-12-12]
 
 import AppKit
@@ -44,10 +46,24 @@ final class D3DMetalDownload: NSObject {
     private var imageIsTemporary = false
     private var progressObservation: NSKeyValueObservation?
 
+    // One model while the app runs, shown in the main window. Why shared: the page is a view of the window now,
+    // and a sign-in in progress should survive switching tabs. [Claude Opus 5.5, 2026-12-12]
+    static let shared = D3DMetalDownload()
+
     override init() {
         webView = D3DMetalDownload.makeWebView(.plain)
         super.init()
         attach()
+    }
+
+    // Leaving the page: drops an image waiting for the licence, and starts over on Apple's page next time after
+    // a finished or failed import. What the window's close used to do. [Claude Opus 5.5, 2026-12-12]
+    func leave() {
+        switch phase {
+        case .confirming: decline()
+        case .done, .failed: discardImage(); phase = .browsing
+        default: break
+        }
     }
 
     private static func makeWebView(_ identity: Identity) -> WKWebView {
@@ -233,19 +249,21 @@ private struct AppleWebView: NSViewRepresentable {
 
 struct D3DMetalWindowView: View {
     @Bindable var model: D3DMetalDownload
+    // Back to the add-on's details in the main window [Claude Opus 5.5, 2026-12-12]
+    let close: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider()
+            Rectangle().fill(Parchment.ink).frame(height: 1)
             content
         }
-        .frame(minWidth: 760, minHeight: 560)
         .task { if model.webView.url == nil { model.load() } }
     }
 
     private var header: some View {
         HStack(spacing: 10) {
+            Button("Back") { close() }
             Text(headline).font(.callout).foregroundStyle(.secondary).lineLimit(2)
             Spacer()
             Button("Choose a .dmg I already downloaded…") { model.choose() }
@@ -284,7 +302,8 @@ struct D3DMetalWindowView: View {
                         ProgressView(value: fraction)
                     }
                     .padding(12)
-                    .background(.regularMaterial, in: .rect(cornerRadius: 8))
+                    .background(Parchment.lightPaper)
+                    .overlay(Rectangle().stroke(Parchment.ink, lineWidth: 1))
                     .padding(12)
                 }
             }
@@ -305,7 +324,7 @@ struct D3DMetalWindowView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(8)
                 }
-                .background(.background.secondary, in: .rect(cornerRadius: 6))
+                .parchmentPaper()
                 HStack {
                     Button("Cancel", role: .cancel) { model.decline() }.keyboardShortcut(.cancelAction)
                     Spacer()
@@ -318,7 +337,7 @@ struct D3DMetalWindowView: View {
                 Text("D3DMetal is imported.").font(.headline)
                 ForEach(notes, id: \.self) { Text($0).foregroundStyle(.secondary) }
                 Spacer()
-                HStack { Spacer(); Button("Close") { NSApp.keyWindow?.close() }.keyboardShortcut(.defaultAction) }
+                HStack { Spacer(); Button("Close") { close() }.keyboardShortcut(.defaultAction) }
             }
             .padding(20)
         case .failed(let message):
@@ -332,35 +351,13 @@ struct D3DMetalWindowView: View {
     }
 }
 
+// Opens Apple's page in the main window (Add-ons, D3DMetal), optionally starting with the file picker. Same
+// entry point the add-on rows always used; it opened a separate window before. [Claude Opus 5.5, 2026-12-12]
 @MainActor
 enum D3DMetalWindow {
-    private static var window: NSWindow?
-    private static var model: D3DMetalDownload?
-
     static func show(choosingFile: Bool = false) {
-        if let window, let model {
-            window.makeKeyAndOrderFront(nil)
-            if choosingFile { model.choose() }
-            return
-        }
-        let model = D3DMetalDownload()
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 740),
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.title = String(localized: "Get D3DMetal from Apple")
-        window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: D3DMetalWindowView(model: model))
-        window.center()
-        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
-            MainActor.assumeIsolated {
-                model.discardImage()
-                Self.window = nil
-                Self.model = nil
-            }
-        }
-        Self.window = window
-        Self.model = model
-        window.makeKeyAndOrderFront(nil)
-        if choosingFile { model.choose() }
+        ParchmentNav.shared.openAppleDownload()
+        if choosingFile { D3DMetalDownload.shared.choose() }
     }
 }
 
@@ -375,7 +372,7 @@ struct D3DMetalRows: View {
             title: String(localized: "D3DMetal (from Apple)"),
             value: source.map {
                 String(localized: "Imported: D3DMetal \($0.version) from \($0.dmg). Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version.")
-            } ?? String(localized: "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, in a window here, and accept Apple's licence."),
+            } ?? String(localized: "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, right here in the app, and accept Apple's licence."),
             tone: source == nil ? .info : .ok,
             secondaryAction: StatusAction(label: String(localized: "Choose a .dmg…")) { D3DMetalWindow.show(choosingFile: true) },
             action: StatusAction(
