@@ -65,7 +65,7 @@ printf '#!/bin/sh\necho "wine $*"\n' > "$T/wine"
 chmod 755 "$T/open" "$T/wine"
 key() { /usr/libexec/PlistBuddy -c "Print :$2" "$1" 2>/dev/null || echo "-"; }
 bundles() (
-  macos=$1 game_runner=$2 SteamGameId=$3 app_id=100 game_name_xml=Game display_name_xml=$4 icon_arg=""
+  macos=$1 game_runner=$2 SteamGameId=$3 app_id=100 game_name_xml=Game display_name_xml=$4 icon_arg="${bundle_icon-}"
   uielement_arg="" localized_arg=""
   [ -z "$game_runner" ] || uielement_arg="  <key>LSUIElement</key><true/>"
   # shellcheck disable=SC2329
@@ -94,6 +94,12 @@ bundles 27.1 "" "" Game
 is "own WINEDLLPATH bundle" "com.protonish.launcher.100|launcher|public.app-category.games" \
   "$(key "$t" CFBundleIdentifier)|$(key "$t" CFBundleExecutable)|$(key "$t" LSApplicationCategoryType)"
 is "own WINEDLLPATH has no runner plist" "no" "$([ -e "$r" ] && echo yes || echo no)"
+# A sealed loader's runner plist names the game itself and points at no icon file, as its copy gets no Resources.
+# Breaks if the plist still asks for InfoPlist.strings or game.icns, which would break CodeWeavers' signature. [Claude Opus 5.5, 2026-12-12]
+(np_keep_seal=1 bundle_icon="  <key>CFBundleIconFile</key><string>game</string>"; bundles 27.1 runner "" Game)
+is "sealed runner plist" "Game|Game|-|-|true|true" \
+  "$(key "$r" CFBundleName)|$(key "$r" CFBundleDisplayName)|$(key "$r" CFBundleIconFile)|$(key "$r" LSHasLocalizedDisplayName)|$(key "$r" LSSupportsGameMode)|$(key "$r" LSUIElement)"
+is "sealed runner keeps the tile's icon" "game" "$(key "$t" CFBundleIconFile)"
 loader_launcher() (
   WINELOADER="$T/wine" loader_root="$T/plists" steam_url="steam://rungameid/100"
   eval "cat <<LAUNCHER
@@ -401,6 +407,36 @@ pick /cx/lib/wine/aarch64-unix /extra
 is "own WINEDLLPATH" "" "$game_runner"
 pick /cx/lib/wine/x86_64-unix ""
 is "Rosetta runner" "$T/game/runner/lib/wine/x86_64-unix/wine.app" "$game_app"
+is "unsigned loader is not sealed" "" "$np_keep_seal"
+# np_sealed_loader takes only a maker-signed loader whose signature binds no Info.plist; the pick then drops the
+# InfoPlist.strings trick. Breaks if an ad-hoc or unsigned loader keeps a signature the copy then breaks. [Claude Opus 5.5, 2026-12-12]
+real_sealed=$(sed -n '/^np_sealed_loader() {$/,/^}$/p' "$SRC")
+np_sealed_loader() { [ "$1" = /cx/lib/wine/aarch64-unix/wine.app ]; }
+game_name_xml=Game
+pick /cx/lib/wine/aarch64-unix ""
+is "sealed loader picked" "1|Game|" "$np_keep_seal|$display_name_xml|$localized_arg"
+np_keep_seal=""
+eval "$real_sealed"
+mkdir -p "$T/adhoc/wine.app/Contents/MacOS"
+cp /usr/bin/true "$T/adhoc/wine.app/Contents/MacOS/wine"
+printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>wine</string></dict></plist>' \
+  > "$T/adhoc/wine.app/Contents/Info.plist"
+/usr/bin/codesign -f -s - "$T/adhoc/wine.app" 2> /dev/null
+is "ad-hoc loader is not sealed" no "$(np_sealed_loader "$T/adhoc/wine.app" && echo yes || echo no)"
+is "missing loader is not sealed" no "$(np_sealed_loader "$T/none/wine.app" && echo yes || echo no)"
+cx_loader="/Applications/CrossOver Preview.app/Contents/SharedSupport/CrossOver/lib/wine/aarch64-unix/wine.app"
+if [ -d "$cx_loader" ]; then
+  is "CrossOver's arm64 loader is sealed" yes "$(np_sealed_loader "$cx_loader" && echo yes || echo no)"
+  # The copy is an APFS clone inside the test folder; nothing of CrossOver's is changed or kept.
+  cp -cR "$cx_loader" "$T/cxcopy.app"
+  printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>wine</string><key>CFBundleDisplayName</key><string>Game</string><key>LSSupportsGameMode</key><true/></dict></plist>' \
+    > "$T/cx.plist"
+  ( runner_plist="$T/cx.plist"; : > "$log"; np_seal_plist "$T/cxcopy.app/Contents" )
+  is "CrossOver's signature checks with our Info.plist" "game's wine.app updated, its signature still checks" "$(cat "$log")"
+  rm -rf "$T/cxcopy.app"
+else
+  echo "  skip  CrossOver Preview is not installed, the real-signature checks did not run"
+fi
 
 CX_ROOT="$T/cx"
 wine_unix="$CX_ROOT/lib/wine/aarch64-unix"
@@ -461,6 +497,22 @@ sleep 1
 printf 'restored wine' > "$wine_unix/wine.app/Contents/MacOS/wine"
 runner_build plist2 icon2
 is "reclone after in-place write" "restored wine" "$(cat "$game_app/Contents/MacOS/wine")"
+# A sealed loader's copy keeps _CodeSignature, gets only the Info.plist, and an older copy without it is made again.
+# Breaks if the copy drops the signature, gains Resources, or an old unsigned copy is reused. [Claude Opus 5.5, 2026-12-12]
+np_keep_seal=1
+rm -rf "$game_runner"
+runner_build sealed
+is "sealed first clone" "cloned $CX_ROOT for this game|game's wine.app updated, but its signature no longer checks" "$(paste -sd '|' "$log")"
+is "sealed signature kept" yes "$([ -d "$game_app/Contents/_CodeSignature" ] && echo yes || echo no)"
+is "sealed Info.plist" "sealed" "$(cat "$game_app/Contents/Info.plist")"
+is "sealed copy has no Resources" no "$([ -e "$game_app/Contents/Resources" ] && echo yes || echo no)"
+runner_build sealed
+is "sealed reuse" "game's wine.app already up to date" "$(cat "$log")"
+rm -rf "$game_app/Contents/_CodeSignature"
+runner_build sealed
+is "old unsigned copy made again" "cloned $CX_ROOT for this game|yes" \
+  "$(head -1 "$log")|$([ -d "$game_app/Contents/_CodeSignature" ] && echo yes || echo no)"
+np_keep_seal=""
 echo "== runner then tile =="
 loader_work=$(mktemp -d "$loader_root/.build.XXXXXX")
 loader_stage="$loader_work/new/Game.app"

@@ -194,6 +194,30 @@ np_tile() {
     printf '#!/bin/sh\nexec /usr/bin/open "%s"\n' "$3" > "$1/MacOS/launcher" &&
     chmod +x "$1/MacOS/launcher"
 }
+# fork: True for a wine.app its maker signed (CrossOver's arm64 loader) whose signature binds no Info.plist.
+# Why: such a copy can take an Info.plist (Game Mode, the game's name) and its signature still checks, so the
+# per-game copy keeps it whole instead of dropping _CodeSignature. Checked with codesign -v --strict. [Claude Opus 5.5, 2026-12-12]
+np_sealed_loader() {
+  [ -d "$1/Contents/_CodeSignature" ] || return 1
+  np_sig=$(/usr/bin/codesign -dv "$1" 2>&1) || return 1
+  case "$np_sig" in *Signature=adhoc*) return 1 ;; esac
+  case "$np_sig" in *"Info.plist=not bound"*) ;; *) return 1 ;; esac
+  /usr/bin/codesign -v "$1" 2>/dev/null
+}
+# fork: Puts only the Info.plist into a sealed copy ($1 is its Contents) and logs whether the signature still checks.
+# Why: Resources (icon, InfoPlist.strings) are sealed files and would break it; Wine sets the Dock icon from the exe. [Claude Opus 5.5, 2026-12-12]
+np_seal_plist() {
+  if cmp -s "$runner_plist" "$1/Info.plist"; then
+    echo "game's wine.app already up to date" >> "$log" 2>&1 || true
+    return 0
+  fi
+  cp "$runner_plist" "$1/Info.plist" || return 1
+  if /usr/bin/codesign -v "${1%/Contents}" 2>/dev/null; then
+    echo "game's wine.app updated, its signature still checks" >> "$log" 2>&1 || true
+  else
+    echo "game's wine.app updated, but its signature no longer checks" >> "$log" 2>&1 || true
+  fi
+}
 
 case "$verb" in
   shortcut-icons)
@@ -3944,6 +3968,7 @@ game_runner=""
 display_name_xml=$game_name_xml
 localized_arg=""
 uielement_arg=""
+np_keep_seal="" # fork: set below for a loader np_sealed_loader accepts [Claude Opus 5.5, 2026-12-12]
 # Highball engines keep the launcher, which sets the engine's DYLD_* paths that dyld drops through /bin/sh
 if [ -z "$user_dllpath" ] && [ "$np_runtime" != highball ]; then
   game_runner="$loader_root/runner"
@@ -3954,6 +3979,8 @@ if [ -z "$user_dllpath" ] && [ "$np_runtime" != highball ]; then
   display_name_xml=wine
   localized_arg="  <key>LSHasLocalizedDisplayName</key><true/>
   <key>CFBundleDevelopmentRegion</key><string>en</string>"
+  # fork: A sealed loader takes no InfoPlist.strings (Resources would break its signature); a plain CFBundleDisplayName names the running app too, checked with lsappinfo. [Claude Opus 5.5, 2026-12-12]
+  if np_sealed_loader "$wine_unix/wine.app"; then np_keep_seal=1; display_name_xml=$game_name_xml; localized_arg=""; fi
 elif [ "${NOTPROTON_HIDE_LAUNCHER_TILE:-0}" = "1" ]; then
   uielement_arg="  <key>LSUIElement</key><true/>"
   echo "launcher tile hidden by NOTPROTON_HIDE_LAUNCHER_TILE" >> "$log" 2>&1 || true
@@ -3975,6 +4002,8 @@ if [ -n "$game_runner" ]; then
     "$runner_games_arg
 $uielement_arg
 $localized_arg" > "$runner_plist"
+  # fork: A sealed copy has no Resources for the icon file; Wine sets the Dock icon from the game's exe instead. [Claude Opus 5.5, 2026-12-12]
+  [ -z "$np_keep_seal" ] || /usr/libexec/PlistBuddy -c 'Delete :CFBundleIconFile' "$runner_plist" > /dev/null 2>&1 || true
   np_tile "$loader_contents" "$app_id" "$steam_url"
 else
   bundle_plist "$display_name_xml" "com.protonish.launcher.$app_id" launcher \
@@ -4127,7 +4156,9 @@ install_game_runner() (
   exec 7>> "$loader_root/.lock"
   /usr/bin/lockf -s -t 30 7 || exit 1
   stamp=$(runner_stamp) || exit 1
-  if [ "$(cat "$game_runner/.stamp" 2>/dev/null)" != "$stamp" ]; then
+  # fork: a sealed loader's copy made before 2026-12-12 lost _CodeSignature, so it is made again [Claude Opus 5.5, 2026-12-12]
+  if [ "$(cat "$game_runner/.stamp" 2>/dev/null)" != "$stamp" ] ||
+     { [ -n "$np_keep_seal" ] && [ ! -d "$game_app/Contents/_CodeSignature" ]; }; then
     clone="$loader_work/runner"
     mkdir -p "$clone/lib" || exit 1
     for f in "$CX_ROOT"/*; do
@@ -4147,7 +4178,7 @@ install_game_runner() (
         ln -s "../../../${f##*/}" "$clone_app/Contents/MacOS/${f##*/}" || exit 1
       done
     fi
-    rm -rf "$clone_app/Contents/_CodeSignature" || exit 1
+    [ -n "$np_keep_seal" ] || rm -rf "$clone_app/Contents/_CodeSignature" || exit 1 # fork: a sealed loader keeps its signature [Claude Opus 5.5, 2026-12-12]
     if [ -d "$clone/lib/wine/aarch64-windows" ] && [ "$np_runtime" != metalsharp ]; then # fork: MetalSharp has no x86_64-windows, its lsteamclient is its own ARM64X build [Claude Sonnet 5.5, 2026-12-04]
       cp -c "$clone/lib/wine/x86_64-windows/lsteamclient.dll" "$clone/lib/wine/aarch64-windows/" || exit 1
     fi
@@ -4157,7 +4188,9 @@ install_game_runner() (
     echo "cloned $CX_ROOT for this game" >> "$log" 2>&1 || true
   fi
   contents="$game_app/Contents"
-  if cmp -s "$runner_plist" "$contents/Info.plist" &&
+  if [ -n "$np_keep_seal" ]; then # fork: only the Info.plist, see np_sealed_loader [Claude Opus 5.5, 2026-12-12]
+    np_seal_plist "$contents" || exit 1
+  elif cmp -s "$runner_plist" "$contents/Info.plist" &&
      [ "$(bundle_listing "$loader_res")" = "$(bundle_listing "$contents/Resources")" ]; then
     echo "game's wine.app already up to date" >> "$log" 2>&1 || true
   else
