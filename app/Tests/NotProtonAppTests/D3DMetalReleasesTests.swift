@@ -1,4 +1,4 @@
-// Tests for the older Game Porting Toolkit releases in the D3DMetal page's menu. If these fail: a link left
+// Tests for the older Game Porting Toolkit releases in the D3DMetal version question. If these fail: a link left
 // Apple's download server or is no disk image, the list lost its newest-first order, the Highball mark points at
 // the wrong version, or a direct link's sign-in redirect is no longer caught. [Claude Opus 5.5, 2026-12-12]
 

@@ -1,4 +1,4 @@
-// Older Game Porting Toolkit releases for the D3DMetal page's version menu: a fixed list of Apple's own download
+// Older Game Porting Toolkit releases for the version question that "Get D3DMetal from Apple…" asks first: a fixed list of Apple's own download
 // links. Why fixed: the page is read for nothing but the download it offers, so the list cannot come from the
 // signed-in page. Why older ones at all: a Highball engine takes an imported D3DMetal only at its own major version
 // (3.x now), so someone on a newer toolkit needs an easy way to get a 3.x one.
