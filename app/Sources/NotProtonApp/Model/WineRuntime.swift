@@ -53,7 +53,7 @@ struct CrossOverRuntime: WineRuntime {
         let arm = root.appending(path: "lib/wine/aarch64-unix")
         let armLoader = arm.appending(path: "wine.app/Contents/MacOS/wine")
         let armServer = bin.appending(path: "wineserver-arm64")
-        if flavor == .fex, executable(armLoader), executable(armServer) {
+        if flavor.runsArm64Wine, executable(armLoader), executable(armServer) { // fork: crossarch [Claude Opus 5.5, 2026-12-12]
             return PrefixTools.WineLayout(loader: armLoader, server: armServer, unixDir: arm)
         }
 

@@ -64,9 +64,10 @@ struct CompatTool: Sendable, Hashable, Identifiable {
         case rosetta
         case fex
         case aarchx // fork: Highball's x86_64 Wine under AArchX (ocerz -native), see Fork/ForkRunners.swift [Claude Sonnet 5.5, 2026-12-04]
+        case crossarch // fork: CrossOver's arm64 Wine with Apple's CrossArchitecture, see Fork/ForkRunners.swift [Claude Opus 5.5, 2026-12-12]
 
-        var name: String { self == .fex ? "FEX" : self == .aarchx ? "AArchX" : "Rosetta" }
-        var unixDir: String { self == .fex ? "aarch64-unix" : "x86_64-unix" }
+        var name: String { self == .fex ? "FEX" : self == .aarchx ? "AArchX" : self == .crossarch ? "CrossArchitecture" : "Rosetta" } // fork: crossarch [Claude Opus 5.5, 2026-12-12]
+        var unixDir: String { runsArm64Wine ? "aarch64-unix" : "x86_64-unix" } // fork: crossarch is arm64 Wine too [Claude Opus 5.5, 2026-12-12]
 
         // CrossOver's FEX build needs Tahoe. Its Rosetta tool runs on Sequoia.
         static let fexAvailable = ProcessInfo.processInfo.isOperatingSystemAtLeast(
@@ -80,7 +81,7 @@ struct CompatTool: Sendable, Hashable, Identifiable {
 
     var id: String { name }
 
-    var prefixArch: PrefixArch { flavor == .fex ? .arm64 : .x86_64 }
+    var prefixArch: PrefixArch { flavor.runsArm64Wine ? .arm64 : .x86_64 } // fork: crossarch [Claude Opus 5.5, 2026-12-12]
 }
 
 struct InstalledTool: Sendable, Hashable, Identifiable {
@@ -100,7 +101,7 @@ enum SupportedRunners {
         "protonish-fex-41069", "protonish-fex-rosetta-41069", "protonish-preview-41069",
         "protonish-fex-41073", "protonish-fex-rosetta-41073", "protonish-preview-41073",
         "protonish-fex-41303", "protonish-fex-rosetta-41303", "protonish-preview-41303", "protonish-26.3",
-        "protonish-fex-41428", "protonish-fex-rosetta-41428", // fork: Fork/ForkRunners.swift [Claude Opus 5.5, 2026-12-12]
+        "protonish-fex-41428", "protonish-fex-rosetta-41428", "protonish-crossarch-41428", // fork: Fork/ForkRunners.swift [Claude Opus 5.5, 2026-12-12]
     ]
 
     static let legacyToolName = "protonish"
@@ -115,9 +116,11 @@ enum SupportedRunners {
 
     static func tools(
         for builds: [RunnerBuild], legacy: LegacyHolder = .nobody,
-        fexAvailable: Bool = CompatTool.Flavor.fexAvailable, keeping kept: Set<String> = []
+        fexAvailable: Bool = CompatTool.Flavor.fexAvailable, keeping kept: Set<String> = [],
+        crossArch: Set<String>? = nil // fork: builds whose clone has CrossArchitecture, nil reads the runners folder [Claude Opus 5.5, 2026-12-12]
     ) -> [InstalledTool] {
         let installed = Set(builds.map(\.id))
+        let crossArch = crossArch ?? CrossArch.builds() // fork [Claude Opus 5.5, 2026-12-12]
         let holder: String? = switch legacy {
         case .build(let id): id
         case .nobody: nil
@@ -129,7 +132,8 @@ enum SupportedRunners {
                     tool: CompatTool(name: name, flavor: tool.flavor, display: tool.display), build: build.id
                 )
             }
-        }.filter { $0.tool.flavor != .fex || fexAvailable || kept.contains($0.name) }
+        }.filter { !$0.tool.flavor.runsArm64Wine || fexAvailable || kept.contains($0.name) } // fork: crossarch needs Tahoe like FEX [Claude Opus 5.5, 2026-12-12]
+            .filter { $0.tool.flavor != .crossarch || crossArch.contains($0.build) } // fork [Claude Opus 5.5, 2026-12-12]
         func rank(_ tool: InstalledTool) -> Int {
             toolPreference.firstIndex(of: tool.name) ?? toolPreference.count
         }
