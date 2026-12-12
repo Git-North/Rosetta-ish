@@ -20,6 +20,8 @@ import WebKit
 final class D3DMetalDownload: NSObject {
 
     enum Phase: Equatable {
+        // Which Game Porting Toolkit to get, asked before Apple's page opens [Claude Opus 5.5, 2026-12-12]
+        case choosing
         case browsing
         case downloading(name: String, fraction: Double)
         case inspecting(name: String)
@@ -90,7 +92,7 @@ final class D3DMetalDownload: NSObject {
         webView.load(URLRequest(url: Self.page))
     }
 
-    // An older release asked for in the version menu, until its download starts: still asking, turned away for
+    // An older release picked in the version question, until its download starts: still asking, turned away for
     // want of a sign-in, or answered with a page instead of a file. [Claude Opus 5.5, 2026-12-12]
     enum Request: Equatable {
         case asking(D3DMetalRelease)
@@ -98,6 +100,25 @@ final class D3DMetalDownload: NSObject {
         case notServed(D3DMetalRelease)
     }
     private(set) var request: Request?
+
+    // "Get D3DMetal from Apple…" asks for the version first; the user's own words: "the version for d3d should be
+    // asked when pressed get d3dmetal from apple is pressed". A download or an import that runs is left alone.
+    // [Claude Opus 5.5, 2026-12-12]
+    func askVersion() {
+        switch phase {
+        case .downloading, .inspecting, .importing: return
+        case .confirming: decline()
+        default: discardImage()
+        }
+        request = nil
+        phase = .choosing
+    }
+
+    // The choice from askVersion: nil is the newest, which Apple's downloads page lists first; else an older
+    // release's own link. [Claude Opus 5.5, 2026-12-12]
+    func start(_ release: D3DMetalRelease?) {
+        if let release { get(release) } else { load() }
+    }
 
     // Starts Apple's own download of an older release in the same web view; the usual download catch takes over.
     // Why a direct link: Apple serves it to a signed-in session, which is how MacPorts tells people to fetch it.
@@ -291,7 +312,7 @@ struct D3DMetalWindowView: View {
             Rectangle().fill(Parchment.ink).frame(height: 1)
             content
         }
-        .task { if model.webView.url == nil { model.load() } }
+        .task { if model.webView.url == nil, model.phase == .browsing { model.load() } }
     }
 
     // Buttons on one line, the headline under them at full width. Why: beside four buttons it was cut after two
@@ -309,16 +330,14 @@ struct D3DMetalWindowView: View {
         HStack(spacing: 10) {
             Button("Back") { close() }
             Spacer()
-            // Older releases from Apple, the one Highball engines take marked. Off while a download or an
-            // import runs, which a new request would cut short. [Claude Opus 5.5, 2026-12-12]
-            Menu("Download an older version") {
-                ForEach(D3DMetalReleases.all) { release in
-                    Button(D3DMetalReleases.label(release, majors: highballMajors)) { model.get(release) }
-                }
+            // After Apple asked for a sign-in, or sent a page instead of the file: try the same version again,
+            // or pick another [Claude Opus 5.5, 2026-12-12]
+            if model.phase == .browsing, case .signIn(let release) = model.request {
+                Button("Get D3DMetal \(release.version)") { model.get(release) }
             }
-            .fixedSize()
-            .disabled(!isIdle)
-            .task { highballMajors = await Task.detached { D3DMetalReleases.highballMajors() }.value }
+            if model.phase == .browsing, case .notServed = model.request {
+                Button("Pick another version") { model.askVersion() }
+            }
             Button("Choose a .dmg I already downloaded…") { model.choose() }
             Menu("Trouble signing in?") {
                 Button("Use Safari's identity and keep the sign-in for next time") { model.useSavedSafariSession() }
@@ -330,34 +349,31 @@ struct D3DMetalWindowView: View {
         }
     }
 
-    // Highball's major versions for the menu's mark; 3 until the engines are looked at [Claude Opus 5.5, 2026-12-12]
+    // Highball's major versions for the chooser's mark; 3 until the engines are looked at. The chooser's pick:
+    // nil is the newest. [Claude Opus 5.5, 2026-12-12]
     @State private var highballMajors: Set<Int> = [D3DMetalReleases.highballDefaultMajor]
+    @State private var choice: D3DMetalRelease?
 
-    private var isIdle: Bool {
-        switch model.phase {
-        case .browsing, .confirming, .done, .failed: true
-        case .downloading, .inspecting, .importing: false
-        }
-    }
-
-    // What happened to an older release asked for in the menu [Claude Opus 5.5, 2026-12-12]
+    // What happened to an older release picked in the version question [Claude Opus 5.5, 2026-12-12]
     private func requestLine(_ request: D3DMetalDownload.Request) -> String {
         switch request {
         case .asking(let release):
             String(localized: "Asking Apple for D3DMetal \(release.version)…")
         case .signIn(let release):
-            String(localized: "Apple needs you signed in first. Sign in here, then pick D3DMetal \(release.version) again from “Download an older version”.")
+            String(localized: "Apple needs you signed in first. Sign in here, then press “Get D3DMetal \(release.version)”.")
         case .notServed(let release):
-            String(localized: "Apple did not send D3DMetal \(release.version); it may no longer offer it. Pick another version, or use Apple's page.")
+            String(localized: "Apple did not send D3DMetal \(release.version); it may no longer offer it. Pick another version.")
         }
     }
 
     private var headline: String {
         switch model.phase {
+        case .choosing:
+            String(localized: "Which Game Porting Toolkit version? Apple's page opens next, where you sign in with your own Apple ID. Rosetta-ish never sees what you type.")
         case .browsing where model.request != nil:
             requestLine(model.request!)
         case .browsing, .downloading:
-            String(localized: "Sign in with your Apple ID, accept Apple's terms, and download the newest “Game Porting Toolkit” disk image, or pick an older one from “Download an older version”. Rosetta-ish never sees what you type.")
+            String(localized: "Sign in with your Apple ID, accept Apple's terms, and download the newest “Game Porting Toolkit” disk image. Rosetta-ish never sees what you type.")
         case .inspecting(let name): String(localized: "Checking \(name)…")
         case .confirming: String(localized: "Read Apple's licence, then accept to import.")
         case .importing: String(localized: "Importing…")
@@ -366,9 +382,47 @@ struct D3DMetalWindowView: View {
         }
     }
 
+    // The version question: the newest (preselected) and the confirmed older releases, Highball's marked.
+    // Flat squares as the Parchment rows use. [Claude Opus 5.5, 2026-12-12]
+    private var chooser: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            versionOption(nil, label: String(localized: "Newest (Apple lists it first)"),
+                          note: String(localized: "Whisky Wine uses any version. Highball engines keep their own D3DMetal unless the major version matches theirs."))
+            ForEach(D3DMetalReleases.all) { release in
+                versionOption(release, label: D3DMetalReleases.label(release, majors: highballMajors), note: nil)
+            }
+            Spacer()
+            HStack {
+                Button("Back", role: .cancel) { close() }.keyboardShortcut(.cancelAction)
+                Spacer()
+                Button("Continue to Apple") { model.start(choice) }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .task { highballMajors = await Task.detached { D3DMetalReleases.highballMajors() }.value }
+    }
+
+    private func versionOption(_ release: D3DMetalRelease?, label: String, note: String?) -> some View {
+        Button { choice = release } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                ParchmentSquare(filled: choice == release)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label)
+                    if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
+                }
+                Spacer()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(choice == release ? .isSelected : [])
+    }
+
     @ViewBuilder
     private var content: some View {
         switch model.phase {
+        case .choosing:
+            chooser
         case .browsing, .downloading:
             ZStack(alignment: .bottom) {
                 AppleWebView(webView: model.webView).id(model.generation)
@@ -431,8 +485,11 @@ struct D3DMetalWindowView: View {
 // entry point the add-on rows always used; it opened a separate window before. [Claude Opus 5.5, 2026-12-12]
 @MainActor
 enum D3DMetalWindow {
+    // Asks for the version first; the file picker opens over that question, so cancelling it leaves the
+    // question on screen. [Claude Opus 5.5, 2026-12-12]
     static func show(choosingFile: Bool = false) {
         ParchmentNav.shared.openAppleDownload()
+        D3DMetalDownload.shared.askVersion()
         if choosingFile { D3DMetalDownload.shared.choose() }
     }
 }
