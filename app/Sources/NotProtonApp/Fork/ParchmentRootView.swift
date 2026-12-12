@@ -86,13 +86,14 @@ struct ParchmentRootView: View {
         .preferredColorScheme(.light)
         // The window's title bar (also its toolbar) in the same flat ink as the panel title bars. The user's
         // words: "can you make this bar the dark brown we used". Why our own title: the window keeps the light
-        // look, which wins over the toolbar's dark scheme, so the system title stayed black on ink; the same
-        // words are drawn in light paper instead. [Claude Opus 5.5, 2026-12-13]
+        // look, which wins over the toolbar's dark scheme, so the system title stayed black on ink; and the
+        // embedded upstream views' navigationTitle said "Status" on the Steam, Engines and Add-ons tabs. It
+        // reads "Rosetta-ish — <tab>" now, in light paper. [Claude Opus 5.5, 2026-12-13]
         .toolbarBackground(Parchment.ink, for: .windowToolbar)
         .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
         .toolbarColorScheme(.dark, for: .windowToolbar)
         .toolbar(removing: .title)
-        .toolbar { ParchmentWindowTitle(text: pane.label) }
+        .toolbar { ParchmentWindowTitle(text: ParchmentWindowTitle.text(for: nav.tab)) }
         .frame(minWidth: 860, minHeight: 620)
         .onChange(of: pane, initial: true) { _, wanted in follow(pane: wanted) }
         .onChange(of: nav.tab) { syncPane() }
@@ -306,6 +307,14 @@ private struct EmbeddedTable: ViewModifier {
 // [Claude Opus 5.5, 2026-12-13]
 struct ParchmentWindowTitle: ToolbarContent {
     let text: String
+
+    // "Rosetta-ish — Steam": the app's name from its bundle, then the open tab. The user's words:
+    // "Rosetta-ish — Status, and do this while at it". [Claude Opus 5.5, 2026-12-13]
+    static func text(for tab: ParchmentTab, bundle: Bundle = .main) -> String {
+        let name = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? "Rosetta-ish"
+        return "\(name) — \(tab.label)"
+    }
 
     var body: some ToolbarContent {
         if #available(macOS 26.0, *) {
