@@ -1,0 +1,314 @@
+// Prefix backups on drives that cannot clone files (HFS+, exFAT and the like): snapshots in a git store beside
+// the prefix when Apple's Command Line Tools are installed, otherwise a .tar.xz archive. APFS drives keep
+// upstream's copy, which is a clone there and costs almost nothing. Why: on other drives that copy costs the
+// prefix's full size every time; git shares unchanged files between snapshots and compresses them, and tar.xz
+// needs nothing beyond macOS. Hooks, one line each: PrefixTools.backUp, PrefixStore.backupDetails,
+// PrefixTools.deleteBackup, PrefixesModel.backUp and .reveal, PrefixesView. [Claude Opus 5.5, 2026-12-12]
+
+import Foundation
+
+enum CompactBackup {
+
+    enum Method: Equatable, Sendable {
+        case clone
+        case git(URL)
+        case archive
+    }
+
+    // What a backup on this drive should do; askAboutTools means nobody has said yes or no to the tools yet.
+    enum Plan: Equatable, Sendable {
+        case clone
+        case git(URL)
+        case askAboutTools
+        case archive
+    }
+
+    static let repoName = "pfx.backups.git"
+    static let archiveSuffix = ".tar.xz"
+    static let emptyDirsName = ".rosetta-ish-empty-dirs"
+    static let extractedPrefix = "pfx.extracted"
+    static let declinedKey = "CompactBackupDeclinedCommandLineTools"
+
+    // Pure choice, kept apart from the live checks so tests can walk every branch. [Claude Opus 5.5, 2026-12-12]
+    static func plan(clones: Bool, git: URL?, declined: Bool) -> Plan {
+        if clones { return .clone }
+        if let git { return .git(git) }
+        return declined ? .archive : .askAboutTools
+    }
+
+    // Looks for git only off APFS. Why: an APFS backup should not start a process it will never use.
+    static func plan(for prefix: WinePrefix) -> Plan {
+        if supportsClones(prefix.root) { return .clone }
+        return plan(clones: false, git: gitTool(), declined: declined)
+    }
+
+    static func supportsClones(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.volumeSupportsFileCloningKey]))?.volumeSupportsFileCloning ?? false
+    }
+
+    // Git from the active developer folder, found without running /usr/bin/git. Why: that path is a stub that
+    // opens Apple's "install developer tools" dialog on a Mac without them. xcode-select -p only prints or
+    // fails. [Claude Opus 5.5, 2026-12-12]
+    static func gitTool() -> URL? {
+        guard let result = try? Shell.run("/usr/bin/xcode-select", ["-p"]), result.succeeded else { return nil }
+        let folder = result.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !folder.isEmpty else { return nil }
+        let git = URL(filePath: folder).appending(path: "usr/bin/git")
+        return FileManager.default.isExecutableFile(atPath: git.path(percentEncoded: false)) ? git : nil
+    }
+
+    static var declined: Bool {
+        get { UserDefaults.standard.bool(forKey: declinedKey) }
+        set { UserDefaults.standard.set(newValue, forKey: declinedKey) }
+    }
+
+    // True when a backup of any target would need the yes-or-no about Apple's tools first.
+    static func asksAboutTools(_ targets: [WinePrefix]) -> Bool {
+        targets.contains { plan(for: $0) == .askAboutTools }
+    }
+
+    // MARK: Making a backup
+
+    // Hook for PrefixTools.backUp: nil leaves the clone copy to upstream. A prefix nobody has asked about yet
+    // gets an archive, so a backup started outside the Prefixes page never waits on a question.
+    // [Claude Opus 5.5, 2026-12-12]
+    static func backUp(_ prefix: WinePrefix, now: Date, method: Method? = nil) throws -> URL? {
+        let chosen: Method
+        if let method {
+            chosen = method
+        } else {
+            switch plan(for: prefix) {
+            case .clone: return nil
+            case .git(let git): chosen = .git(git)
+            case .askAboutTools, .archive: chosen = .archive
+            }
+        }
+        switch chosen {
+        case .clone: return nil
+        case .git(let git): return try snapshot(prefix, now: now, git: git)
+        case .archive: return try archive(prefix, now: now)
+        }
+    }
+
+    static func stamp(_ now: Date) -> String {
+        "\(PrefixStore.backupPrefix)-\(PrefixStore.backupClock().string(from: now))"
+    }
+
+    // A unique name, -2, -3 and on when two backups land in the same second. Same rule as upstream's slots.
+    static func uniqueName(_ base: String, taken: (String) -> Bool) -> String {
+        var name = base
+        var next = 2
+        while taken(name) {
+            name = "\(base)-\(next)"
+            next += 1
+        }
+        return name
+    }
+
+    static func archive(_ prefix: WinePrefix, now: Date) throws -> URL {
+        let fm = FileManager.default
+        let name = uniqueName(stamp(now)) {
+            fm.fileExists(atPath: prefix.root.appending(path: $0 + archiveSuffix).path(percentEncoded: false))
+        }
+        let destination = prefix.root.appending(path: name + archiveSuffix)
+        // Written under a partial name and renamed at the end. Why: a failed or cut-short archive must not
+        // show up as a backup.
+        let partial = prefix.root.appending(path: ".\(name).partial")
+        defer { try? fm.removeItem(at: partial) }
+        try Shell.check("/usr/bin/tar", [
+            "-cJf", partial.path(percentEncoded: false), "--options", "xz:threads=0",
+            "-C", prefix.root.path(percentEncoded: false), "pfx",
+        ])
+        try fm.moveItem(at: partial, to: destination)
+        return destination
+    }
+
+    static func repo(of prefix: WinePrefix) -> URL { prefix.root.appending(path: repoName) }
+
+    // Each snapshot is a commit with no parent, named by a tag. Why no parent: deleting one tag then frees what
+    // only that snapshot held; a chain would keep every older one alive. Empty folders, which git does not
+    // keep, go in a list file added to the snapshot without touching the prefix. [Claude Opus 5.5, 2026-12-12]
+    static func snapshot(_ prefix: WinePrefix, now: Date, git: URL) throws -> URL {
+        let repo = repo(of: prefix)
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: repo.path(percentEncoded: false)) {
+            try runGit(git, ["init", "-q", "--bare", repo.path(percentEncoded: false)])
+        }
+        let dir = "--git-dir=\(repo.path(percentEncoded: false))"
+        let tree = "--work-tree=\(prefix.pfx.path(percentEncoded: false))"
+        try runGit(git, [dir, tree, "add", "-A", "-f", "."])
+
+        let empties = emptyDirectories(in: prefix.pfx).joined(separator: "\n")
+        let listFile = fm.temporaryDirectory.appending(path: "rosetta-ish-empty-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: listFile) }
+        try Data(empties.utf8).write(to: listFile)
+        let listBlob = try runGit(git, [dir, "hash-object", "-w", listFile.path(percentEncoded: false)])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        try runGit(git, [dir, tree, "update-index", "--add", "--cacheinfo", "100644,\(listBlob),\(emptyDirsName)"])
+        let treeID = try runGit(git, [dir, "write-tree"]).trimmingCharacters(in: .whitespacesAndNewlines)
+        // Out of the index again, so the next add does not see it as part of the prefix
+        try runGit(git, [dir, tree, "update-index", "--force-remove", emptyDirsName])
+
+        let name = uniqueName(stamp(now)) { tags(in: repo).contains($0) }
+        let commit = try runGit(git, [dir, "commit-tree", treeID, "-m", name])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        try runGit(git, [dir, "tag", name, commit])
+        return repo.appending(path: "refs/tags/\(name)")
+    }
+
+    // Folders with nothing in them, relative to the prefix. The walker gives relative paths itself. Why: a
+    // temp or external path can come back as /private/var/… for /var/…, which broke prefix-cutting math.
+    // [Claude Opus 5.5, 2026-12-12]
+    static func emptyDirectories(in root: URL) -> [String] {
+        let fm = FileManager.default
+        let rootPath = root.path(percentEncoded: false)
+        guard let walker = fm.enumerator(atPath: rootPath) else { return [] }
+        var found: [String] = []
+        while let relative = walker.nextObject() as? String {
+            guard walker.fileAttributes?[.type] as? FileAttributeType == .typeDirectory else { continue }
+            let children = (try? fm.contentsOfDirectory(atPath: (rootPath as NSString).appendingPathComponent(relative))) ?? []
+            if children.isEmpty { found.append(relative) }
+        }
+        return found.sorted()
+    }
+
+    // Git with none of the user's own settings, hooks or prompts, and its own author. Why: a backup must not
+    // depend on, sign with, or trip over whatever git setup the user has. [Claude Opus 5.5, 2026-12-12]
+    @discardableResult
+    static func runGit(_ git: URL, _ arguments: [String]) throws -> String {
+        let settings = [
+            "-c", "core.hooksPath=/dev/null", "-c", "core.autocrlf=false", "-c", "core.symlinks=true",
+            "-c", "gc.auto=0", "-c", "commit.gpgSign=false", "-c", "tag.gpgSign=false",
+            "-c", "user.name=Rosetta-ish", "-c", "user.email=backups@rosetta-ish.invalid",
+            "-c", "core.excludesFile=/dev/null", "-c", "core.quotePath=false",
+        ]
+        let environment = [
+            "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_TERMINAL_PROMPT": "0",
+            "HOME": FileManager.default.temporaryDirectory.path(percentEncoded: false),
+            "PATH": "/usr/bin:/bin", "LC_ALL": "C",
+        ]
+        return try Shell.check(git.path(percentEncoded: false), settings + arguments, environment: environment)
+    }
+
+    // MARK: Listing
+
+    // Tags read from the store's files, loose and packed. Why not git: the list must still show when the tools
+    // were removed since. [Claude Opus 5.5, 2026-12-12]
+    static func tags(in repo: URL) -> [String] {
+        var names = Set<String>()
+        let loose = repo.appending(path: "refs/tags")
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: loose.path(percentEncoded: false))) ?? [] {
+            names.insert(name)
+        }
+        if let packed = try? String(contentsOf: repo.appending(path: "packed-refs"), encoding: .utf8) {
+            for line in packed.split(separator: "\n") where !line.hasPrefix("#") && !line.hasPrefix("^") {
+                let fields = line.split(separator: " ", maxSplits: 1)
+                guard fields.count == 2, fields[1].hasPrefix("refs/tags/") else { continue }
+                names.insert(String(fields[1].dropFirst("refs/tags/".count)))
+            }
+        }
+        return names.filter { $0.hasPrefix(PrefixStore.backupPrefix + "-") }.sorted()
+    }
+
+    // Hook for PrefixStore.backupDetails. A git store's size shows once, on its newest snapshot. Why: the
+    // snapshots share it, so giving each the full size would count it many times over in the total.
+    // [Claude Opus 5.5, 2026-12-12]
+    static func details(of prefix: WinePrefix) -> [PrefixBackup] {
+        let fm = FileManager.default
+        var found: [PrefixBackup] = []
+        let entries = (try? fm.contentsOfDirectory(atPath: prefix.root.path(percentEncoded: false))) ?? []
+        for name in entries where name.hasPrefix(PrefixStore.backupPrefix + "-") && name.hasSuffix(archiveSuffix) {
+            let url = prefix.root.appending(path: name)
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            found.append(PrefixBackup(prefix: prefix, url: url, taken: PrefixStore.backupDate(of: url), bytes: Int64(size)))
+        }
+        let repo = repo(of: prefix)
+        let names = tags(in: repo)
+        if let newest = names.last {
+            let storeBytes = PrefixStore.directoryBytes(repo)
+            for name in names {
+                let url = repo.appending(path: "refs/tags/\(name)")
+                found.append(PrefixBackup(prefix: prefix, url: url, taken: PrefixStore.backupDate(of: url),
+                                          bytes: name == newest ? storeBytes : 0))
+            }
+        }
+        return found
+    }
+
+    static func isSnapshot(_ url: URL) -> Bool {
+        url.deletingLastPathComponent().path(percentEncoded: false).hasSuffix("/\(repoName)/refs/tags")
+            || url.deletingLastPathComponent().path(percentEncoded: false).hasSuffix("/\(repoName)/refs/tags/")
+    }
+
+    static func isArchive(_ url: URL) -> Bool {
+        url.lastPathComponent.hasPrefix(PrefixStore.backupPrefix + "-") && url.lastPathComponent.hasSuffix(archiveSuffix)
+    }
+
+    // MARK: Deleting and opening
+
+    // Hook for PrefixTools.deleteBackup: true when it was one of ours. The last snapshot takes the whole store
+    // with it, which needs no git. [Claude Opus 5.5, 2026-12-12]
+    static func delete(_ url: URL) throws -> Bool {
+        let fm = FileManager.default
+        if isArchive(url) {
+            try fm.removeItem(at: url)
+            return true
+        }
+        guard isSnapshot(url) else { return false }
+        let repo = url.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let name = url.lastPathComponent
+        let left = tags(in: repo).filter { $0 != name }
+        if left.isEmpty {
+            try fm.removeItem(at: repo)
+            return true
+        }
+        guard let git = gitTool() else {
+            throw StepFailure(
+                step: String(localized: "Delete backup"),
+                detail: String(localized: "Deleting one snapshot needs Apple's Command Line Tools, which are no longer installed. Deleting all of this game's snapshots works without them."))
+        }
+        let dir = "--git-dir=\(repo.path(percentEncoded: false))"
+        try runGit(git, [dir, "tag", "-d", name])
+        try runGit(git, [dir, "reflog", "expire", "--expire=now", "--all"])
+        try runGit(git, [dir, "gc", "--prune=now", "-q"])
+        return true
+    }
+
+    // A snapshot made into a normal folder beside the prefix, so Finder can show it. Named pfx.extracted-…
+    // so the backup list does not count it. [Claude Opus 5.5, 2026-12-12]
+    static func extract(_ url: URL) throws -> URL {
+        guard let git = gitTool() else {
+            throw StepFailure(
+                step: String(localized: "Open backup"),
+                detail: String(localized: "Opening a snapshot needs Apple's Command Line Tools, which are no longer installed."))
+        }
+        let fm = FileManager.default
+        let repo = url.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let root = repo.deletingLastPathComponent()
+        let name = url.lastPathComponent
+        let suffix = name.dropFirst(PrefixStore.backupPrefix.count)
+        let folderName = uniqueName(extractedPrefix + suffix) {
+            fm.fileExists(atPath: root.appending(path: $0).path(percentEncoded: false))
+        }
+        let folder = root.appending(path: folderName)
+        let tarball = fm.temporaryDirectory.appending(path: "rosetta-ish-snapshot-\(UUID().uuidString).tar")
+        defer { try? fm.removeItem(at: tarball) }
+        try runGit(git, ["--git-dir=\(repo.path(percentEncoded: false))", "archive", "--format=tar",
+                         "-o", tarball.path(percentEncoded: false), name])
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Shell.check("/usr/bin/tar", ["-xf", tarball.path(percentEncoded: false), "-C", folder.path(percentEncoded: false)])
+        let list = folder.appending(path: emptyDirsName)
+        if let text = try? String(contentsOf: list, encoding: .utf8) {
+            for path in text.split(separator: "\n") where !path.isEmpty && !path.contains("..") {
+                try? fm.createDirectory(at: folder.appending(path: String(path)), withIntermediateDirectories: true)
+            }
+        }
+        try? fm.removeItem(at: list)
+        return folder
+    }
+
+    // Starts Apple's own installer for the Command Line Tools. It shows its own window and asks the user.
+    static func installTools() {
+        _ = try? Shell.run("/usr/bin/xcode-select", ["--install"])
+    }
+}

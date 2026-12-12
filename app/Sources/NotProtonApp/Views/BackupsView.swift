@@ -65,6 +65,7 @@ struct BackupsView: View {
         } message: {
             Text(PrefixPrompt.deleteBackupsMessage(clearing))
         }
+        .modifier(CompactBackupDialogs(model: model)) // fork: Fork/CompactBackupQuestion.swift [Claude Opus 5.5, 2026-12-12]
     }
 
     private var summary: String {

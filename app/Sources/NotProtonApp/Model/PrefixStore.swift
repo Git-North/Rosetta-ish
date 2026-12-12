@@ -271,7 +271,7 @@ enum PrefixStore {
                 taken: backupDate(of: url),
                 bytes: directoryBytes(url)
             )
-        }
+        } + CompactBackup.details(of: prefix) // fork: git snapshots and .tar.xz archives [Claude Opus 5.5, 2026-12-12]
     }
 
     static func backups(of prefix: WinePrefix) -> [URL] {
