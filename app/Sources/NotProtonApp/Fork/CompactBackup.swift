@@ -115,9 +115,26 @@ enum CompactBackup {
         // show up as a backup.
         let partial = prefix.root.appending(path: ".\(name).partial")
         defer { try? fm.removeItem(at: partial) }
-        try compress(folder: prefix.root, item: "pfx", into: partial)
-        try fm.moveItem(at: partial, to: destination)
+        // A linked prefix's archive keeps only the links, so a note beside it names the master it needs and
+        // the launcher's cleanup keeps that master. Written first, so no archive is ever without it.
+        // [Claude Opus 5.5, 2026-12-12]
+        let note = masterNote(for: destination)
+        if let master = LinkedPrefix.masterID(of: prefix.pfx) {
+            try Data((master + "\n").utf8).write(to: note)
+        }
+        do {
+            try compress(folder: prefix.root, item: "pfx", into: partial)
+            try fm.moveItem(at: partial, to: destination)
+        } catch {
+            try? fm.removeItem(at: note)
+            throw error
+        }
         return destination
+    }
+
+    // The hidden note beside an archive of a linked prefix: .pfx.previous-….tar.xz.master
+    static func masterNote(for archive: URL) -> URL {
+        archive.deletingLastPathComponent().appending(path: ".\(archive.lastPathComponent).master")
     }
 
     // xz from Homebrew or MacPorts when one is installed. Why: only the xz tool has the extreme mode (-9e);
@@ -187,6 +204,7 @@ enum CompactBackup {
         let dir = "--git-dir=\(repo.path(percentEncoded: false))"
         let tree = "--work-tree=\(prefix.pfx.path(percentEncoded: false))"
         try runGit(git, [dir, tree, "add", "-A", "-f", "."])
+        try storeMasterFiles(prefix, git: git, dir: dir, tree: tree) // fork: linked prefixes [Claude Opus 5.5, 2026-12-12]
 
         let empties = emptyDirectories(in: prefix.pfx).joined(separator: "\n")
         let listFile = fm.temporaryDirectory.appending(path: "rosetta-ish-empty-\(UUID().uuidString)")
@@ -204,6 +222,97 @@ enum CompactBackup {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         try runGit(git, [dir, "tag", name, commit])
         return repo.appending(path: "refs/tags/\(name)")
+    }
+
+    // A linked prefix's snapshot holds the master's real files in place of the links, so it restores on its
+    // own even after the master is gone. Their contents go in one store per library that every game's
+    // store borrows from (git alternates). Why: each runner's files are then kept once per drive, not once
+    // per game. Master files are locked and never change, so their hashes are worked out once per master
+    // and kept in a list in the shared store. [Claude Opus 5.5, 2026-12-12]
+    static func storeMasterFiles(_ prefix: WinePrefix, git: URL, dir: String, tree: String) throws {
+        let fm = FileManager.default
+        let links = LinkedPrefix.links(in: prefix.pfx).filter { fm.fileExists(atPath: $0.target.path(percentEncoded: false)) }
+        guard !links.isEmpty else { return }
+        let shared = LinkedPrefix.sharedStore(for: prefix)
+        if !fm.fileExists(atPath: shared.path(percentEncoded: false)) {
+            try runGit(git, ["init", "-q", "--bare", shared.path(percentEncoded: false)])
+        }
+        // Relative to the game store's objects folder. Why: the drive may mount under another name later.
+        let info = repo(of: prefix).appending(path: "objects/info")
+        try fm.createDirectory(at: info, withIntermediateDirectories: true)
+        let alternates = info.appending(path: "alternates")
+        let borrowed = "../../../\(LinkedPrefix.sharedStoreFolder)/objects\n"
+        if (try? String(contentsOf: alternates, encoding: .utf8)) != borrowed {
+            try Data(borrowed.utf8).write(to: alternates)
+        }
+
+        let known = try masterHashes(for: links, shared: shared, git: git)
+        var options: [String] = []
+        for link in links {
+            guard let entry = known[link.target.path(percentEncoded: false)] else { continue }
+            options += ["--cacheinfo", "\(entry.mode),\(entry.hash),\(link.relative)"]
+        }
+        for start in stride(from: 0, to: options.count, by: 600) {
+            try runGit(git, [dir, tree, "update-index", "--add"] + options[start..<min(start + 600, options.count)])
+        }
+    }
+
+    // Mode and blob hash of each master file the links read, written into the shared store. Hashes come
+    // from a list per master (masters/<id> → rosetta-ish-masters/<id> in the store) and only files missing
+    // from it are hashed. [Claude Opus 5.5, 2026-12-12]
+    static func masterHashes(for links: [LinkedPrefix.Link], shared: URL, git: URL) throws -> [String: (mode: String, hash: String)] {
+        let fm = FileManager.default
+        let lists = shared.appending(path: "rosetta-ish-masters")
+        try fm.createDirectory(at: lists, withIntermediateDirectories: true)
+        var known: [String: (mode: String, hash: String)] = [:]
+        var listed = Set<String>()
+        for master in Set(links.map { masterRoot(of: $0.target) }) {
+            let list = lists.appending(path: master.lastPathComponent)
+            for line in ((try? String(contentsOf: list, encoding: .utf8)) ?? "").split(separator: "\n") {
+                let fields = line.split(separator: " ", maxSplits: 2)
+                guard fields.count == 3 else { continue }
+                let path = master.appending(path: String(fields[2])).path(percentEncoded: false)
+                known[path] = (String(fields[0]), String(fields[1]))
+                listed.insert(path)
+            }
+        }
+        let missing = links.map(\.target).filter { !listed.contains($0.path(percentEncoded: false)) }
+        for start in stride(from: 0, to: missing.count, by: 400) {
+            let chunk = Array(missing[start..<min(start + 400, missing.count)])
+            let out = try runGit(git, ["--git-dir=\(shared.path(percentEncoded: false))", "hash-object", "-w", "--"]
+                                 + chunk.map { $0.path(percentEncoded: false) })
+            let hashes = out.split(separator: "\n").map(String.init)
+            guard hashes.count == chunk.count else { throw CocoaError(.fileReadUnknown) }
+            var added: [URL: String] = [:]
+            for (file, hash) in zip(chunk, hashes) {
+                let mode = fm.isExecutableFile(atPath: file.path(percentEncoded: false)) ? "100755" : "100644"
+                known[file.path(percentEncoded: false)] = (mode, hash)
+                let master = masterRoot(of: file)
+                // By components. Why: a folder URL's path can end in a slash, which threw off cutting by length.
+                let inside = file.pathComponents.dropFirst(master.pathComponents.count).joined(separator: "/")
+                added[master, default: ""] += "\(mode) \(hash) \(inside)\n"
+            }
+            for (master, lines) in added {
+                let list = lists.appending(path: master.lastPathComponent)
+                if !fm.fileExists(atPath: list.path(percentEncoded: false)) { fm.createFile(atPath: list.path(percentEncoded: false), contents: nil) }
+                let handle = try FileHandle(forWritingTo: list)
+                defer { try? handle.close() }
+                try handle.seekToEnd()
+                try handle.write(contentsOf: Data(lines.utf8))
+            }
+        }
+        return known
+    }
+
+    // masters/<id> for a file inside one.
+    static func masterRoot(of file: URL) -> URL {
+        var url = file
+        while url.pathComponents.count > 1 {
+            let parent = url.deletingLastPathComponent()
+            if parent.lastPathComponent == "masters" { return url }
+            url = parent
+        }
+        return file.deletingLastPathComponent()
     }
 
     // Folders with nothing in them, relative to the prefix. The walker gives relative paths itself. Why: a
@@ -302,6 +411,7 @@ enum CompactBackup {
         let fm = FileManager.default
         if isArchive(url) {
             try fm.removeItem(at: url)
+            try? fm.removeItem(at: masterNote(for: url)) // fork: linked prefixes [Claude Opus 5.5, 2026-12-12]
             return true
         }
         guard isSnapshot(url) else { return false }

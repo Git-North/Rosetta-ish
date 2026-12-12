@@ -3043,6 +3043,9 @@ copy_template_into_prefix() {
   if same_volume "$template_dir" "$STEAM_COMPAT_DATA_PATH" && volume_clones "$template_dir"; then
     how="cloned this prefix from the $runner_id template"
     cp -c -R "$template_dir/pfx/." "$seed_scratch" 2>/dev/null && copied=0 || copied=$?
+  elif np_master_ensure; then # fork: linked prefixes [Claude Opus 5.5, 2026-12-12]
+    how="linked this prefix to the $np_master_id master, not a copy"
+    np_master_seed_tree "$seed_scratch" 2>/dev/null && copied=0 || copied=$?
   else
     how="copied this prefix from the $runner_id template, not a clone"
     cp -R "$template_dir/pfx/." "$seed_scratch" 2>/dev/null && copied=0 || copied=$?
@@ -3112,12 +3115,159 @@ template_identity() (
   /usr/bin/shasum -a 256 "$@"
 )
 
+# fork: linked prefixes, begin. On a drive that cannot clone files (HFS+, exFAT), a game's prefix links
+# Wine's program files under drive_c/windows to one locked master per runner and drive instead of copying
+# them. Why: a full copy costs every game the template's whole size there; a link costs nothing, and the
+# lock (chflags uchg, which exFAT and HFS+ both honour) stops a write through a link from changing every
+# game at once, while a rename or delete still swaps in the game's own file. The registry, profile and
+# the DLLs that redistributable installers overwrite in place stay private. [Claude Opus 5.5, 2026-12-12]
+np_master_marker=.rosetta-ish-master
+
+# True for a file the master may share: a program file under drive_c/windows that no installer rewrites
+# in place. Why the exclusions: DirectX, VC++, XAudio and the like are overwritten by game redistributables,
+# and renderer and Steam DLLs are swapped by this script, so those stay private copies. [Claude Opus 5.5, 2026-12-12]
+np_master_linkable() {
+  case "$1" in /drive_c/windows/*) ;; *) return 1 ;; esac
+  np_ml_name=$(printf '%s' "${1##*/}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  case "$np_ml_name" in
+    ._*|d3dx9_*|d3dx10_*|d3dx11_*|d3dcompiler_*|xinput*|xaudio*|x3daudio*|xactengine*|xapofx*|\
+    msvcp*|msvcr*|vcruntime*|vcomp*|vcamp*|vccorlib*|mfc*|concrt*|ucrtbase*|api-ms-win-crt-*|atl*|\
+    msxml*|mscoree*|d3d8.dll|d3d9.dll|d3d10*|d3d11.dll|d3d12*|dxgi.dll|dxcore.dll|steam*|lsteamclient*)
+      return 1 ;;
+    *.dll|*.exe|*.drv|*.sys|*.ocx|*.acm|*.cpl|*.ax|*.tlb|*.nls|*.mui|*.ds|*.com) return 0 ;;
+  esac
+  return 1
+}
+
+# Relative link text from a prefix file to its master copy, so links survive the drive mounting under
+# another name and work from pfx.previous-* or pfx.extracted-* beside pfx. $1 is the path inside the
+# prefix (/drive_c/...), $2 the master's name. [Claude Opus 5.5, 2026-12-12]
+np_master_link() {
+  np_ml_ups="../../"
+  np_ml_rest=${1#/}
+  while :; do
+    case "$np_ml_rest" in */*) np_ml_ups="$np_ml_ups../"; np_ml_rest=${np_ml_rest#*/} ;; *) break ;; esac
+  done
+  printf '%snotproton-template/masters/%s%s' "$np_ml_ups" "$2" "$1"
+}
+
+# Makes the master for this runner and template once, from the finished template, locked file by file.
+# Built under a temporary name and renamed when whole, like the template. Needs template_cache,
+# template_dir and identity from seed_prefix_from_template, under its lock. [Claude Opus 5.5, 2026-12-12]
+np_master_ensure() {
+  np_master_id="$runner_id$np_variant_key-$(printf '%s' "$identity" | /usr/bin/shasum -a 256 | cut -c1-12)"
+  np_master_dir="$template_cache/masters/$np_master_id"
+  [ ! -L "$template_cache/masters" ] && [ ! -L "$np_master_dir" ] || return 1
+  [ -f "$np_master_dir/.ready" ] && return 0
+  mkdir -p "$template_cache/masters" || return 1
+  for np_ml_old in "$template_cache/masters"/*.building.*; do
+    [ -d "$np_ml_old" ] && [ ! -L "$np_ml_old" ] || continue
+    kill -0 "${np_ml_old##*.}" 2>/dev/null && continue
+    chflags -R nouchg "$np_ml_old" 2>/dev/null || true
+    rm -rf "$np_ml_old" 2>/dev/null || true
+  done
+  if [ -e "$np_master_dir" ]; then
+    chflags -R nouchg "$np_master_dir" 2>/dev/null || true
+    rm -rf "$np_master_dir" 2>/dev/null || return 1
+  fi
+  np_ml_build="$np_master_dir.building.$$"
+  mkdir "$np_ml_build" || return 1
+  if ! (cd "$template_dir/pfx" && find ./drive_c/windows -type f) | while IFS= read -r np_ml_file; do
+      np_ml_rel=${np_ml_file#.}
+      np_master_linkable "$np_ml_rel" || continue
+      mkdir -p "$np_ml_build${np_ml_rel%/*}" && cp "$template_dir/pfx$np_ml_rel" "$np_ml_build$np_ml_rel" || exit 1
+    done; then
+    rm -rf "$np_ml_build" 2>/dev/null || true
+    echo "=== could not build the $runner_id master, this prefix gets a full copy ===" >> "$log" 2>&1 || true
+    return 1
+  fi
+  # Renamed before the lock goes on. Why: a locked folder cannot be renamed.
+  mv "$np_ml_build" "$np_master_dir" || { rm -rf "$np_ml_build" 2>/dev/null; return 1; }
+  find "$np_master_dir/drive_c" -type f -exec chflags uchg {} + 2>/dev/null || {
+    chflags -R nouchg "$np_master_dir" 2>/dev/null; rm -rf "$np_master_dir" 2>/dev/null; return 1; }
+  printf '%s\n' "$identity" > "$np_master_dir/.ready" || return 1
+  echo "=== built the $runner_id master for linked prefixes on this drive ===" >> "$log" 2>&1 || true
+}
+
+# Fills a seed folder from the template: folders and private files copied, shareable files linked to the
+# master. Same shape as the full copy, so install_seed_tree places it the same way. [Claude Opus 5.5, 2026-12-12]
+np_master_seed_tree() (
+  cd "$template_dir/pfx" || exit 1
+  find . -type d | while IFS= read -r np_ml_dir; do mkdir -p "$1/${np_ml_dir#./}" || exit 1; done || exit 1
+  find . ! -type d | while IFS= read -r np_ml_file; do
+    np_ml_rel=${np_ml_file#.}
+    if [ -f "$np_ml_file" ] && [ ! -L "$np_ml_file" ] && np_master_linkable "$np_ml_rel" \
+      && [ -f "$np_master_dir$np_ml_rel" ]; then
+      ln -s "$(np_master_link "$np_ml_rel" "$np_master_id")" "$1$np_ml_rel" || exit 1
+    else
+      cp -R "$np_ml_file" "$1$np_ml_rel" || exit 1
+    fi
+  done || exit 1
+  printf '%s\n' "$np_master_id" > "$1/$np_master_marker"
+)
+
+# True when this prefix links to a master.
+np_master_linked() {
+  [ -f "$WINEPREFIX/$np_master_marker" ] && [ ! -L "$WINEPREFIX/$np_master_marker" ]
+}
+
+# Moves a linked prefix to this runner's master before Wine starts. Why: Wine's update rewrites its
+# program files in place, which the lock refuses, so the links must already point at files from the same
+# Wine. A file the new master lacks becomes the prefix's own copy. Each link is swapped by rename, so a
+# cut-short run leaves every file readable, and the marker changes last. [Claude Opus 5.5, 2026-12-12]
+np_master_relink() {
+  np_ml_from=$(cat "$WINEPREFIX/$np_master_marker" 2>/dev/null) || return 0
+  [ -n "$np_ml_from" ] && [ "$np_ml_from" != "$np_master_id" ] || return 0
+  if ! (cd "$WINEPREFIX" && find ./drive_c -type l) | while IFS= read -r np_ml_file; do
+      np_ml_rel=${np_ml_file#.}
+      np_ml_at="$WINEPREFIX$np_ml_rel"
+      case "$(readlink "$np_ml_at")" in */notproton-template/masters/"$np_ml_from"/*) ;; *) continue ;; esac
+      rm -f "$np_ml_at.np-link.$$"
+      if [ -f "$np_master_dir$np_ml_rel" ]; then
+        ln -s "$(np_master_link "$np_ml_rel" "$np_master_id")" "$np_ml_at.np-link.$$" || exit 1
+      elif [ -f "$np_ml_at" ]; then
+        cp "$np_ml_at" "$np_ml_at.np-link.$$" && chflags nouchg "$np_ml_at.np-link.$$" || exit 1
+      else
+        rm -f "$np_ml_at" || exit 1
+        continue
+      fi
+      mv -f "$np_ml_at.np-link.$$" "$np_ml_at" || exit 1
+    done; then
+    echo "=== could not move this prefix to the $runner_id master, it keeps the old links ===" >> "$log" 2>&1 || true
+    return 1
+  fi
+  printf '%s\n' "$np_master_id" > "$WINEPREFIX/$np_master_marker" || return 1
+  echo "=== moved this prefix's links from $np_ml_from to $np_master_id ===" >> "$log" 2>&1 || true
+}
+
+# Deletes masters nothing points at any more: no prefix, old prefix, opened backup or .tar.xz backup of
+# any game in this library. Git snapshots hold their own copies, so they need none. [Claude Opus 5.5, 2026-12-12]
+np_master_sweep() {
+  np_ml_compat=$(dirname "$template_cache")
+  for np_ml_master in "$template_cache/masters"/*; do
+    [ -d "$np_ml_master" ] && [ ! -L "$np_ml_master" ] || continue
+    np_ml_id=${np_ml_master##*/}
+    case "$np_ml_id" in "$np_master_id"|*.building.*) continue ;; esac
+    np_ml_used=0
+    for np_ml_mark in "$np_ml_compat"/*/pfx*/"$np_master_marker" "$np_ml_compat"/*/.pfx.previous-*.master; do
+      [ -f "$np_ml_mark" ] && grep -qxF "$np_ml_id" "$np_ml_mark" 2>/dev/null && { np_ml_used=1; break; }
+    done
+    [ "$np_ml_used" -eq 0 ] || continue
+    chflags -R nouchg "$np_ml_master" 2>/dev/null || true
+    rm -rf "$np_ml_master" 2>/dev/null \
+      && echo "=== removed the unused master $np_ml_id ===" >> "$log" 2>&1 || true
+  done
+}
+# fork: linked prefixes, end.
+
 # Each game's prefix is copied from one template (per runner) instead of running wineboot.
 # On APFS the copy is a clone, so it takes almost no space.
 seed_prefix_from_template() {
   sweep_dead_seeds "$STEAM_COMPAT_DATA_PATH"/pfx.seeding.*
   [ -n "$runner_id" ] || return 0
-  if ! prefix_is_bare; then
+  np_ml_relinking=0
+  if np_master_linked && [ -f "$WINEPREFIX/system.reg" ]; then np_ml_relinking=1 # fork: linked prefixes go on to relink [Claude Opus 5.5, 2026-12-12]
+  elif ! prefix_is_bare; then
     [ -f "$WINEPREFIX/system.reg" ] \
       || echo "=== prefix is not empty or a standalone Steam profile, skipping the template ===" \
         >> "$log" 2>&1 || true
@@ -3170,7 +3320,12 @@ seed_prefix_from_template() {
   fi
   if [ "$(cat "$template_dir/ready" 2>/dev/null)" = "$identity" ] \
     && [ -s "$template_dir/pfx/system.reg" ]; then
-    copy_template_into_prefix
+    if [ "$np_ml_relinking" -eq 1 ]; then # fork: linked prefixes [Claude Opus 5.5, 2026-12-12]
+      ! np_master_ensure || ! np_master_relink || np_master_sweep
+    else
+      copy_template_into_prefix
+      [ -z "${np_master_id-}" ] || np_master_sweep # fork: linked prefixes [Claude Opus 5.5, 2026-12-12]
+    fi
   fi
   exec 9>&-
   trap - TERM INT HUP
