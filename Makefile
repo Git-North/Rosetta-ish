@@ -928,20 +928,22 @@ prefix-command-install:
 	mv -f "$(SUPPORT_DIR)/app-executable.new" "$(SUPPORT_DIR)/app-executable"
 
 ICONGEN  := $(OUT_DIR)/icongen
+# fork: the icon is the Rosetta Stone's stela in the Parchment colours (helpers/fork-icon.swift, packaging/icon/README.md); upstream drew a wine glass with helpers/icon.swift [Claude Opus 5.5, 2026-12-13]
+FORK_ICON_SVG := packaging/icon/RosettaStoneAsPartOfOriginalStele_revised.svg
 ICON_DOC := $(OUT_DIR)/Proton-ish.icon
 ICON_DIR := $(OUT_DIR)/icon
 ICON_CAR := $(ICON_DIR)/Assets.car
 
 icon: $(ICON_CAR)
 
-$(ICONGEN): helpers/icon.swift
+$(ICONGEN): helpers/fork-icon.swift
 	@mkdir -p $(OUT_DIR)
 	swiftc -O -o $@ $<
 	@echo "==> Built $@"
 
-$(ICON_CAR): $(ICONGEN)
+$(ICON_CAR): $(ICONGEN) $(FORK_ICON_SVG)
 	rm -rf "$(ICON_DOC)" "$(ICON_DIR)"
-	$(ICONGEN) "$(ICON_DOC)"
+	$(ICONGEN) "$(FORK_ICON_SVG)" "$(ICON_DOC)"
 	@mkdir -p "$(ICON_DIR)"
 	xcrun actool "$(ICON_DOC)" --compile "$(ICON_DIR)" --platform macosx \
 		--minimum-deployment-target 15.0 --app-icon Proton-ish \
