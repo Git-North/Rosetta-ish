@@ -1,0 +1,388 @@
+// The window that gets D3DMetal from Apple: Apple's developer downloads page in a WKWebView, where the user
+// signs in with their own Apple ID and accepts Apple's terms, a catch for the disk image the page offers, and
+// then D3DMetalStore's import. Also a picker for an image they already have. Everything stays in the app.
+// Why a plain, non-persistent web view first: nothing the user types is kept, and nothing is read from the page
+// but the download it offers. "Trouble signing in?" switches to Safari's identity and a saved session, in
+// case Apple's sign-in refuses a plain web view. The app never sees the Apple ID, password or code.
+// Hook: the Status screen's D3DMetal rows (D3DMetalRows, below, shown by ForkAddonsSection).
+// [Claude Sonnet 5.5, 2026-12-12]
+
+import AppKit
+import Observation
+import SwiftUI
+import UniformTypeIdentifiers
+import WebKit
+
+@MainActor
+@Observable
+final class D3DMetalDownload: NSObject {
+
+    enum Phase: Equatable {
+        case browsing
+        case downloading(name: String, fraction: Double)
+        case inspecting(name: String)
+        case confirming(D3DMetalImporter.Inspection)
+        case importing
+        case done([String])
+        case failed(String)
+    }
+
+    enum Identity { case plain, safariSaved }
+
+    static let page = URL(string: "https://developer.apple.com/download/all/?q=Game%20Porting%20Toolkit")!
+    // A fixed identifier so the saved session is the same one every time and can be forgotten
+    static let sessionID = UUID(uuidString: "6F0C8D1E-3B7A-4C52-9E41-D3D3A1E0B7C4")!
+    static let safariName = "Version/18.2 Safari/605.1.15"
+
+    private(set) var phase: Phase = .browsing
+    private(set) var identity: Identity = .plain
+    private(set) var webView: WKWebView
+    private(set) var generation = 0
+    private(set) var host = ""
+
+    private var image: URL?
+    private var imageIsTemporary = false
+    private var progressObservation: NSKeyValueObservation?
+
+    override init() {
+        webView = D3DMetalDownload.makeWebView(.plain)
+        super.init()
+        attach()
+    }
+
+    private static func makeWebView(_ identity: Identity) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        switch identity {
+        case .plain:
+            configuration.websiteDataStore = .nonPersistent()
+        case .safariSaved:
+            configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: sessionID)
+            configuration.applicationNameForUserAgent = safariName
+        }
+        return WKWebView(frame: .zero, configuration: configuration)
+    }
+
+    private func attach() {
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.allowsBackForwardNavigationGestures = true
+    }
+
+    func load() {
+        phase = .browsing
+        webView.load(URLRequest(url: Self.page))
+    }
+
+    /// A new web view with Safari's identity and a session that outlives the window, for a sign-in that a plain one cannot finish.
+    func useSavedSafariSession() {
+        identity = .safariSaved
+        webView = Self.makeWebView(.safariSaved)
+        generation += 1
+        attach()
+        load()
+    }
+
+    func forgetSavedSession() async {
+        try? await WKWebsiteDataStore.remove(forIdentifier: Self.sessionID)
+        identity = .plain
+        webView = Self.makeWebView(.plain)
+        generation += 1
+        attach()
+        load()
+    }
+
+    // MARK: From an image to a copy
+
+    func choose() {
+        let panel = NSOpenPanel()
+        panel.title = String(localized: "Choose the Game Porting Toolkit disk image")
+        panel.allowedContentTypes = [.diskImage]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        process(url, temporary: false)
+    }
+
+    func process(_ url: URL, temporary: Bool) {
+        image = url
+        imageIsTemporary = temporary
+        phase = .inspecting(name: url.lastPathComponent)
+        Task {
+            do {
+                let inspection = try await Task.detached { try D3DMetalImporter.inspect(image: url) }.value
+                phase = .confirming(inspection)
+            } catch {
+                phase = .failed(error.localizedDescription)
+                discardImage()
+            }
+        }
+    }
+
+    func accept() {
+        guard let url = image else { return }
+        phase = .importing
+        Task {
+            do {
+                let notes = try await Task.detached { () -> [String] in
+                    try D3DMetalImporter.importImage(url)
+                    return D3DMetalStore.shareEverywhere()
+                }.value
+                phase = .done(notes)
+                NotificationCenter.default.post(name: .d3dMetalImported, object: nil)
+            } catch {
+                phase = .failed(error.localizedDescription)
+            }
+            discardImage()
+        }
+    }
+
+    func decline() {
+        discardImage()
+        phase = .browsing
+    }
+
+    func discardImage() {
+        if imageIsTemporary, let image { try? FileManager.default.removeItem(at: image.deletingLastPathComponent()) }
+        image = nil
+        imageIsTemporary = false
+    }
+
+    private func isDiskImage(_ response: WKNavigationResponse) -> Bool {
+        if response.response.url?.pathExtension.lowercased() == "dmg" { return true }
+        if let http = response.response as? HTTPURLResponse,
+           let disposition = http.value(forHTTPHeaderField: "Content-Disposition")?.lowercased(), disposition.contains("attachment") {
+            return true
+        }
+        return !response.canShowMIMEType
+    }
+}
+
+extension Notification.Name {
+    static let d3dMetalImported = Notification.Name("RosettaIshD3DMetalImported")
+}
+
+extension D3DMetalDownload: WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        navigationAction.shouldPerformDownload ? .download : .allow
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+        isDiskImage(navigationResponse) ? .download : .allow
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        host = webView.url?.host() ?? ""
+    }
+
+    // A link that opens a new window (Apple's sign-in does this) loads in the same view
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if navigationAction.targetFrame == nil { webView.load(navigationAction.request) }
+        return nil
+    }
+
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "d3dmetal-download-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let name = (suggestedFilename as NSString).lastPathComponent
+        let destination = folder.appending(path: name.isEmpty ? "download.dmg" : name)
+        image = destination
+        imageIsTemporary = true
+        phase = .downloading(name: name, fraction: 0)
+        progressObservation = download.progress.observe(\.fractionCompleted, options: [.new]) { [weak self] progress, _ in
+            let fraction = progress.fractionCompleted
+            Task { @MainActor in
+                guard let self, case .downloading(let name, _) = self.phase else { return }
+                self.phase = .downloading(name: name, fraction: fraction)
+            }
+        }
+        return destination
+    }
+
+    func downloadDidFinish(_ download: WKDownload) {
+        progressObservation = nil
+        guard let url = image else { return }
+        guard url.pathExtension.lowercased() == "dmg" else {
+            phase = .failed(String(localized: "Apple sent \(url.lastPathComponent), which is not a disk image. Pick the Game Porting Toolkit one."))
+            discardImage()
+            return
+        }
+        process(url, temporary: true)
+    }
+
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        progressObservation = nil
+        phase = .failed(String(localized: "The download failed: \(error.localizedDescription)"))
+        discardImage()
+    }
+}
+
+private struct AppleWebView: NSViewRepresentable {
+    let webView: WKWebView
+    func makeNSView(context: Context) -> WKWebView { webView }
+    func updateNSView(_ view: WKWebView, context: Context) {}
+}
+
+struct D3DMetalWindowView: View {
+    @Bindable var model: D3DMetalDownload
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            Divider()
+            content
+        }
+        .frame(minWidth: 760, minHeight: 560)
+        .task { if model.webView.url == nil { model.load() } }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Text(headline).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+            Spacer()
+            Button("Choose a .dmg I already downloaded…") { model.choose() }
+            Menu("Trouble signing in?") {
+                Button("Use Safari's identity and keep the sign-in for next time") { model.useSavedSafariSession() }
+                    .disabled(model.identity == .safariSaved)
+                Button("Forget the saved sign-in") { Task { await model.forgetSavedSession() } }
+                    .disabled(model.identity == .plain)
+            }
+            .fixedSize()
+        }
+        .padding(10)
+    }
+
+    private var headline: String {
+        switch model.phase {
+        case .browsing, .downloading:
+            String(localized: "Sign in with your Apple ID, accept Apple's terms, and download the newest “Game Porting Toolkit” disk image. Rosetta-ish never sees what you type.")
+        case .inspecting(let name): String(localized: "Checking \(name)…")
+        case .confirming: String(localized: "Read Apple's licence, then accept to import.")
+        case .importing: String(localized: "Importing…")
+        case .done: String(localized: "Done.")
+        case .failed: String(localized: "That did not work.")
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch model.phase {
+        case .browsing, .downloading:
+            ZStack(alignment: .bottom) {
+                AppleWebView(webView: model.webView).id(model.generation)
+                if case .downloading(let name, let fraction) = model.phase {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Downloading \(name)").font(.callout)
+                        ProgressView(value: fraction)
+                    }
+                    .padding(12)
+                    .background(.regularMaterial, in: .rect(cornerRadius: 8))
+                    .padding(12)
+                }
+            }
+        case .inspecting, .importing:
+            VStack { Spacer(); ProgressView(); Spacer() }.frame(maxWidth: .infinity)
+        case .confirming(let inspection):
+            VStack(alignment: .leading, spacing: 10) {
+                Text("D3DMetal \(inspection.version) from \(inspection.imageName)").font(.headline)
+                Text("The files are signed by Apple. Rosetta-ish copies them once into its own folder and gives each engine a clone; it does not change them.")
+                    .foregroundStyle(.secondary)
+                Text("Apple's licence, from the image").font(.subheadline.weight(.semibold))
+                ScrollView {
+                    Text(inspection.licence.isEmpty
+                         ? String(localized: "The image carries no licence text. The terms you accepted on Apple's download page apply.")
+                         : inspection.licence)
+                        .font(.caption)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(8)
+                }
+                .background(.background.secondary, in: .rect(cornerRadius: 6))
+                HStack {
+                    Button("Cancel", role: .cancel) { model.decline() }.keyboardShortcut(.cancelAction)
+                    Spacer()
+                    Button("Accept and Import") { model.accept() }.keyboardShortcut(.defaultAction)
+                }
+            }
+            .padding(20)
+        case .done(let notes):
+            VStack(alignment: .leading, spacing: 8) {
+                Text("D3DMetal is imported.").font(.headline)
+                ForEach(notes, id: \.self) { Text($0).foregroundStyle(.secondary) }
+                Spacer()
+                HStack { Spacer(); Button("Close") { NSApp.keyWindow?.close() }.keyboardShortcut(.defaultAction) }
+            }
+            .padding(20)
+        case .failed(let message):
+            VStack(alignment: .leading, spacing: 8) {
+                Text(message).textSelection(.enabled)
+                Spacer()
+                HStack { Spacer(); Button("Back to Apple's page") { model.load() }.keyboardShortcut(.defaultAction) }
+            }
+            .padding(20)
+        }
+    }
+}
+
+@MainActor
+enum D3DMetalWindow {
+    private static var window: NSWindow?
+    private static var model: D3DMetalDownload?
+
+    static func show(choosingFile: Bool = false) {
+        if let window, let model {
+            window.makeKeyAndOrderFront(nil)
+            if choosingFile { model.choose() }
+            return
+        }
+        let model = D3DMetalDownload()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 740),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window.title = String(localized: "Get D3DMetal from Apple")
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: D3DMetalWindowView(model: model))
+        window.center()
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                model.discardImage()
+                Self.window = nil
+                Self.model = nil
+            }
+        }
+        Self.window = window
+        Self.model = model
+        window.makeKeyAndOrderFront(nil)
+        if choosingFile { model.choose() }
+    }
+}
+
+// What the Status screen shows about the imported copy and how to get one. Shown by ForkAddonsSection.
+struct D3DMetalRows: View {
+    @State private var revision = 0
+
+    var body: some View {
+        let _ = revision
+        let source = D3DMetalStore.isComplete() ? D3DMetalStore.source() : nil
+        StatusRow(
+            title: String(localized: "D3DMetal (from Apple)"),
+            value: source.map {
+                String(localized: "Imported: D3DMetal \($0.version) from \($0.dmg). Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version.")
+            } ?? String(localized: "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, in a window here, and accept Apple's licence."),
+            tone: source == nil ? .info : .ok,
+            secondaryAction: StatusAction(label: String(localized: "Choose a .dmg…")) { D3DMetalWindow.show(choosingFile: true) },
+            action: StatusAction(
+                label: source == nil ? String(localized: "Get D3DMetal from Apple…") : String(localized: "Get another version…"),
+                isProminent: false
+            ) { D3DMetalWindow.show() }
+        )
+        .onReceive(NotificationCenter.default.publisher(for: .d3dMetalImported)) { _ in revision += 1 }
+    }
+}

@@ -193,6 +193,7 @@ struct ForkAddonsSection: View {
                     }
                 )
             }
+            D3DMetalRows() // Apple's D3DMetal, imported in a window (Fork/D3DMetalWindow.swift) [Claude Sonnet 5.5, 2026-12-12]
             if ForkAddons.x87sidecar.installed != nil {
                 StatusRow(
                     title: String(localized: "Use x87sidecar with every Highball game"),

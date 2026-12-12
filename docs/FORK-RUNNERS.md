@@ -303,6 +303,9 @@ Fork-only files (upstream never edits them, so they never conflict):
   `RunnerInstaller.clone(fromWhisky:)`, `RunnerSetup.run(fromWhisky:)`, `RuntimeKind.shipsUnsignedLoader`, and the
   installer for frankea/Whisky's release v4.8.11 (`Libraries.tar.gz`, pinned by SHA-256, unpacked with tar). Its
   `WhiskySection` and `SystemStatus.downloadWhisky` are in `ForkStatus.swift`.
+- `app/Sources/NotProtonApp/Fork/D3DMetalStore.swift`, `D3DMetalWindow.swift`: Apple's D3DMetal, imported once from Apple's
+  own Game Porting Toolkit disk image into `addons/d3dmetal` (see "D3DMetal, imported from Apple" below) and cloned into the
+  engines. The Status rows (`D3DMetalRows`) are shown by `ForkAddonsSection`, so upstream's StatusView has no extra line.
 - `app/Sources/NotProtonApp/Fork/MetalSharpInstaller.swift`, this file, the fork's tests.
 
 Hooks in upstream's files (what to re-check after each upstream merge):
@@ -323,7 +326,7 @@ Hooks in upstream's files (what to re-check after each upstream merge):
 - `compat_run.sh`: one fork block right after `fi # highball` (MetalSharp env, AArchX wrappers, `refuse_without_aarchx`)
   x87sidecar (`ROSETTA_X87_PATH` for Highball under Rosetta) and KosmicKrisp (`CX_LIBVULKAN` for Highball and
   Whisky), and a comment on why Whisky needs nothing else, ending at `# end of fork block`, plus
-  a two-line hook just before `np_feat_pick_variants` (it exports `NOTPROTON_WHISKY_DXVK=1` or `NOTPROTON_WHISKY_DXMT=1`
+  a two-line hook just before `np_feat_pick_variants` (it exports `NOTPROTON_WHISKY_DXVK=1`, `_DXMT=1` or `_D3DMETAL=1`
   from `CX_GRAPHICS_BACKEND` on the whisky runtime; it has to run before the variant is chosen, so it can't sit in the
   fork block further down), and single-line hooks in `refuse_without_rosetta`, after the Rosetta check, in
   `verify_runner`, in `install_game_runner`, and the `x87:` and `vulkan:` log lines next to `avx:`. The script is embedded into the dylib whole, so the fork block cannot
@@ -430,19 +433,9 @@ How Rosetta-ish runs it:
   as well, same as Highball.
 
 Not done:
-- **D3DMetal. Stopped on the licence, not tried.** The only copy on this Mac is Highball's
-  (`frameworks/renderer/d3dmetal/` in its runner), with Apple's `License.rtf` ("Apple Game Porting Toolkit" agreement). It
-  does not say that using the files with another Wine is allowed or forbidden; it says nothing about other Wines at all.
-  What it does say: 2A "you are granted a limited, non-exclusive, non-transferable, personal copyright license to (i)
-  install, internally use, and test the Apple Software for the sole purpose of developing, testing, or evaluating video
-  games for use on Apple-branded products; … (iii) distribute the Apple Software solely for non-commercial purposes";
-  2C "The Apple Software is provided as part of a bundle and its components may not be separated from the Apple Software
-  for distribution" (with an exception for the Framework and Redistributables, non-commercial); 2D no "modify, or create
-  derivative works". Purpose is evaluating games, not playing them, and whether laying the files into a second runner
-  counts as separating components is not answered. Because it is not clear, nothing was built. Earlier finding, still
-  true: `WINEDLLPATH_PREPEND` does nothing in Whisky's Wine (a D3D11 test stayed on wined3d), so it would need the
-  variant approach used for DXVK and DXMT (Windows DLLs over `lib/wine/x86_64-windows`, `lib/external` copied,
-  `d3d10/d3d11/d3d12/dxgi.so` as links to `libd3dshared.dylib`, `CX_APPLEGPTK_LIBD3DSHARED_PATH` set).
+- **D3DMetal in a game and in a test program: not yet.** The import, the clones and the switch are built and unit-tested
+  (see below), but no Apple file has been imported on this Mac yet, so no D3D11 or D3D12 program has loaded D3DMetal on
+  either engine. Until the user downloads the image in the app's window, "works" is not claimed.
 - **DXVK:** the archive's `DXVK/x64` has no `dxgi.dll`, so 64-bit DXVK runs with Wine's own `dxgi.dll` (DXVK logs "Adapter is
   not a DXVK adapter" and still creates its own device and presents). 32-bit DXVK (its `dxgi.dll` is there) crashes in a
   Vulkan call (`vkDestroyInstance`, exception in a Unix call) after the adapter probe, also with the DLLs copied into a
@@ -462,3 +455,48 @@ that creates a device with a swap chain, clears and presents five frames. `+load
 `dxgi.dll`/`d3d11.dll` from Wine (feature level 9.3); `dxvk`, `d3d11.dll` loaded from the variant's marked DXVK 1.10.3
 (DXVK's own log is written, device "Apple M2 Max", feature level 11.0, Present OK); `dxmt`, `winemetal.dll`, `DXGI.DLL` and
 `d3d11.dll` from DXMT 0.80 (feature level 11.0, Present OK), also in 32-bit. 32-bit DXVK crashes (see above).
+
+## D3DMetal, imported from Apple (added 2026-12-12)
+
+Why: D3DMetal is Apple's, under Apple's Game Porting Toolkit licence, which says nothing about other Wines and grants
+use "for the sole purpose of developing, testing, or evaluating video games" (2A). So Rosetta-ish bundles nothing and
+downloads nothing itself: the user gets the disk image from Apple in the app and accepts the licence the image carries.
+
+- **Window** (`D3DMetalWindow.swift`, opened from Status → "Get D3DMetal from Apple…"): a `WKWebView` on
+  `https://developer.apple.com/download/all/?q=Game%20Porting%20Toolkit`. The user signs in and accepts Apple's terms there;
+  the app reads nothing they type. A plain, non-persistent data store first. "Trouble signing in?" switches to Safari's
+  user-agent identity (`Version/18.2 Safari/605.1.15`) and a saved session (`WKWebsiteDataStore(forIdentifier:)`, one fixed
+  id, forgettable from the same menu). A response that is an attachment, a `.dmg`, or not displayable becomes a
+  `WKDownload` into a temp folder, with a progress bar; "Choose a .dmg I already downloaded…" skips the browsing.
+  Tried without signing in (a throwaway test, 2026-12-12): the page loads in both the plain and the Safari-identity view and
+  redirects to `idmsa.apple.com` ("Sign In - Apple"). Whether sign-in, two-factor and the download finish in the embedded
+  view, and which item holds D3DMetal today, can only be seen with an Apple ID, which only the user can use. **Not built**:
+  Xcodes-style native sign-in (SRP against `idmsa.apple.com`), the next step if the embedded view fails; a browser
+  fallback only after asking the user.
+- **Import** (`D3DMetalImporter`): `hdiutil attach -readonly -nobrowse -noverify -mountpoint <tmp>`, a nested `.dmg` is
+  looked into (two levels), the payload is `redist/lib` (or `lib`, or the image root, one folder down too) holding
+  `external/{libd3dshared.dylib,D3DMetal.framework}` and `wine/x86_64-windows/{d3d11,d3d12,dxgi}.dll`. Those DLLs must be
+  Wine builtins (marker at 0x40), and both Apple libraries must satisfy `identifier "<id>" and anchor apple` for every
+  architecture (`SecStaticCodeCheckValidity`, ids `com.apple.libd3dshared` and `com.apple.D3DMetal`). That rule was
+  checked against the real Apple-signed files Highball installed (read only, 2026-12-12): both pass, they carry
+  `Authority=Software Signing`, Apple Code Signing Certification Authority, Apple Root CA, and **`TeamIdentifier=not set`**,
+  so a team-id rule would have refused genuine files. Apple's licence text (`License.rtf` or similar from the image) is shown
+  and the user must accept in the app before anything is copied; then `ditto --noqtn` into `addons/d3dmetal`
+  (`external/`, `wine/x86_64-windows/`, the licence, `source.json` with image name, SHA-256, version, date), checked again on
+  the copy, swapped in as a whole, image detached.
+- **Whisky** (`D3DMetalStore.stageWhisky`): `renderers/d3dmetal/{wine,external}` in the runner, made by APFS clones
+  (`cp -c -R`): the DLLs, one clone of `libd3dshared.dylib` per DLL name in `wine/x86_64-unix/<name>.so` (what Whisky's own
+  deploy makes as symlinks; clones because a variant copies regular files only), and `external` with the framework's links.
+  Done after an import and whenever the Whisky runner is installed. Variant `rosettaish-whisky-d3dmetal` (`dst = lib/wine`,
+  `build = 4.8.11`), feature `NOTPROTON_WHISKY_D3DMETAL` switched on by `CX_GRAPHICS_BACKEND=d3dmetal`; the fork block adds
+  `CX_APPLEGPTK_LIBD3DSHARED_PATH`, `CX_D3DMETALPATH` and the `DYLD_FALLBACK_*` paths to the clone's `external`.
+  **Untested with real files**: whether `libd3dshared.dylib` loaded as four separate clones (not one image through links)
+  and finding the framework through the fallback paths works is exactly what the first real test must show. If it does not,
+  the fix is to link the four names to one file in the variant runner after it is built.
+- **Highball** (`D3DMetalStore.stageHighball`): a clone as the engine's own `renderers/d3dmetal` (Highball prefers it over
+  `frameworks/renderer/d3dmetal`, which stays as the backup), only for an engine that already accepted Apple's licence in
+  Highball's own flow, and only when the engine's own copy has the same major version (3.0 here), because the engine's
+  `d3dmetal-tsshim` was written for 3.0 and a newer copy has not been tried behind it. Otherwise the engine keeps its own
+  copy and Status says why. Highball's own layout uses links to the shared library inside the engine; that is kept.
+- CrossOver's `lib/apple_gptk*/external` copies belong to CodeWeavers and are never copied into other engines.
+

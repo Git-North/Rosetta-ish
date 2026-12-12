@@ -1700,7 +1700,7 @@ fi
 
 
 # fork: Whisky's Wine has no backend switch of its own, so the Graphics choice turns on the matching feature, whose variant puts the marked DXVK or DXMT over Wine's Direct3D [Claude Sonnet 5.5, 2026-12-12]
-[ "$np_runtime" != whisky ] || case "${CX_GRAPHICS_BACKEND-}" in (dxvk) export NOTPROTON_WHISKY_DXVK=1 ;; (dxmt) export NOTPROTON_WHISKY_DXMT=1 ;; esac
+[ "$np_runtime" != whisky ] || case "${CX_GRAPHICS_BACKEND-}" in (dxvk) export NOTPROTON_WHISKY_DXVK=1 ;; (dxmt) export NOTPROTON_WHISKY_DXMT=1 ;; (d3dmetal) export NOTPROTON_WHISKY_D3DMETAL=1 ;; esac
 np_feat_pick_variants
 if [ -n "$np_feat_variants" ]; then
   np_variant="${np_variant:+$np_variant+}$np_feat_variants"
@@ -1852,8 +1852,19 @@ if { [ "$np_runtime" = highball ] || [ "$np_runtime" = whisky ]; } && [ -z "${CX
 fi
 # Whisky's WineCX (runtime whisky) needs nothing here: it takes the default Rosetta path above (x86_64-unix loader,
 # bin/wineserver, per-game wine.app clone), finds its libraries through @loader_path rpaths, and its prefix
-# user is "crossover" like CrossOver's. x87sidecar stays off for it (no patch 0012 in its Wine) and D3DMetal is
-# not in its release. [Claude Sonnet 5.5, 2026-12-12]
+# user is "crossover" like CrossOver's. x87sidecar stays off for it (no patch 0012 in its Wine).
+# D3DMetal is not in its release: the user imports Apple's own copy in the app, and it is cloned into the runner as
+# renderers/d3dmetal. With the Graphics choice d3dmetal the game's switch has put its DLLs over lib/wine already (the
+# rosettaish-whisky-d3dmetal variant); this points the loader at the framework beside them, the way Highball's
+# environment does (CX_D3DMETALPATH and the fallback paths), and CX_APPLEGPTK_LIBD3DSHARED_PATH as for CrossOver.
+# Not yet tried inside a game. [Claude Sonnet 5.5, 2026-12-12]
+if [ "$np_runtime" = whisky ] && [ "${CX_GRAPHICS_BACKEND-}" = d3dmetal ] &&
+  [ -f "$CX_ROOT/renderers/d3dmetal/external/libd3dshared.dylib" ]; then
+  np_d3dm="$CX_ROOT/renderers/d3dmetal/external"
+  export CX_APPLEGPTK_LIBD3DSHARED_PATH="$np_d3dm/libd3dshared.dylib" CX_D3DMETALPATH="$np_d3dm"
+  export DYLD_FALLBACK_FRAMEWORK_PATH="$np_d3dm${DYLD_FALLBACK_FRAMEWORK_PATH:+:$DYLD_FALLBACK_FRAMEWORK_PATH}"
+  export DYLD_FALLBACK_LIBRARY_PATH="$np_d3dm${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}"
+fi
 # end of fork block
 export WINELOADER WINESERVER
 

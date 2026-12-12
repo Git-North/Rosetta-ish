@@ -1,0 +1,197 @@
+// Tests for the fork's D3DMetal import: finding Apple's files in a disk image, refusing what is not Apple's,
+// copying them out intact, and cloning them into the engines. If these fail: an import could accept a wrong or
+// tampered image, lose the framework's links, leave a variant with a symlink it cannot copy, or put a copy of
+// the wrong version behind Highball's timestamp shim. The images here are built from fake files; no Apple
+// file is involved, so the signature check is replaced by a switch. [Claude Sonnet 5.5, 2026-12-12]
+
+import Foundation
+import Testing
+
+@testable import NotProtonApp
+
+@Suite("D3DMetal import")
+struct D3DMetalTests {
+
+    // Lays out what a Game Porting Toolkit image holds: redist/lib/{external,wine/x86_64-windows} and a licence.
+    private func makePayload(in root: URL, version: String = "9.9", marked: Bool = true) throws {
+        let fm = FileManager.default
+        let lib = root.appending(path: "redist/lib")
+        let framework = lib.appending(path: "external/D3DMetal.framework")
+        try fm.createDirectory(at: framework.appending(path: "Versions/A/Resources"), withIntermediateDirectories: true)
+        try Data("framework binary".utf8).write(to: framework.appending(path: "Versions/A/D3DMetal"))
+        let info: [String: Any] = ["CFBundleShortVersionString": version, "CFBundleIdentifier": "com.apple.D3DMetal"]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: framework.appending(path: "Versions/A/Resources/Info.plist"))
+        try fm.createSymbolicLink(atPath: framework.appending(path: "Versions/Current").path(percentEncoded: false), withDestinationPath: "A")
+        try fm.createSymbolicLink(atPath: framework.appending(path: "D3DMetal").path(percentEncoded: false), withDestinationPath: "Versions/Current/D3DMetal")
+        try Data("shared library".utf8).write(to: lib.appending(path: "external/libd3dshared.dylib"))
+        let pe = lib.appending(path: "wine/x86_64-windows")
+        try fm.createDirectory(at: pe, withIntermediateDirectories: true)
+        for name in ["d3d11.dll", "d3d12.dll", "dxgi.dll", "nvapi64.dll"] {
+            var dll = Data(count: 0x100)
+            dll[0] = 0x4D; dll[1] = 0x5A; dll[0x3C] = 0x80
+            if marked { dll.replaceSubrange(0x40..<0x50, with: Data("Wine builtin DLL".utf8)) }
+            try dll.write(to: pe.appending(path: name))
+        }
+        try Data("{\\rtf1 Apple test licence text}".utf8).write(to: root.appending(path: "License.rtf"))
+    }
+
+    private func makeImage(from folder: URL, to image: URL) throws {
+        let result = try Shell.run("/usr/bin/hdiutil", ["create", "-quiet", "-srcfolder", folder.path(percentEncoded: false),
+                                                        "-format", "UDRO", "-fs", "HFS+", "-ov", image.path(percentEncoded: false)])
+        #expect(result.status == 0, "\(result.stderr)")
+    }
+
+    private let apple: D3DMetalImporter.Verifier = { _, _ in true }
+    private let notApple: D3DMetalImporter.Verifier = { _, _ in false }
+
+    // Fails if the licence is not read from the image, or the version, hash and name are wrong.
+    @Test("An image is inspected: version, licence text and hash, and it is detached again")
+    func inspect() throws {
+        let scratch = try scratchDirectory("d3dm-inspect")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let content = scratch.appending(path: "content")
+        try makePayload(in: content)
+        let image = scratch.appending(path: "gptk.dmg")
+        try makeImage(from: content, to: image)
+        let inspection = try D3DMetalImporter.inspect(image: image, verify: apple)
+        #expect(inspection.version == "9.9")
+        #expect(inspection.licence.contains("Apple test licence text"))
+        #expect(inspection.imageName == "gptk.dmg")
+        #expect(inspection.imageSHA256 == (try Digest.sha256(of: image)))
+        let mounted = try Shell.run("/usr/bin/hdiutil", ["info"]).stdout
+        #expect(!mounted.contains("d3dmetal-mount-"))
+    }
+
+    // Fails if a file that is not signed by Apple, or a DLL that is not a Wine builtin, gets imported.
+    @Test("Files that are not Apple's are refused")
+    func refusals() throws {
+        let scratch = try scratchDirectory("d3dm-refuse")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let content = scratch.appending(path: "content")
+        try makePayload(in: content)
+        let image = scratch.appending(path: "gptk.dmg")
+        try makeImage(from: content, to: image)
+        #expect(throws: StepFailure.self) { try D3DMetalImporter.inspect(image: image, verify: notApple) }
+        let unmarked = scratch.appending(path: "unmarked")
+        try makePayload(in: unmarked, marked: false)
+        let other = scratch.appending(path: "other.dmg")
+        try makeImage(from: unmarked, to: other)
+        #expect(throws: StepFailure.self) { try D3DMetalImporter.inspect(image: other, verify: apple) }
+        let empty = scratch.appending(path: "empty")
+        try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: empty.appending(path: "readme.txt"))
+        let none = scratch.appending(path: "none.dmg")
+        try makeImage(from: empty, to: none)
+        #expect(throws: StepFailure.self) { try D3DMetalImporter.inspect(image: none, verify: apple) }
+    }
+
+    // Fails if an image inside the image is not looked into.
+    @Test("A disk image inside the disk image is found")
+    func nested() throws {
+        let scratch = try scratchDirectory("d3dm-nested")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let content = scratch.appending(path: "content")
+        try makePayload(in: content)
+        let inner = scratch.appending(path: "outer/inner.dmg")
+        try FileManager.default.createDirectory(at: inner.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try makeImage(from: content, to: inner)
+        let outer = scratch.appending(path: "outer.dmg")
+        try makeImage(from: scratch.appending(path: "outer"), to: outer)
+        #expect(try D3DMetalImporter.inspect(image: outer, verify: apple).version == "9.9")
+    }
+
+    // Fails if the copy loses the framework's links, the record, or leaves a half copy behind.
+    @Test("The import copies the files with their links and writes source.json")
+    func importCopy() throws {
+        let scratch = try scratchDirectory("d3dm-import")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let content = scratch.appending(path: "content")
+        try makePayload(in: content)
+        let image = scratch.appending(path: "gptk.dmg")
+        try makeImage(from: content, to: image)
+        let store = scratch.appending(path: "addons/d3dmetal")
+        let source = try D3DMetalImporter.importImage(image, store: store, verify: apple)
+        #expect(source.version == "9.9" && source.dmg == "gptk.dmg")
+        #expect(D3DMetalStore.isComplete(store))
+        #expect(D3DMetalStore.source(in: store)?.dmgSHA256 == source.dmgSHA256)
+        let link = try FileManager.default.destinationOfSymbolicLink(
+            atPath: store.appending(path: "external/D3DMetal.framework/D3DMetal").path(percentEncoded: false))
+        #expect(link == "Versions/Current/D3DMetal")
+        #expect(D3DMetalStore.dllNames(in: store) == ["d3d11.dll", "d3d12.dll", "dxgi.dll", "nvapi64.dll"])
+        #expect(!FileManager.default.fileExists(atPath: scratch.appending(path: "addons/.d3dmetal.new").path(percentEncoded: false)))
+        // A refused import leaves the earlier copy alone
+        #expect(throws: StepFailure.self) { try D3DMetalImporter.importImage(image, store: store, verify: notApple) }
+        #expect(D3DMetalStore.isComplete(store))
+    }
+
+    // Fails if Whisky's copy has links where a variant needs files, or loses its own framework links.
+    @Test("A Whisky runner gets regular-file clones for the variant and a framework with its links")
+    func stageWhisky() throws {
+        let scratch = try scratchDirectory("d3dm-whisky")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let content = scratch.appending(path: "content")
+        try makePayload(in: content)
+        let image = scratch.appending(path: "gptk.dmg")
+        try makeImage(from: content, to: image)
+        let store = scratch.appending(path: "store")
+        try D3DMetalImporter.importImage(image, store: store, verify: apple)
+        let root = scratch.appending(path: "runners/whisky-1/root")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        #expect(try D3DMetalStore.stageWhisky(runnerRoot: root, store: store))
+        let staged = root.appending(path: "renderers/d3dmetal")
+        func type(_ path: String) -> FileAttributeType? {
+            (try? FileManager.default.attributesOfItem(atPath: staged.appending(path: path).path(percentEncoded: false)))?[.type] as? FileAttributeType
+        }
+        for name in ["d3d11", "d3d12", "dxgi", "nvapi64"] {
+            #expect(type("wine/x86_64-windows/\(name).dll") == .typeRegular)
+            #expect(type("wine/x86_64-unix/\(name).so") == .typeRegular, "\(name).so must be a file a variant can copy")
+        }
+        #expect(try Data(contentsOf: staged.appending(path: "wine/x86_64-unix/d3d11.so")) == Data("shared library".utf8))
+        #expect(type("external/D3DMetal.framework/D3DMetal") == .typeSymbolicLink)
+        #expect(type("external/libd3dshared.dylib") == .typeRegular)
+        // Nothing to lay out without an import, or without a runner
+        #expect(try !D3DMetalStore.stageWhisky(runnerRoot: root, store: scratch.appending(path: "nothing")))
+        #expect(try !D3DMetalStore.stageWhisky(runnerRoot: scratch.appending(path: "no-runner"), store: store))
+    }
+
+    // Fails if a copy of another major version goes in front of Highball's shim, or the engine's own copy is touched.
+    @Test("Highball takes the imported copy only at the same major version, and keeps its own copy")
+    func stageHighball() throws {
+        let scratch = try scratchDirectory("d3dm-highball")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let content = scratch.appending(path: "content")
+        try makePayload(in: content, version: "3.1")
+        let image = scratch.appending(path: "gptk.dmg")
+        try makeImage(from: content, to: image)
+        let store = scratch.appending(path: "store")
+        try D3DMetalImporter.importImage(image, store: store, verify: apple)
+
+        func engine(_ name: String, version: String) throws -> URL {
+            let directory = scratch.appending(path: name)
+            let own = directory.appending(path: "frameworks/renderer/d3dmetal/external/D3DMetal.framework/Versions/A/Resources")
+            try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: ["CFBundleShortVersionString": version], format: .xml, options: 0)
+                .write(to: own.appending(path: "Info.plist"))
+            return directory
+        }
+        let same = try engine("same", version: "3.0")
+        #expect(try D3DMetalStore.stageHighball(engineDirectory: same, store: store) == nil)
+        #expect(FileManager.default.fileExists(atPath: same.appending(path: "renderers/d3dmetal/wine/x86_64-windows/d3d11.dll").path(percentEncoded: false)))
+        #expect(FileManager.default.fileExists(atPath: same.appending(path: "frameworks/renderer/d3dmetal/external").path(percentEncoded: false)))
+        let link = try FileManager.default.destinationOfSymbolicLink(atPath: same.appending(path: "renderers/d3dmetal/wine/x86_64-unix/d3d11.so").path(percentEncoded: false))
+        #expect(link == "../../external/libd3dshared.dylib")
+
+        let newer = try engine("newer", version: "4.0b2")
+        let why = try D3DMetalStore.stageHighball(engineDirectory: newer, store: store)
+        #expect(why != nil)
+        #expect(!FileManager.default.fileExists(atPath: newer.appending(path: "renderers/d3dmetal").path(percentEncoded: false)))
+    }
+
+    @Test("The leading number of a version is its major, 4 for 4.0b2")
+    func major() {
+        #expect(D3DMetalStore.major(of: "4.0b2") == 4)
+        #expect(D3DMetalStore.major(of: "3.0") == 3)
+        #expect(D3DMetalStore.major(of: "beta") == nil)
+    }
+}

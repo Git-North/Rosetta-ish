@@ -171,6 +171,8 @@ extension RunnerInstaller {
             scrubDownloadMarkers(at: root)
             if fm.fileExists(atPath: target.path(percentEncoded: false)) { try fm.removeItem(at: target) }
             try fm.moveItem(at: staging, to: target)
+            // An imported D3DMetal comes along as clones, so a reinstall does not lose it
+            _ = try? D3DMetalStore.stageWhisky(runnerRoot: target.appending(path: SupportPaths.clonedFolder))
         }
         try verifyClone(build: build, root: target.appending(path: SupportPaths.clonedFolder))
         return build

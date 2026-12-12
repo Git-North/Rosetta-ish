@@ -124,6 +124,7 @@ struct ForkAddonTests {
         for (key, backend, name, folder) in [
             ("NOTPROTON_WHISKY_DXVK", "dxvk", "rosettaish-whisky-dxvk", "renderers/dxvk/wine"),
             ("NOTPROTON_WHISKY_DXMT", "dxmt", "rosettaish-whisky-dxmt", "renderers/dxmt/wine"),
+            ("NOTPROTON_WHISKY_D3DMETAL", "d3dmetal", "rosettaish-whisky-d3dmetal", "renderers/d3dmetal/wine"),
         ] {
             #expect(plugins.contains("[\(key)]"))
             #expect(plugins.contains("variants    = \(name)"))

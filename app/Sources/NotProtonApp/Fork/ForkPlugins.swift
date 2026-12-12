@@ -28,6 +28,7 @@ enum ForkPlugins {
         let kk = homeRelative(ForkAddons.kosmicKrisp.path("libvulkan_kosmickrisp.dylib"))
         let whiskyDXVK = homeRelative(whiskyRenderer("dxvk").appending(path: "x86_64-windows/d3d11.dll"))
         let whiskyDXMT = homeRelative(whiskyRenderer("dxmt").appending(path: "x86_64-windows/d3d11.dll"))
+        let whiskyD3DMetal = homeRelative(whiskyRenderer("d3dmetal").appending(path: "x86_64-windows/d3d11.dll"))
         return """
         # Written by Rosetta-ish (Fork/ForkPlugins.swift); rewritten on each start, edits are lost.
 
@@ -60,6 +61,15 @@ enum ForkPlugins {
         requires    = \(whiskyDXMT)
         variants    = rosettaish-whisky-dxmt
         graphics_backends = dxmt
+        tools       = protonish-whisky-*
+        group       = Rosetta-ish
+
+        [NOTPROTON_WHISKY_D3DMETAL]
+        label       = D3DMetal (Whisky)
+        description = Apple's D3DMetal, imported on the Status screen, in place of Wine's Direct3D. Switched on by the Graphics dropdown (D3DMetal); Whisky Wine only.
+        requires    = \(whiskyD3DMetal)
+        variants    = rosettaish-whisky-d3dmetal
+        graphics_backends = d3dmetal
         tools       = protonish-whisky-*
         group       = Rosetta-ish
 
@@ -114,6 +124,7 @@ enum ForkPlugins {
         let dxvk = ForkAddons.dxvk.path("tree").path(percentEncoded: false)
         let whiskyDXVK = whiskyRenderer("dxvk").path(percentEncoded: false)
         let whiskyDXMT = whiskyRenderer("dxmt").path(percentEncoded: false)
+        let whiskyD3DMetal = whiskyRenderer("d3dmetal").path(percentEncoded: false)
         return """
         # Written by Rosetta-ish (Fork/ForkPlugins.swift); rewritten on each start, edits are lost.
         # Each tree holds every engine's layout; a folder only lands where the runner has one.
@@ -143,6 +154,14 @@ enum ForkPlugins {
         label   = DXMT 0.80 (Whisky)
         variant = Whisky renderer
         src     = \(whiskyDXMT)
+        dst     = lib/wine
+        build   = \(WhiskyRunner.build.id)
+
+        # Apple's D3DMetal, cloned into the runner by D3DMetalStore.stageWhisky after the user imports it.
+        [rosettaish-whisky-d3dmetal]
+        label   = D3DMetal (Whisky)
+        variant = Whisky renderer
+        src     = \(whiskyD3DMetal)
         dst     = lib/wine
         build   = \(WhiskyRunner.build.id)
 

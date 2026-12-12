@@ -421,6 +421,34 @@
         }
       }
     },
+    "%@ does not hold D3DMetal (no redist/lib with external and wine in it)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ does not hold D3DMetal (no redist/lib with external and wine in it)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ does not hold D3DMetal (no redist/lib with external and wine in it)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ does not hold D3DMetal (no redist/lib with external and wine in it)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ does not hold D3DMetal (no redist/lib with external and wine in it)."
+          }
+        }
+      }
+    },
     "%@ does not verify against its own signature. " : {
       "localizations" : {
         "de" : {
@@ -841,6 +869,34 @@
         }
       }
     },
+    "%@ is not a Wine builtin, so this is not Apple's payload." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is not a Wine builtin, so this is not Apple's payload."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is not a Wine builtin, so this is not Apple's payload."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is not a Wine builtin, so this is not Apple's payload."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is not a Wine builtin, so this is not Apple's payload."
+          }
+        }
+      }
+    },
     "%@ is not a supported build. Supported: %@." : {
       "localizations" : {
         "de" : {
@@ -893,6 +949,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 不是有效的 CrossOver 应用。"
+          }
+        }
+      }
+    },
+    "%@ is not signed by Apple, so it is refused." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is not signed by Apple, so it is refused."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is not signed by Apple, so it is refused."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is not signed by Apple, so it is refused."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ is not signed by Apple, so it is refused."
           }
         }
       }
@@ -1464,6 +1548,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@/ntdll.dll 不是已修补的副本"
+          }
+        }
+      }
+    },
+    "%@: Apple's licence is not accepted for this engine yet (Enable D3DMetal), so it keeps its own copy." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@: Apple's licence is not accepted for this engine yet (Enable D3DMetal), so it keeps its own copy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@: Apple's licence is not accepted for this engine yet (Enable D3DMetal), so it keeps its own copy."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@: Apple's licence is not accepted for this engine yet (Enable D3DMetal), so it keeps its own copy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@: Apple's licence is not accepted for this engine yet (Enable D3DMetal), so it keeps its own copy."
+          }
+        }
+      }
+    },
+    "%@: uses the imported D3DMetal." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@: uses the imported D3DMetal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@: uses the imported D3DMetal."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@: uses the imported D3DMetal."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@: uses the imported D3DMetal."
           }
         }
       }
@@ -2168,6 +2308,34 @@
         }
       }
     },
+    "Accept and Import" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Accept and Import"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Accept and Import"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Accept and Import"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Accept and Import"
+          }
+        }
+      }
+    },
     "Add" : {
       "localizations" : {
         "de" : {
@@ -2588,6 +2756,34 @@
         }
       }
     },
+    "Apple sent %@, which is not a disk image. Pick the Game Porting Toolkit one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple sent %@, which is not a disk image. Pick the Game Porting Toolkit one."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple sent %@, which is not a disk image. Pick the Game Porting Toolkit one."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple sent %@, which is not a disk image. Pick the Game Porting Toolkit one."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple sent %@, which is not a disk image. Pick the Game Porting Toolkit one."
+          }
+        }
+      }
+    },
     "Apple's licence for D3DMetal" : {
       "localizations" : {
         "de" : {
@@ -2612,6 +2808,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple 的 D3DMetal 许可协议"
+          }
+        }
+      }
+    },
+    "Apple's licence, from the image" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple's licence, from the image"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple's licence, from the image"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple's licence, from the image"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple's licence, from the image"
           }
         }
       }
@@ -2976,6 +3200,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "备份并重建 %lld 个游戏容器"
+          }
+        }
+      }
+    },
+    "Back to Apple's page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back to Apple's page"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back to Apple's page"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back to Apple's page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back to Apple's page"
           }
         }
       }
@@ -3736,6 +3988,34 @@
         }
       }
     },
+    "Checking %@…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checking %@…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checking %@…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checking %@…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checking %@…"
+          }
+        }
+      }
+    },
     "Checking Steam" : {
       "localizations" : {
         "de" : {
@@ -3792,6 +4072,62 @@
         }
       }
     },
+    "Choose a .dmg I already downloaded…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose a .dmg I already downloaded…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose a .dmg I already downloaded…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose a .dmg I already downloaded…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose a .dmg I already downloaded…"
+          }
+        }
+      }
+    },
+    "Choose a .dmg…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose a .dmg…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose a .dmg…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose a .dmg…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose a .dmg…"
+          }
+        }
+      }
+    },
     "Choose a Windows program to run in %@." : {
       "localizations" : {
         "de" : {
@@ -3844,6 +4180,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请至少选择一个软件包。"
+          }
+        }
+      }
+    },
+    "Choose the Game Porting Toolkit disk image" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose the Game Porting Toolkit disk image"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose the Game Porting Toolkit disk image"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose the Game Porting Toolkit disk image"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose the Game Porting Toolkit disk image"
           }
         }
       }
@@ -4834,6 +5198,62 @@
         }
       }
     },
+    "D3DMetal %@ from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ from %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ from %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ from %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ from %@"
+          }
+        }
+      }
+    },
+    "D3DMetal (from Apple)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal (from Apple)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal (from Apple)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal (from Apple)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal (from Apple)"
+          }
+        }
+      }
+    },
     "D3DMetal is already part of %@. Accepting Apple's licence below lets games use it." : {
       "localizations" : {
         "de" : {
@@ -4886,6 +5306,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已为 %@ 启用 D3DMetal。"
+          }
+        }
+      }
+    },
+    "D3DMetal is imported." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal is imported."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal is imported."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal is imported."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal is imported."
           }
         }
       }
@@ -5590,6 +6038,34 @@
         }
       }
     },
+    "Done." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Done."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Done."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Done."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Done."
+          }
+        }
+      }
+    },
     "Download" : {
       "localizations" : {
         "de" : {
@@ -5810,6 +6286,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已下载缺失的组件。"
+          }
+        }
+      }
+    },
+    "Downloading %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Downloading %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Downloading %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Downloading %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Downloading %@"
           }
         }
       }
@@ -6430,6 +6934,34 @@
         }
       }
     },
+    "Forget the saved sign-in" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Forget the saved sign-in"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Forget the saved sign-in"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Forget the saved sign-in"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Forget the saved sign-in"
+          }
+        }
+      }
+    },
     "Game" : {
       "localizations" : {
         "de" : {
@@ -6594,6 +7126,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "常规"
+          }
+        }
+      }
+    },
+    "Get D3DMetal from Apple" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get D3DMetal from Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get D3DMetal from Apple"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get D3DMetal from Apple"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get D3DMetal from Apple"
+          }
+        }
+      }
+    },
+    "Get D3DMetal from Apple…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get D3DMetal from Apple…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get D3DMetal from Apple…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get D3DMetal from Apple…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get D3DMetal from Apple…"
+          }
+        }
+      }
+    },
+    "Get another version…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get another version…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get another version…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get another version…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get another version…"
           }
         }
       }
@@ -6846,6 +7462,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "如果 Rosetta-ish 安装在那里，它将保持安装状态。仍要继续吗？"
+          }
+        }
+      }
+    },
+    "Import D3DMetal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Import D3DMetal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Import D3DMetal"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Import D3DMetal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Import D3DMetal"
+          }
+        }
+      }
+    },
+    "Imported: D3DMetal %@ from %@. Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Imported: D3DMetal %@ from %@. Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Imported: D3DMetal %@ from %@. Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Imported: D3DMetal %@ from %@. Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Imported: D3DMetal %@ from %@. Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version."
+          }
+        }
+      }
+    },
+    "Importing…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Importing…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Importing…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Importing…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Importing…"
           }
         }
       }
@@ -8642,6 +9342,34 @@
         }
       }
     },
+    "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, in a window here, and accept Apple's licence." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, in a window here, and accept Apple's licence."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, in a window here, and accept Apple's licence."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, in a window here, and accept Apple's licence."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, in a window here, and accept Apple's licence."
+          }
+        }
+      }
+    },
     "Not installed." : {
       "localizations" : {
         "de" : {
@@ -9730,6 +10458,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "RVA %@ 不在 %@ ntdll 的任何已映射节内，无法定位%@。"
+          }
+        }
+      }
+    },
+    "Read Apple's licence, then accept to import." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Read Apple's licence, then accept to import."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Read Apple's licence, then accept to import."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Read Apple's licence, then accept to import."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Read Apple's licence, then accept to import."
           }
         }
       }
@@ -12596,6 +13352,34 @@
         }
       }
     },
+    "Sign in with your Apple ID, accept Apple's terms, and download the newest “Game Porting Toolkit” disk image. Rosetta-ish never sees what you type." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sign in with your Apple ID, accept Apple's terms, and download the newest “Game Porting Toolkit” disk image. Rosetta-ish never sees what you type."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sign in with your Apple ID, accept Apple's terms, and download the newest “Game Porting Toolkit” disk image. Rosetta-ish never sees what you type."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sign in with your Apple ID, accept Apple's terms, and download the newest “Game Porting Toolkit” disk image. Rosetta-ish never sees what you type."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sign in with your Apple ID, accept Apple's terms, and download the newest “Game Porting Toolkit” disk image. Rosetta-ish never sees what you type."
+          }
+        }
+      }
+    },
     "Signature database" : {
       "localizations" : {
         "de" : {
@@ -13806,6 +14590,34 @@
         }
       }
     },
+    "That did not work." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "That did not work."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "That did not work."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "That did not work."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "That did not work."
+          }
+        }
+      }
+    },
     "The %@" : {
       "localizations" : {
         "de" : {
@@ -14506,6 +15318,34 @@
         }
       }
     },
+    "The download failed: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download failed: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download failed: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download failed: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download failed: %@"
+          }
+        }
+      }
+    },
     "The download has no %@ with a Wine tree in it." : {
       "localizations" : {
         "de" : {
@@ -14590,6 +15430,118 @@
         }
       }
     },
+    "The engine has no D3DMetal of its own to compare with." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The engine has no D3DMetal of its own to compare with."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The engine has no D3DMetal of its own to compare with."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The engine has no D3DMetal of its own to compare with."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The engine has no D3DMetal of its own to compare with."
+          }
+        }
+      }
+    },
+    "The engine's own D3DMetal is %@ and the imported one is %@. Its timestamp shim was made for the engine's own, so it keeps that copy." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The engine's own D3DMetal is %@ and the imported one is %@. Its timestamp shim was made for the engine's own, so it keeps that copy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The engine's own D3DMetal is %@ and the imported one is %@. Its timestamp shim was made for the engine's own, so it keeps that copy."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The engine's own D3DMetal is %@ and the imported one is %@. Its timestamp shim was made for the engine's own, so it keeps that copy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The engine's own D3DMetal is %@ and the imported one is %@. Its timestamp shim was made for the engine's own, so it keeps that copy."
+          }
+        }
+      }
+    },
+    "The files are signed by Apple. Rosetta-ish copies them once into its own folder and gives each engine a clone; it does not change them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The files are signed by Apple. Rosetta-ish copies them once into its own folder and gives each engine a clone; it does not change them."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The files are signed by Apple. Rosetta-ish copies them once into its own folder and gives each engine a clone; it does not change them."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The files are signed by Apple. Rosetta-ish copies them once into its own folder and gives each engine a clone; it does not change them."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The files are signed by Apple. Rosetta-ish copies them once into its own folder and gives each engine a clone; it does not change them."
+          }
+        }
+      }
+    },
+    "The framework's version cannot be read." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The framework's version cannot be read."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The framework's version cannot be read."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The framework's version cannot be read."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The framework's version cannot be read."
+          }
+        }
+      }
+    },
     "The game SAVE DATA inside the prefix WILL BE LOST." : {
       "localizations" : {
         "de" : {
@@ -14670,6 +15622,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "挂钩位置"
+          }
+        }
+      }
+    },
+    "The image carries no licence text. The terms you accepted on Apple's download page apply." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The image carries no licence text. The terms you accepted on Apple's download page apply."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The image carries no licence text. The terms you accepted on Apple's download page apply."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The image carries no licence text. The terms you accepted on Apple's download page apply."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The image carries no licence text. The terms you accepted on Apple's download page apply."
+          }
+        }
+      }
+    },
+    "The image is missing %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The image is missing %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The image is missing %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The image is missing %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The image is missing %@."
           }
         }
       }
@@ -14810,6 +15818,34 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "The trial version is not supported."
+          }
+        }
+      }
+    },
+    "There is no imported D3DMetal yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "There is no imported D3DMetal yet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "There is no imported D3DMetal yet."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "There is no imported D3DMetal yet."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "There is no imported D3DMetal yet."
           }
         }
       }
@@ -15318,6 +16354,34 @@
         }
       }
     },
+    "Trouble signing in?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Trouble signing in?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Trouble signing in?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Trouble signing in?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Trouble signing in?"
+          }
+        }
+      }
+    },
     "Turning off rumble support" : {
       "localizations" : {
         "de" : {
@@ -15598,6 +16662,34 @@
         }
       }
     },
+    "Use Safari's identity and keep the sign-in for next time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use Safari's identity and keep the sign-in for next time"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use Safari's identity and keep the sign-in for next time"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use Safari's identity and keep the sign-in for next time"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use Safari's identity and keep the sign-in for next time"
+          }
+        }
+      }
+    },
     "Use a copy of Steam from another folder or drive." : {
       "localizations" : {
         "de" : {
@@ -15846,6 +16938,62 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Whisky Wine (free, needs Rosetta)"
+          }
+        }
+      }
+    },
+    "Whisky Wine: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine: %@"
+          }
+        }
+      }
+    },
+    "Whisky Wine: D3DMetal is in %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine: D3DMetal is in %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine: D3DMetal is in %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine: D3DMetal is in %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine: D3DMetal is in %@."
           }
         }
       }
@@ -16505,6 +17653,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不符合格式“%@”：%@"
+          }
+        }
+      }
+    },
+    "macOS could not open %@. %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS could not open %@. %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS could not open %@. %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS could not open %@. %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS could not open %@. %@"
           }
         }
       }
