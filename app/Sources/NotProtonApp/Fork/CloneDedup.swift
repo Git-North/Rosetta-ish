@@ -1,4 +1,4 @@
-// Finds byte-identical files across the Wine engines, add-ons and prefixes and makes the duplicates APFS clones
+// Finds byte-identical files across the installed Wine engines and add-ons and makes the duplicates APFS clones
 // of one copy, so they share disk blocks until one of them is written. Fork-only, like the rest of Fork/.
 // Why clones and not hardlinks: a hardlink is one file under two names, so a write through one name changes
 // every copy; a clone is its own file that only shares blocks, and a write to it (or an update that replaces
@@ -11,7 +11,7 @@ import Foundation
 
 enum CloneDedup {
 
-    /// A folder to look in. `label` names it in reports ("Engine crossover-27", "Prefix 230410"). A read-only root
+    /// A folder to look in. `label` names it in reports ("Engine crossover-27", "Add-ons"). A read-only root
     /// (CrossOver.app, Highball's own engines) is only a source: its files may be cloned from, never replaced. [Claude Opus 5.5, 2026-12-12]
     struct Root: Sendable, Hashable {
         let url: URL
@@ -229,7 +229,7 @@ enum CloneDedup {
 
     /// The keeper is a copy in a read-only root if there is one (those cannot be replaced, so the others become
     /// their clones), then the copy most files already share (fewest replacements), then the earliest root, so
-    /// engines and add-ons are kept and prefixes point at them. [Claude Opus 5.5, 2026-12-12]
+    /// the copies the app installed first are kept and later ones point at them. [Claude Opus 5.5, 2026-12-12]
     private static func keeperFirst(_ a: [Entry], _ b: [Entry]) -> Bool {
         let fixedA = a.contains { !$0.writable }, fixedB = b.contains { !$0.writable }
         if fixedA != fixedB { return fixedA }
@@ -245,7 +245,7 @@ enum CloneDedup {
     }
 
     /// The last three parts of a path ("wine/x86_64-windows/d3d11.dll"): how the same file is recognised in two
-    /// engines or prefixes whose top folders differ. Only used for the report of differing twins. [Claude Opus 5.5, 2026-12-12]
+    /// engines whose top folders differ. Only used for the report of differing twins. [Claude Opus 5.5, 2026-12-12]
     private static func twinKey(_ path: String) -> String {
         path.split(separator: "/").suffix(3).joined(separator: "/")
     }

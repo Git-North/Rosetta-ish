@@ -2,7 +2,7 @@
 // write to one copy could change another (the hardlink mistake), a symlink or a different file could be
 // replaced, a file's own mode, xattrs or times could be swapped for the keeper's, or a failure partway could
 // leave a file missing or half-made. Fixtures live in the temporary folder, which is on APFS on this Mac;
-// nothing here touches a real engine or prefix. [Claude Opus 5.5, 2026-12-12]
+// nothing here touches a real engine or add-on. [Claude Opus 5.5, 2026-12-12]
 
 import Darwin
 import Foundation
@@ -27,25 +27,25 @@ struct CloneDedupTests {
         return lstat(path(url), &info) == 0 ? info.st_ino : 0
     }
 
-    // Two engines and a prefix holding the same DLL, one same-size file with other bytes, a symlink, a small file.
+    // Two engines and an add-on holding the same DLL, one same-size file with other bytes, a symlink, a small file.
     private func fixture(_ label: String) throws -> (dir: URL, roots: [CloneDedup.Root]) {
         let dir = try scratchDirectory("clonededup-\(label)")
-        let engine = dir.appending(path: "engine"), runner = dir.appending(path: "runner"), prefix = dir.appending(path: "prefix")
+        let engine = dir.appending(path: "engine"), runner = dir.appending(path: "runner"), addon = dir.appending(path: "addons")
         try write(content, to: engine.appending(path: "lib/wine/x86_64-windows/kernel32.dll"))
         try write(content, to: runner.appending(path: "lib/wine/x86_64-windows/kernel32.dll"))
-        try write(content, to: prefix.appending(path: "pfx/drive_c/windows/system32/kernel32.dll"))
+        try write(content, to: addon.appending(path: "dxvk/x64/kernel32.dll"))
         var other = content
         other[100] ^= 0xff
         try write(other, to: runner.appending(path: "lib/wine/x86_64-windows/user32.dll"))
         try FileManager.default.createSymbolicLink(
-            atPath: path(prefix.appending(path: "pfx/drive_c/windows/system32/link.dll")),
+            atPath: path(addon.appending(path: "dxvk/x64/link.dll")),
             withDestinationPath: path(engine.appending(path: "lib/wine/x86_64-windows/kernel32.dll")))
         try write(Data("small".utf8), to: engine.appending(path: "small.txt"))
         try write(Data("small".utf8), to: runner.appending(path: "small.txt"))
         let roots = [
             CloneDedup.Root(url: engine, label: "engine"),
             CloneDedup.Root(url: runner, label: "runner"),
-            CloneDedup.Root(url: prefix, label: "prefix"),
+            CloneDedup.Root(url: addon, label: "add-ons"),
         ]
         return (dir, roots)
     }
@@ -56,9 +56,9 @@ struct CloneDedupTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let engineDLL = roots[0].url.appending(path: "lib/wine/x86_64-windows/kernel32.dll")
         let runnerDLL = roots[1].url.appending(path: "lib/wine/x86_64-windows/kernel32.dll")
-        let prefixDLL = roots[2].url.appending(path: "pfx/drive_c/windows/system32/kernel32.dll")
+        let addonDLL = roots[2].url.appending(path: "dxvk/x64/kernel32.dll")
         let different = roots[1].url.appending(path: "lib/wine/x86_64-windows/user32.dll")
-        let link = roots[2].url.appending(path: "pfx/drive_c/windows/system32/link.dll")
+        let link = roots[2].url.appending(path: "dxvk/x64/link.dll")
         let differentInode = inode(different)
         #expect(CloneDedup.cloneInfo(path(engineDLL)) != CloneDedup.cloneInfo(path(runnerDLL)))
 
@@ -75,9 +75,9 @@ struct CloneDedupTests {
         let id = CloneDedup.cloneInfo(path(engineDLL))
         #expect(id != nil)
         #expect(CloneDedup.cloneInfo(path(runnerDLL)) == id)
-        #expect(CloneDedup.cloneInfo(path(prefixDLL)) == id)
+        #expect(CloneDedup.cloneInfo(path(addonDLL)) == id)
         #expect(try Data(contentsOf: runnerDLL) == content)
-        #expect(try Data(contentsOf: prefixDLL) == content)
+        #expect(try Data(contentsOf: addonDLL) == content)
         #expect(inode(different) == differentInode)
         #expect(try FileManager.default.destinationOfSymbolicLink(atPath: path(link)) == path(engineDLL))
 
@@ -93,7 +93,7 @@ struct CloneDedupTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let engineDLL = roots[0].url.appending(path: "lib/wine/x86_64-windows/kernel32.dll")
         let runnerDLL = roots[1].url.appending(path: "lib/wine/x86_64-windows/kernel32.dll")
-        let prefixDLL = roots[2].url.appending(path: "pfx/drive_c/windows/system32/kernel32.dll")
+        let addonDLL = roots[2].url.appending(path: "dxvk/x64/kernel32.dll")
         _ = CloneDedup.apply(CloneDedup.scan(roots))
 
         // In place, the way codesign -f or a patcher writes into an existing file.
@@ -102,11 +102,11 @@ struct CloneDedupTests {
         handle.write(Data(repeating: 0xEE, count: 4096))
         try handle.close()
         // By replacing, the way an update installs a new file.
-        try Data("new prefix copy".utf8).write(to: prefixDLL, options: .atomic)
+        try Data("new add-on copy".utf8).write(to: addonDLL, options: .atomic)
 
         #expect(try Data(contentsOf: engineDLL) == content)
         #expect(try Data(contentsOf: runnerDLL) != content)
-        #expect(try Data(contentsOf: prefixDLL) == Data("new prefix copy".utf8))
+        #expect(try Data(contentsOf: addonDLL) == Data("new add-on copy".utf8))
         #expect(CloneDedup.cloneInfo(path(engineDLL)) != CloneDedup.cloneInfo(path(runnerDLL)))
     }
 
@@ -181,8 +181,8 @@ struct CloneDedupTests {
     func hardLinkedAndOpenFilesAreSkipped() throws {
         let (dir, roots) = try fixture("links")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let prefixDLL = roots[2].url.appending(path: "pfx/drive_c/windows/system32/kernel32.dll")
-        #expect(link(path(prefixDLL), path(prefixDLL.deletingLastPathComponent().appending(path: "again.dll"))) == 0)
+        let addonDLL = roots[2].url.appending(path: "dxvk/x64/kernel32.dll")
+        #expect(link(path(addonDLL), path(addonDLL.deletingLastPathComponent().appending(path: "again.dll"))) == 0)
         let runnerDLL = roots[1].url.appending(path: "lib/wine/x86_64-windows/kernel32.dll")
 
         let plan = CloneDedup.scan(roots)
@@ -217,25 +217,21 @@ struct CloneDedupTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: path(folder)).sorted() == ["kernel32.dll", "user32.dll"])
     }
 
-    @Test("Roots come in keeper order: CrossOver and Highball read-only first, then add-ons, runners, bridge, templates, prefixes")
+    @Test("Roots come in keeper order: CrossOver and Highball read-only first, then add-ons, runners, bridge; no prefixes")
     func appRootsOrder() throws {
         let dir = try scratchDirectory("clonededup-roots")
         defer { try? FileManager.default.removeItem(at: dir) }
         let fm = FileManager.default
         let support = dir.appending(path: "protonish"), highball = dir.appending(path: "Highball")
         let crossOver = dir.appending(path: "CrossOver.app")
-        let library = SteamLibrary(root: dir.appending(path: "Steam"))
         for folder in [support.appending(path: "addons/dxvk"), support.appending(path: "runners/crossover-1"),
-                       support.appending(path: "bridge"), highball.appending(path: "engines/x64-a"), crossOver,
-                       library.compatdata.appending(path: SupportPaths.prefixTemplateFolder),
-                       library.compatdata.appending(path: "230410")] {
+                       support.appending(path: "bridge"), highball.appending(path: "engines/x64-a"), crossOver] {
             try fm.createDirectory(at: folder, withIntermediateDirectories: true)
         }
         let roots = CloneDedup.appRoots(support: support, runners: support.appending(path: "runners"),
-                                        highballHome: highball, crossOver: [crossOver], libraries: [library])
-        #expect(roots.map(\.url.lastPathComponent)
-            == ["CrossOver.app", "x64-a", "addons", "crossover-1", "bridge", SupportPaths.prefixTemplateFolder, "230410"])
-        #expect(roots.map(\.writable) == [false, false, true, true, true, true, true])
+                                        highballHome: highball, crossOver: [crossOver])
+        #expect(roots.map(\.url.lastPathComponent) == ["CrossOver.app", "x64-a", "addons", "crossover-1", "bridge"])
+        #expect(roots.map(\.writable) == [false, false, true, true, true])
     }
 
     @Test("A read-only root is only cloned from: its files keep their inodes, the writable copies become its clones")
@@ -257,7 +253,7 @@ struct CloneDedupTests {
         #expect(inode(appDLL) == appInode)
         let id = CloneDedup.cloneInfo(path(appDLL))
         #expect(CloneDedup.cloneInfo(path(roots[0].url.appending(path: "lib/wine/x86_64-windows/kernel32.dll"))) == id)
-        #expect(CloneDedup.cloneInfo(path(roots[2].url.appending(path: "pfx/drive_c/windows/system32/kernel32.dll"))) == id)
+        #expect(CloneDedup.cloneInfo(path(roots[2].url.appending(path: "dxvk/x64/kernel32.dll"))) == id)
 
         // Even asked directly, a file in a read-only root is never replaced.
         let readOnly = CloneDedup.Entry(
@@ -281,18 +277,18 @@ struct CloneDedupTests {
         return files
     }
 
-    @Test("Updating one engine after sharing never changes another engine's or a prefix's files, byte for byte")
+    @Test("Updating one engine after sharing never changes another engine's or an add-on's files, byte for byte")
     func updatingOneEngineLeavesOthersAlone() throws {
         let (dir, roots) = try fixture("update")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let engine = roots[0].url, runner = roots[1].url, prefix = roots[2].url
+        let engine = roots[0].url, runner = roots[1].url, addon = roots[2].url
         try write(content + content, to: engine.appending(path: "lib/wine/x86_64-unix/ntdll.so"))
         try write(content + content, to: runner.appending(path: "lib/wine/x86_64-unix/ntdll.so"))
         try write(content + content, to: engine.appending(path: "bin/wineserver"))
         try write(content + content, to: runner.appending(path: "bin/wineserver"))
         let outcome = CloneDedup.apply(CloneDedup.scan(roots))
         #expect(outcome.replaced >= 4)
-        let engineBefore = try snapshot(engine), prefixBefore = try snapshot(prefix)
+        let engineBefore = try snapshot(engine), addonBefore = try snapshot(addon)
 
         // The update, every way the app or an installer writes: in place (codesign -f, the ntdll patcher), by
         // atomic replace, by truncating, by deleting, and by replacing the whole tree with a fresh clone.
@@ -311,7 +307,7 @@ struct CloneDedupTests {
         try FileManager.default.moveItem(at: replaced, to: runner)
 
         #expect(try snapshot(engine) == engineBefore)
-        #expect(try snapshot(prefix) == prefixBefore)
+        #expect(try snapshot(addon) == addonBefore)
         #expect(try Data(contentsOf: engine.appending(path: "lib/wine/x86_64-windows/kernel32.dll")) == content)
     }
 

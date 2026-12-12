@@ -19,14 +19,13 @@ extension CloneDedup {
     /// The folders to look in, in keeper order. Read-only sources first: each CrossOver app and Highball's own
     /// engines, which belong to CodeWeavers and Highball (and may hold the user's own edits), so their files are
     /// only cloned from, never replaced. Then what the app installs or creates: add-ons (the D3DMetal store is the
-    /// source of its own clones), runners, the bridge, each Steam library's prefix templates and game prefixes.
-    /// CrossOver's own bottles are not looked at: they are CrossOver's. [Claude Opus 5.5, 2026-12-12]
+    /// source of its own clones), runners and the bridge. Installed Wine files only: prefixes, prefix templates and
+    /// CrossOver's bottles are left out (the user's call, 2026-12-12). [Claude Opus 5.5, 2026-12-12]
     static func appRoots(
         support: URL = SupportPaths.support,
         runners: URL = SupportPaths.runners,
         highballHome: URL = HighballSource.home(),
-        crossOver: [URL] = CrossOverSource.discover().map(\.bundle),
-        libraries: [SteamLibrary] = PrefixStore.libraries()
+        crossOver: [URL] = CrossOverSource.discover().map(\.bundle)
     ) -> [Root] {
         let fm = FileManager.default
         func children(_ folder: URL) -> [URL] {
@@ -52,20 +51,11 @@ extension CloneDedup {
         if fm.fileExists(atPath: bridge.path(percentEncoded: false)) {
             roots.append(Root(url: bridge, label: String(localized: "Steam bridge")))
         }
-        for library in libraries {
-            let templates = library.compatdata.appending(path: SupportPaths.prefixTemplateFolder)
-            if fm.fileExists(atPath: templates.path(percentEncoded: false)) {
-                roots.append(Root(url: templates, label: String(localized: "Prefix templates")))
-            }
-            for prefix in children(library.compatdata) where prefix.lastPathComponent != SupportPaths.prefixTemplateFolder {
-                roots.append(Root(url: prefix, label: String(localized: "Prefix \(prefix.lastPathComponent)")))
-            }
-        }
         return roots
     }
 
     /// Why a run must stop, or nil: a process running from one of the folders (a game's Wine, a wineserver kept
-    /// alive in a runner) or any wineserver at all, since a prefix's server may run from an engine elsewhere.
+    /// alive in a runner) or any wineserver at all, since a game's server may run from a copy of an engine elsewhere.
     /// Read-only roots do not count: nothing in them is replaced.
     /// Same `ps -axww -o comm=` reading as RunnerSetup.isRunning. Unreadable `ps` counts as busy. [Claude Opus 5.5, 2026-12-12]
     static func busyReason(roots: [Root], ps: String = "/bin/ps") -> String? {
@@ -183,7 +173,7 @@ extension CloneDedup {
                 }
                 Button(String(localized: "Not Now"), role: .cancel) { prompt.after = nil }
             } message: {
-                Text("\(prompt.after ?? "") finished. Engines, add-ons and prefixes may now hold identical copies of the same files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own. You can also do this later under Steam → Troubleshooting.")
+                Text("\(prompt.after ?? "") finished. Wine engines and add-ons may now hold identical copies of the same files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own. You can also do this later under Steam → Troubleshooting.")
             }
         }
     }
@@ -221,7 +211,7 @@ struct CloneDedupSection: View {
                 ) { Task { await status.shareIdenticalFiles(checkOnly: true) } },
                 action: StatusAction(
                     label: String(localized: "Share"),
-                    help: String(localized: "Make identical files in engines, add-ons and prefixes APFS clones of one copy."),
+                    help: String(localized: "Make identical files in the installed Wine engines and add-ons APFS clones of one copy."),
                     isEnabled: status.isIdle
                 ) { Task { await status.shareIdenticalFiles(checkOnly: false) } }
             )
@@ -231,7 +221,7 @@ struct CloneDedupSection: View {
     }
 
     private var value: String {
-        var parts = [String(localized: "Engines, add-ons and prefixes hold many identical Wine files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own when a game or an update writes to it.")]
+        var parts = [String(localized: "Installed Wine engines and add-ons hold many identical files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own when an update writes to it.")]
         if estimate >= 0 {
             parts.append(estimate > 0
                 ? String(localized: "Last check: about \(Int64(estimate).formatted(.byteCount(style: .file))) can be freed.")

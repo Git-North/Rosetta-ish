@@ -307,7 +307,7 @@ Fork-only files (upstream never edits them, so they never conflict):
   own Game Porting Toolkit disk image into `addons/d3dmetal` (see "D3DMetal, imported from Apple" below) and cloned into the
   engines. The Status rows (`D3DMetalRows`) are shown by `ForkAddonsSection`, so upstream's StatusView has no extra line.
 - `app/Sources/NotProtonApp/Fork/CloneDedup.swift`, `CloneDedupStatus.swift`: Troubleshooting → Disk space, which turns
-  identical files in engines, add-ons and prefixes into APFS clones of one copy (see "Sharing identical files" below).
+  identical files in installed Wine engines and add-ons into APFS clones of one copy (see "Sharing identical files" below).
 - `app/Sources/NotProtonApp/Fork/MetalSharpInstaller.swift`, this file, the fork's tests.
 
 Hooks in upstream's files (what to re-check after each upstream merge):
@@ -505,14 +505,15 @@ downloads nothing itself: the user gets the disk image from Apple in the app and
 
 ## Sharing identical files (added 2026-12-12)
 
-Troubleshooting → Disk space → **Check** counts, **Share** shares. After an engine, add-on or D3DMetal install, update or
+Troubleshooting → Disk space → **Check** counts, **Share** shares identical files in the installed Wine engines and
+add-ons. After an engine, add-on or D3DMetal install, update or
 reinstall (`CloneDedup.offer(after:)`, hooked in `SystemStatus.perform`), the app asks "Share identical Wine files?";
 "Not Now" changes nothing. Nothing is shared in the background.
 
 `CloneDedup.appRoots`, in keeper order: read-only sources first (each CrossOver app found by `CrossOverSource.discover`,
-Highball's `engines/*`), then `addons/`, `runners/*`, `bridge/`, each Steam library's `compatdata/notproton-template` and
-game prefixes. Read-only means cloned from, never replaced: those belong to CodeWeavers and Highball and may hold the
-user's own edits. CrossOver's own bottles are not looked at.
+Highball's `engines/*`), then `addons/`, `runners/*`, `bridge/`. Read-only means cloned from, never replaced: those belong
+to CodeWeavers and Highball and may hold the user's own edits. Installed Wine files only: prefixes, prefix templates and
+CrossOver's bottles are not looked at (the user's call, 2026-12-12).
 
 - Finding duplicates, cheapest first: volume and size from metadata; SHA-256 of the first and last 16 KiB (files of
   32 KiB or less are hashed whole); full SHA-256 only for what still matches. Files that share an APFS clone ID are read
@@ -533,8 +534,7 @@ user's own edits. CrossOver's own bottles are not looked at.
   root runs (`ps`, rechecked every 2 s while sharing), skips files a process holds open (libproc), skips a writable root
   on a volume without clones. Leftover temporaries from an interrupted run are deleted at the next Share.
 - Installs already clone (`FileManager.copyItem` and `cp -c` everywhere big trees are copied), so no install path changed.
-  What still makes full copies: wineboot filling a new template's `system32`/`syswow64` from the engine, archives unpacked
-  by MetalSharp/Whisky installs, and old prefixes kept as `pfx.previous-*`. Share covers those after the fact.
+  What still makes full copies: archives unpacked by MetalSharp/Whisky installs. Share covers those after the fact.
 - Existing hardlink left as it was: the per-game Game Mode loader (`ln "$WINELOADER" "$loader_macos/wine"` in
   `compat_run.sh`) is a hardlink to the runner's loader. Nothing writes to it today; if something ever signs or patches
   that loader in place, it would change the runner's copy too. A `cp -c` there would be the clone-safe form.
