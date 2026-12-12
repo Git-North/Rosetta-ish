@@ -105,7 +105,24 @@ enum CompactBackup {
         return name
     }
 
-    static func archive(_ prefix: WinePrefix, now: Date) throws -> URL {
+    // What a .tar.xz of a linked prefix does with its links, from the two boxes on the Backups page. Following
+    // wins over bundling, since an archive of real files needs no master. [Claude Opus 5.5, 2026-12-13]
+    enum ArchiveLinks: Equatable, Sendable {
+        case keep          // links only; a note keeps the master
+        case bundleMaster  // the master folder goes in the same archive, links point at it
+        case follow        // the master's files are stored in place of the links
+    }
+
+    static let bundleMasterKey = "CompactBackupArchiveBundlesMaster"
+    static let followLinksKey = "CompactBackupArchiveFollowsLinks"
+
+    static var archiveLinks: ArchiveLinks {
+        let defaults = UserDefaults.standard
+        if defaults.bool(forKey: followLinksKey) { return .follow }
+        return defaults.bool(forKey: bundleMasterKey) ? .bundleMaster : .keep
+    }
+
+    static func archive(_ prefix: WinePrefix, now: Date, links: ArchiveLinks = archiveLinks) throws -> URL {
         let fm = FileManager.default
         let name = uniqueName(stamp(now)) {
             fm.fileExists(atPath: prefix.root.appending(path: $0 + archiveSuffix).path(percentEncoded: false))
@@ -119,17 +136,79 @@ enum CompactBackup {
         // the launcher's cleanup keeps that master. Written first, so no archive is ever without it.
         // [Claude Opus 5.5, 2026-12-12]
         let note = masterNote(for: destination)
-        if let master = LinkedPrefix.masterID(of: prefix.pfx) {
+        let scratch = fm.temporaryDirectory.appending(path: "rosetta-ish-archive-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: scratch) }
+        let contents = try archiveContents(prefix, links: links, scratch: scratch)
+        if contents.needsMaster, let master = LinkedPrefix.masterID(of: prefix.pfx) {
             try Data((master + "\n").utf8).write(to: note)
         }
         do {
-            try compress(folder: prefix.root, item: "pfx", into: partial)
+            try compress(tarArguments: contents.arguments, into: partial)
             try fm.moveItem(at: partial, to: destination)
         } catch {
             try? fm.removeItem(at: note)
             throw error
         }
         return destination
+    }
+
+    // The tar arguments for each way of handling links, and whether the result still needs the live master.
+    // Bundling: the prefix and its master are taken from compatdata and renamed to pfx/ and master/, and
+    // tar's -s also rewrites each link (one ../ fewer, master/ in place of the masters path), so the archive
+    // unpacks anywhere with working links. Following: the links are left out by anchored exclude patterns and
+    // the master's files go in under the same names through an mtree list (contents=). Why not tar -L: that
+    // follows every link, and dosdevices/z: points at /. [Claude Opus 5.5, 2026-12-13]
+    static func archiveContents(_ prefix: WinePrefix, links mode: ArchiveLinks, scratch: URL)
+        throws -> (arguments: [String], needsMaster: Bool) {
+        let fm = FileManager.default
+        let plain = (["-C", prefix.root.path(percentEncoded: false), "pfx"], LinkedPrefix.isLinked(prefix))
+        guard mode != .keep, let id = LinkedPrefix.masterID(of: prefix.pfx) else { return plain }
+        switch mode {
+        case .keep:
+            return plain
+        case .bundleMaster:
+            let compat = prefix.library.compatdata
+            let master = "\(LinkedPrefix.mastersFolder)/\(id)"
+            guard fm.fileExists(atPath: compat.appending(path: master).path(percentEncoded: false)) else { return plain }
+            let app = regexLiteral(prefix.appID), escaped = regexLiteral(master)
+            return ([
+                "-s", ",^\(app)/pfx/,pfx/,", "-s", ",^\(app)/pfx$,pfx,",
+                "-s", ",^\(escaped)/,master/,", "-s", ",^\(escaped)$,master,",
+                "-s", ",^\\(\\(\\.\\./\\)*\\)\\.\\./\(escaped)/,\\1master/,",
+                "-C", compat.path(percentEncoded: false), "\(prefix.appID)/pfx", master,
+            ], false)
+        case .follow:
+            let found = LinkedPrefix.links(in: prefix.pfx).filter { fm.fileExists(atPath: $0.target.path(percentEncoded: false)) }
+            guard !found.isEmpty else { return plain }
+            try fm.createDirectory(at: scratch, withIntermediateDirectories: true)
+            let excludes = scratch.appending(path: "excludes"), list = scratch.appending(path: "followed.mtree")
+            try Data(found.map { "^" + globLiteral("pfx/" + $0.relative) + "\n" }.joined().utf8).write(to: excludes)
+            var mtree = "#mtree\n"
+            for link in found {
+                let path = link.target.path(percentEncoded: false)
+                let mode = ((try? fm.attributesOfItem(atPath: path))?[.posixPermissions] as? Int ?? 0o644) & 0o777
+                mtree += "./np-followed/pfx/\(mtreeLiteral(link.relative)) type=file mode=\(String(mode, radix: 8)) contents=\(mtreeLiteral(path))\n"
+            }
+            try Data(mtree.utf8).write(to: list)
+            return ([
+                "-X", excludes.path(percentEncoded: false), "-s", ",^\\./np-followed/,,",
+                "-C", prefix.root.path(percentEncoded: false), "pfx", "@" + list.path(percentEncoded: false),
+            ], false)
+        }
+    }
+
+    static func regexLiteral(_ text: String) -> String {
+        text.map { "\\.[]*^$,".contains($0) ? "\\\($0)" : String($0) }.joined()
+    }
+
+    static func globLiteral(_ text: String) -> String {
+        text.map { "\\*?[".contains($0) ? "\\\($0)" : String($0) }.joined()
+    }
+
+    // mtree names: every byte outside a plain set as a three-digit octal escape, so spaces and = stay inside the name.
+    static func mtreeLiteral(_ text: String) -> String {
+        let plain = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/._-+,:@~".utf8)
+        return text.utf8.map { plain.contains($0) ? String(UnicodeScalar($0)) : "\\" + String(format: "%03o", $0) }.joined()
     }
 
     // The hidden note beside an archive of a linked prefix: .pfx.previous-….tar.xz.master
@@ -154,14 +233,19 @@ enum CompactBackup {
 
     // Packs one item of a folder into an .xz-compressed tar at the highest compression on offer: tar piped
     // into xz -9e when xz is installed, otherwise tar's own xz at level 9. [Claude Opus 5.5, 2026-12-12]
+    // File flags are left out (--no-fflags). Why: followed or bundled master files carry their lock, which
+    // would make the unpacked copy undeletable. [Claude Opus 5.5, 2026-12-13]
     static func compress(folder: URL, item: String, into archive: URL, xz: String? = xzTool()) throws {
+        try compress(tarArguments: ["-C", folder.path(percentEncoded: false), item], into: archive, xz: xz)
+    }
+
+    static func compress(tarArguments: [String], into archive: URL, xz: String? = xzTool()) throws {
         let threads = xzThreads()
         guard let xz else {
             try Shell.check("/usr/bin/tar", [
-                "-cJf", archive.path(percentEncoded: false),
+                "-cJf", archive.path(percentEncoded: false), "--no-fflags",
                 "--options", "xz:compression-level=9,xz:threads=\(threads)",
-                "-C", folder.path(percentEncoded: false), item,
-            ])
+            ] + tarArguments)
             return
         }
         guard FileManager.default.createFile(atPath: archive.path(percentEncoded: false), contents: nil) else {
@@ -171,7 +255,7 @@ enum CompactBackup {
         defer { try? output.close() }
         let tar = Process(), pack = Process(), pipe = Pipe()
         tar.executableURL = URL(filePath: "/usr/bin/tar")
-        tar.arguments = ["-cf", "-", "-C", folder.path(percentEncoded: false), item]
+        tar.arguments = ["-cf", "-", "--no-fflags"] + tarArguments
         tar.standardOutput = pipe
         tar.standardError = FileHandle.nullDevice
         pack.executableURL = URL(filePath: xz)

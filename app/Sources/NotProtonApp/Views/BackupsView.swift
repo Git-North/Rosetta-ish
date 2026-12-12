@@ -20,6 +20,7 @@ struct BackupsView: View {
                 table
             }
         }
+        .safeAreaInset(edge: .top) { ArchiveLinkOptions(prefixes: model.prefixes) } // fork: Fork/ArchiveLinkOptions.swift [Claude Opus 5.5, 2026-12-13]
         .navigationTitle("Prefix Backups")
         .navigationSubtitle(summary)
         .safeAreaInset(edge: .bottom) {

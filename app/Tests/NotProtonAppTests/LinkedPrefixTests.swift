@@ -75,6 +75,60 @@ struct LinkedPrefixTests {
         #expect(!FileManager.default.fileExists(atPath: note.path(percentEncoded: false)))
     }
 
+    // Unpacks an archive into a fresh folder and returns it.
+    private func unpack(_ archive: URL, in dir: URL) throws -> URL {
+        let out = dir.appending(path: "out-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        try Shell.check("/usr/bin/tar", ["-xf", archive.path(percentEncoded: false), "-C", out.path(percentEncoded: false)])
+        return out
+    }
+
+    private func isLocked(_ url: URL) -> Bool {
+        var info = stat()
+        return lstat(url.path(percentEncoded: false), &info) == 0 && info.st_flags & UInt32(UF_IMMUTABLE) != 0
+    }
+
+    // Breaks if "Include the master folder" leaves the master out, writes absolute links, links that miss the
+    // bundled master, or keeps the master's lock on the unpacked files. [Claude Opus 5.5, 2026-12-13]
+    @Test("Bundling puts the master in the archive with relative links to it")
+    func archiveBundlesMaster() throws {
+        let dir = try scratchDirectory("linked-bundle")
+        defer { unlock(dir) }
+        let (prefix, _) = try linkedPrefix(in: dir)
+        let taken = try #require(PrefixStore.backupClock().date(from: "20260101-120000"))
+        let made = try CompactBackup.archive(prefix, now: taken, links: .bundleMaster)
+        #expect(!FileManager.default.fileExists(atPath: CompactBackup.masterNote(for: made).path(percentEncoded: false)))
+        let out = try unpack(made, in: dir)
+        let link = out.appending(path: "pfx/drive_c/windows/system32/kernel32.dll")
+        let text = try FileManager.default.destinationOfSymbolicLink(atPath: link.path(percentEncoded: false))
+        #expect(text == "../../../../master/drive_c/windows/system32/kernel32.dll")
+        #expect(try String(contentsOf: link, encoding: .utf8) == "kernel")
+        #expect(!isLocked(out.appending(path: "master/drive_c/windows/system32/kernel32.dll")))
+        #expect(try String(contentsOf: out.appending(path: "pfx/user.reg"), encoding: .utf8) == "save")
+    }
+
+    // Breaks if "Follow links" stores links, follows links that are not into the master (z: points at /),
+    // or keeps the master's lock on the unpacked files. [Claude Opus 5.5, 2026-12-13]
+    @Test("Following stores the master's files in place of the links and nothing else")
+    func archiveFollowsLinks() throws {
+        let dir = try scratchDirectory("linked-follow")
+        defer { unlock(dir) }
+        let (prefix, _) = try linkedPrefix(in: dir)
+        let devices = prefix.pfx.appending(path: "dosdevices")
+        try FileManager.default.createDirectory(at: devices, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(atPath: devices.appending(path: "z:").path(percentEncoded: false), withDestinationPath: "/")
+        let taken = try #require(PrefixStore.backupClock().date(from: "20260101-120000"))
+        let made = try CompactBackup.archive(prefix, now: taken, links: .follow)
+        #expect(!FileManager.default.fileExists(atPath: CompactBackup.masterNote(for: made).path(percentEncoded: false)))
+        let out = try unpack(made, in: dir)
+        let file = out.appending(path: "pfx/drive_c/windows/system32/kernel32.dll")
+        #expect(try file.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == false)
+        #expect(try String(contentsOf: file, encoding: .utf8) == "kernel")
+        #expect(!isLocked(file))
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: out.appending(path: "pfx/dosdevices/z:").path(percentEncoded: false)) == "/")
+        #expect(try String(contentsOf: out.appending(path: "pfx/user.reg"), encoding: .utf8) == "save")
+    }
+
     // Breaks if a git snapshot of a linked prefix stores links instead of files, or the files are not kept in
     // the library's shared store. [Claude Opus 5.5, 2026-12-12]
     @Test("A git snapshot holds the master's real files, kept once in the shared store")
@@ -123,6 +177,7 @@ struct LinkedPrefixTests {
         WINEPREFIX="$compat/100/pfx"; mkdir -p "$WINEPREFIX"; np_master_seed_tree "$WINEPREFIX"
         k="$WINEPREFIX/drive_c/windows/system32/kernel32.dll"
         [ -L "$k" ] && [ "$(cat "$k")" = kernel ] || { echo "not linked"; exit 1; }
+        case "$(readlink "$k")" in ../*) ;; *) echo "link not relative"; exit 1 ;; esac
         [ ! -L "$WINEPREFIX/drive_c/windows/system32/d3dx9_43.dll" ] || { echo "d3dx linked"; exit 1; }
         [ ! -L "$WINEPREFIX/drive_c/windows/win.ini" ] || { echo "ini linked"; exit 1; }
         if (echo bad > "$k") 2>/dev/null; then echo "write went through"; exit 1; fi
