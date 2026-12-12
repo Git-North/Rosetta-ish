@@ -197,6 +197,11 @@ final class PrefixesModel {
         }
     }
 
+    // fork: linked prefixes, see Fork/LinkedPrefix.swift [Claude Opus 5.5, 2026-12-12]
+    func makeIndependent(_ targets: [WinePrefix]) async {
+        _ = await eachInTurn(targets, { try LinkedPrefix.makeIndependent($0) }) { LinkedPrefix.outcome($0.map(\.prefix)) }
+    }
+
     @discardableResult
     func confirmRebuild(keepBackup: Bool = true) -> Task<Void, Never>? {
         guard case .rebuild(let targets, let tool) = pendingConfirmation else { return nil }

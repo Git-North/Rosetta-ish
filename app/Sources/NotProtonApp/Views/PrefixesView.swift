@@ -348,6 +348,8 @@ struct PrefixesView: View {
                 Button(PrefixPrompt.backUpButton(targets)) {
                     model.pendingConfirmation = .backUp(targets)
                 }
+                let linked = targets.filter(LinkedPrefix.isLinked) // fork: linked prefixes [Claude Opus 5.5, 2026-12-12]
+                if !linked.isEmpty { Button("Make Independent") { Task { await model.makeIndependent(linked) } } } // fork: linked prefixes, copies the master's files in [Claude Opus 5.5, 2026-12-12]
                 if model.tools.count > 1 {
                     Menu(PrefixPrompt.rebuildButton(targets)) { rebuildChoices(targets) }
                 } else {

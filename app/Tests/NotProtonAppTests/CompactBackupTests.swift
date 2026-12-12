@@ -21,6 +21,26 @@ struct CompactBackupTests {
         #expect(CompactBackup.plan(clones: false, git: nil, declined: true) == .archive)
     }
 
+    // Breaks if either way of packing (xz tool at -9e, or tar's own xz at level 9) loses files or is not
+    // real xz. [Claude Opus 5.5, 2026-12-12]
+    @Test("Both xz paths pack the prefix at the highest level and unpack whole", arguments: [true, false])
+    func bothXzPaths(useTool: Bool) throws {
+        let tool = CompactBackup.xzTool()
+        if useTool && tool == nil { return }
+        let dir = try scratchDirectory("compact-xz-\(useTool)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let prefix = try scratchPrefix(in: dir)
+        try fillPrefix(prefix)
+        let archive = dir.appending(path: "packed.tar.xz")
+        try CompactBackup.compress(folder: prefix.root, item: "pfx", into: archive, xz: useTool ? tool : nil)
+        let magic = try FileHandle(forReadingFrom: archive).read(upToCount: 6)
+        #expect(magic == Data([0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00]))
+        let out = dir.appending(path: "out")
+        try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        try Shell.check("/usr/bin/tar", ["-xf", archive.path(percentEncoded: false), "-C", out.path(percentEncoded: false)])
+        try expectSameAsFilled(out.appending(path: "pfx"))
+    }
+
     // Breaks if an archive is misnamed, unlisted, missing files, links or empty folders, or not deletable.
     @Test("An archive holds the whole prefix, is listed with its date, and deletes cleanly")
     func archiveRoundTrip() throws {
