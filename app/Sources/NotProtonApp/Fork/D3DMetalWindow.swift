@@ -294,10 +294,20 @@ struct D3DMetalWindowView: View {
         .task { if model.webView.url == nil { model.load() } }
     }
 
+    // Buttons on one line, the headline under them at full width. Why: beside four buttons it was cut after two
+    // lines, which hid the sign-in hint for an older version. [Claude Opus 5.5, 2026-12-12]
     private var header: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            buttons
+            Text(headline).font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(10)
+    }
+
+    private var buttons: some View {
         HStack(spacing: 10) {
             Button("Back") { close() }
-            Text(headline).font(.callout).foregroundStyle(.secondary).lineLimit(2)
             Spacer()
             // Older releases from Apple, the one Highball engines take marked. Off while a download or an
             // import runs, which a new request would cut short. [Claude Opus 5.5, 2026-12-12]
@@ -318,7 +328,6 @@ struct D3DMetalWindowView: View {
             }
             .fixedSize()
         }
-        .padding(10)
     }
 
     // Highball's major versions for the menu's mark; 3 until the engines are looked at [Claude Opus 5.5, 2026-12-12]
