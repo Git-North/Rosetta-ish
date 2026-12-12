@@ -546,10 +546,19 @@ How Rosetta-ish runs it:
   found on 2026-12-12, so the app links none; it comes to the user under CrossOver's licence. Whether running
   CrossOver's components from a Steam compatibility tool fits that licence is not settled; it is the same
   question for every CrossOver tool here.
-- Signatures: CrossOver's arm64 loader is signed by CodeWeavers (Developer ID) with Apple's
-  cross-architecture-support entitlement. The per-game copy that upstream's `install_game_runner` makes removes
-  that bundle's `_CodeSignature` seal and swaps its Info.plist; it leaves the binary's own signature alone and
-  re-signs only ad-hoc bundles. The crossarch tool adds nothing to this; it goes through the same path as FEX.
+- Signatures (changed 2026-12-12, the user's choice): CrossOver's arm64 loader is signed by CodeWeavers
+  (Developer ID) with Apple's cross-architecture-support entitlement through an `embedded.provisionprofile`. It
+  ships with no Info.plist and its signature binds none ("Info.plist=not bound"); its only sealed file is the
+  profile. Upstream's `install_game_runner` removed the copy's `_CodeSignature` and added Info.plist and
+  Resources. Now, for a loader `np_sealed_loader` accepts (signed, not ad-hoc, no bound Info.plist, valid), the
+  per-game copy keeps `_CodeSignature` and gets only an Info.plist (`np_seal_plist`): Game Mode
+  (`LSSupportsGameMode`), `LSUIElement`, and the game's name as a plain `CFBundleDisplayName` (lsappinfo showed
+  it names the running app without InfoPlist.strings). `codesign -v --strict` still passes on such a copy, and
+  the loader still starts. No Resources: they are sealed, so the icon comes from Wine, which sets the Dock icon
+  from the game's exe (`set_app_icon` in winemac.drv) once a window opens. Copies made earlier, without
+  `_CodeSignature`, are made again. Ad-hoc and unsigned loaders (and CrossOver's x86_64 side, which has no
+  wine.app) keep upstream's path. Not tested in Steam or a game: the Dock name and icon, Game Mode turning on,
+  and `NOTPROTON_GAME_MODE=0`, which sets a resource value on the bundle that might count against `--strict`.
 
 Not yet done: plugins with no `compatible_with` apply to `rosetta` and `fex` only (`conf.c` fallback and the panel's
 `cw`), so they skip crossarch tools, as they skip aarchx ones. Nothing has been run in Steam or a game.
