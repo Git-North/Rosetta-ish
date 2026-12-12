@@ -296,28 +296,38 @@ Fork-only files (upstream never edits them, so they never conflict):
   `variants/80-rosetta-ish.conf`, so the per-game switches (x87sidecar, KosmicKrisp, Khronos MoltenVK, Procyon's
   DXVK/MoltenVK settings) show in each game's properties in Steam through upstream's plugin system.
   `ForkAddonsSection` and `SystemStatus.download(_:)` are in `ForkStatus.swift`.
+- `app/Sources/NotProtonApp/Fork/WhiskyRunner.swift`, `WhiskyInstaller.swift`: Whisky's WineCX (runtime `whisky`, one
+  Rosetta tool `protonish-whisky-4.8.11`): the `RunnerBuild` with its loader and ntdll hashes, the two Steam-bridge
+  `NtdllPatch` entries (`WhiskyRunner.ntdllPatches`, reached through `ForkRunners.ntdllPatches`), `WhiskyRuntime`,
+  `RunnerInstaller.clone(fromWhisky:)`, `RunnerSetup.run(fromWhisky:)`, `RuntimeKind.shipsUnsignedLoader`, and the
+  installer for frankea/Whisky's release v4.8.11 (`Libraries.tar.gz`, pinned by SHA-256, unpacked with tar). Its
+  `WhiskySection` and `SystemStatus.downloadWhisky` are in `ForkStatus.swift`.
 - `app/Sources/NotProtonApp/Fork/MetalSharpInstaller.swift`, this file, the fork's tests.
 
 Hooks in upstream's files (what to re-check after each upstream merge):
 - `SupportedRunner.swift`: `case aarchx` and its `name`; `servedTools` in `tools(...)`; upstream's array renamed
   `upstreamBuilds`. When upstream adds a Highball release, it goes into `upstreamBuilds` and nothing conflicts.
-- `WineRuntime.swift`: `case metalsharp` and its `runtime` switch case.
+- `WineRuntime.swift`: `case metalsharp` and `case whisky`, each with its `runtime` switch case.
 - `SystemStatus.swift`: `runnerOutcome` and `requireInstallableContent` made internal; `templateFlavors` in the
   template size loop. `SupportPaths.swift`: `templateFlavors` in `prefixTemplates`.
-- `StatusView.swift`: two lines, `MetalSharpSection(snapshot: snapshot)` and `ForkAddonsSection()` after the
-  Highball section.
-- `RunnerPatcher.swift`: the `bringsSteamBridge` guard in `builtins(in:)`.
+- `StatusView.swift`: three lines, `MetalSharpSection(snapshot: snapshot)`, `WhiskySection(snapshot: snapshot)` and
+  `ForkAddonsSection()` after the Highball section.
+- `RunnerPatcher.swift`: the `bringsSteamBridge` guard in `builtins(in:)`, and `shipsUnsignedLoader` where only
+  Highball's loader used to get a fresh signature (`grantLoaderEntitlement`).
 - `NtdllPatcher.swift`: `patches(for:)` falls back to `ForkRunners.ntdllPatches` (CrossOver Preview 41428, which
   upstream doesn't pin yet). `Package.swift`: the three `detour*-fex-41428.bin` resources. `SupportedRunner.swift`:
   the two 41428 tool names in `toolPreference`. When upstream pins 41428, take upstream's and drop the fork's entry,
-  payloads and these three hooks.
+  payloads and these three hooks. `Package.swift` also lists the two Whisky payloads (`detour2-whisky-4811.bin`,
+  `detour32-whisky-4811.bin`).
 - `compat_run.sh`: one fork block right after `fi # highball` (MetalSharp env, AArchX wrappers, `refuse_without_aarchx`)
-  x87sidecar (`ROSETTA_X87_PATH` for Highball under Rosetta) and KosmicKrisp (`CX_LIBVULKAN` for Highball), ending
-  at `# end of fork block`, plus
+  x87sidecar (`ROSETTA_X87_PATH` for Highball under Rosetta) and KosmicKrisp (`CX_LIBVULKAN` for Highball and
+  Whisky), and a comment on why Whisky needs nothing else, ending at `# end of fork block`, plus
   single-line hooks in `refuse_without_rosetta`, after the Rosetta check, in
   `verify_runner`, in `install_game_runner`, and the `x87:` and `vulkan:` log lines next to `avx:`. The script is embedded into the dylib whole, so the fork block cannot
   live in its own file without changing upstream's build and its tests.
 - `compat.c` (`is_runtime`, `is_flavor`), `webpatch.c` (`runtimes[]`), `compatcheck.c` (the aarchx tool line).
+  `is_runtime` and `runtimes[]` list `whisky`.
+- `ForkCredits.swift`'s sentence about Whisky changes the About text, so its catalog key changed with it.
 - `Localizable.xcstrings`: the fork's strings; JSON sorted by key, so they merge like any other entries.
 - NOTICE and README: the fork's sections are separate paragraphs.
 
@@ -373,3 +383,50 @@ checks): the loader finds the driver and reports Vulkan 1.4.363 on the Apple GPU
 surface, device and 3-image swapchain work and an image is acquired. Highball's win32u honours `CX_LIBVULKAN`
 only with `CX_ACTIVE_GRAPHICS_BACKEND=wined3d`; without it Wine loads its own MoltenVK. Not yet tried: a game,
 DXVK on top, presenting frames.
+
+## Whisky Wine (runtime `whisky`, added 2026-12-12)
+
+What it is: frankea/Whisky release `v4.8.11`, asset `Libraries.tar.gz` (479,018,320 bytes, SHA-256
+`3eaf9e36…b852`, GitHub's digest, re-checked on this Mac). Wine 11.19 with CrossOver 26.3's changes (WineCX commit
+`9f3f644`), x86_64 only, run by Rosetta 2. Downloaded on the Status screen ("Whisky Wine"), never bundled.
+
+Layout of the archive (`Libraries/`): `Wine/{bin,lib,share}`, `DXVK/{x64,x32}` (1.10.3), `DXMT/{x64,x32}` (0.80),
+`WhiskyWineVersion.plist` (`gptkCapable`, versions). In `Wine/`: the loader is `lib/wine/x86_64-unix/wine`
+(unsigned; `bin/wine`, `bin/wine64`, `bin/wineloader` are symlinks to it), `bin/wineserver` is a real file, there is
+**no `i386-unix`** (new-style WoW64: 32-bit programs run through `x86_64-unix` and `i386-windows`), MoltenVK 1.4.2 is
+`lib/libMoltenVK.dylib`, GStreamer plug-ins and the libraries Wine links sit in `lib/` and are found through
+`@loader_path` rpaths, so no `DYLD_*` variables are needed. wine-mono and wine-gecko are in `share/wine`.
+`win32u.so` has `CX_LIBVULKAN` and `CX_ACTIVE_GRAPHICS_BACKEND`; `ntdll.so` has no `ROSETTA_X87_PATH` (so no
+x87sidecar) but does have `WINEMSYNC`. D3DMetal is not in the archive (`lib/external/README` says Whisky imports Apple's
+GPTK itself).
+
+How Rosetta-ish runs it:
+- Runner folder `runners/whisky-4.8.11/root` = the archive's `Wine/` plus `renderers/dxvk`, `renderers/dxmt` and
+  `WhiskyWineVersion.plist` (`RunnerInstaller.clone(fromWhisky:)`). The loader is recognised by its SHA-256.
+- The launch script's **default Rosetta path** already fits (x86_64-unix loader, `bin/wineserver`, per-game `wine.app`
+  clone, prefix user `crossover` linked to `steamuser`), so the fork block only has a comment for it. The Highball
+  launcher path is not used (no `highball-env`, no `runtime.env`).
+- The loader is unsigned, so `RunnerPatcher` signs it like Highball's (hardened runtime, `allow-dyld-environment-variables`,
+  `disable-library-validation`); the clean file is kept as `wine.notproton-orig`.
+- Steam bridge: `resolve.py` found the hook sites in both ntdll files; payloads `detour2-whisky-4811.bin` (832 bytes) and
+  `detour32-whisky-4811.bin` (1376 bytes) were built with `build.sh` / `build32.sh <ntdll.dll> whisky-4811` and applied
+  with `apply.py` to get the patched hashes. Both caves are in zero padding (no `.npdet` section). Our `lsteamclient`
+  builtins (built against Wine 11.15) replace the ones in the release, as for Highball.
+- KosmicKrisp: the block that sets `CX_LIBVULKAN` for Highball also covers `whisky`. Needs `CX_ACTIVE_GRAPHICS_BACKEND=wined3d`
+  as well, same as Highball.
+
+Not done:
+- **D3DMetal.** Highball's copy (`frameworks/renderer/d3dmetal/{wine,external}` in its runner) does not simply work for
+  Whisky: with `WINEDLLPATH_PREPEND` and `CX_APPLEGPTK_LIBD3DSHARED_PATH` pointing at it, a D3D11 test still loaded the prefix's
+  own builtin `d3d11.dll`/`dxgi.dll` (system32) and ran wined3d on Vulkan (feature level 9.3). Using it would need the
+  renderer-variant staging that Highball has (`RendererList`, `highball_environment`, the prefix recipe) generalised to
+  Whisky, plus a way to get Apple's files with the user's licence acceptance (today only `highball-env` does). Left off.
+- **DXVK and DXMT** from the archive are kept under `renderers/` but not wired in: neither has Wine's builtin marker, so each
+  would have to be copied into a prefix's system32 (Whisky's own approach).
+- **x87sidecar:** the Wine has no hook for it.
+- Not tried: a game, Steam, the Steam bridge inside a game, `highball`-style per-game environment, `WINEMSYNC` defaults.
+
+Tested outside Steam (2026-12-12, throwaway prefix): `wineboot -i`, `cmd.exe /c ver` (64-bit, `AMD64`) and
+`C:\windows\syswow64\cmd.exe` (32-bit, `x86`), with msync on and off, from the installed layout (patched ntdll, re-signed
+loader, our lsteamclient) and from a per-game `wine.app` clone with `DYLD_INSERT_LIBRARIES` (overlay shim) set; a mingw
+Vulkan check with KosmicKrisp (device and 3-image swapchain). `wineserver -k` run, prefixes deleted.

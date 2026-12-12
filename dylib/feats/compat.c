@@ -469,9 +469,11 @@ static int is_display(const char *s) {
 }
 
 // Wine runtimes this build of the dylib knows how to run. metalsharp: MetalSharp-Wine's arm64 app,
-// run by compat_run.sh's metalsharp branch. [Claude Sonnet 5.5, 2026-12-04]
+// run by compat_run.sh's metalsharp branch. whisky: Whisky's WineCX (x86_64, under Rosetta), the fork block
+// in compat_run.sh. [Claude Sonnet 5.5, 2026-12-04; whisky added by Claude Sonnet 5.5, 2026-12-12]
 static int is_runtime(const char *s) {
-    return s && (strcmp(s, "crossover") == 0 || strcmp(s, "highball") == 0 || strcmp(s, "metalsharp") == 0);
+    return s && (strcmp(s, "crossover") == 0 || strcmp(s, "highball") == 0 || strcmp(s, "metalsharp") == 0 ||
+                 strcmp(s, "whisky") == 0); // fork: whisky
 }
 
 // How a runner's loader is started. aarchx runs the x86_64 loader under ocerz -native instead of

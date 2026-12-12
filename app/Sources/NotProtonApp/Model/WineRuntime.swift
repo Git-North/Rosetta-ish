@@ -6,6 +6,7 @@ enum RuntimeKind: String, Sendable, CaseIterable {
     case crossover
     case highball
     case metalsharp // fork: MetalSharp-Wine, see Fork/ForkRunners.swift [Claude Sonnet 5.5, 2026-12-04]
+    case whisky // fork: Whisky's WineCX, see Fork/WhiskyRunner.swift [Claude Sonnet 5.5, 2026-12-12]
 }
 
 // What differs between Wine distributions: where things live, the environment they need,
@@ -30,6 +31,7 @@ extension RuntimeKind {
         case .crossover: CrossOverRuntime()
         case .highball: HighballRuntime()
         case .metalsharp: MetalSharpRuntime()
+        case .whisky: WhiskyRuntime() // fork: Fork/WhiskyRunner.swift [Claude Sonnet 5.5, 2026-12-12]
         }
     }
 }

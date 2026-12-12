@@ -65,11 +65,78 @@ struct MetalSharpSection: View {
         }
     }
 
-    // Same as StatusView's private buildSize, which this view cannot reach. [Claude Opus 5.5, 2026-12-11]
-    private func buildSize(_ build: String) -> String? {
-        guard let runner = status.runnerSizes[build] else { return nil }
-        let flavors = SupportedRunners.build(id: build)?.tools.map(\.flavor) ?? []
-        return StatusView.sizeText(runner: runner, templates: status.templateSizes[build] ?? [:], flavors: flavors)
+    private func buildSize(_ build: String) -> String? { forkBuildSize(build, status: status) }
+}
+
+// Same as StatusView's private buildSize, which the fork's views cannot reach. Shared by the MetalSharp and
+// Whisky sections. [Claude Opus 5.5, 2026-12-11; shared by Claude Sonnet 5.5, 2026-12-12]
+@MainActor
+private func forkBuildSize(_ build: String, status: SystemStatus) -> String? {
+    guard let runner = status.runnerSizes[build] else { return nil }
+    let flavors = SupportedRunners.build(id: build)?.tools.map(\.flavor) ?? []
+    return StatusView.sizeText(runner: runner, templates: status.templateSizes[build] ?? [:], flavors: flavors)
+}
+
+extension SystemStatus {
+    // Downloads Whisky's Libraries.tar.gz into a scratch folder, copies its Wine tree out as a runner and
+    // removes the scratch folder (the runner's files are clones, so they outlive it). Why a temporary folder:
+    // the unpacked release is 1.3 GB nobody needs afterwards. Same steps as downloadMetalSharp.
+    // [Claude Sonnet 5.5, 2026-12-12]
+    func downloadWhisky(replacingExisting: Bool = false) async {
+        await perform(from: WhiskyInstaller.step) { progress in
+            guard let build = WhiskyInstaller.build else {
+                throw StepFailure(step: WhiskyInstaller.step,
+                                  detail: String(localized: "This build of Rosetta-ish supports no Whisky Wine release."))
+            }
+            let work = FileManager.default.temporaryDirectory.appending(path: "protonish-whisky")
+            defer { try? FileManager.default.removeItem(at: work) }
+            let libraries = try await WhiskyInstaller.fetch(into: work) { progress($0.label) }
+            let lock = try DeploymentContent.acquireInstallationLock()
+            defer { lock.release() }
+            try await requireInstallableContent()
+            let result = try await Task.detached(priority: .userInitiated) {
+                try RunnerSetup.run(fromWhisky: libraries, build: build, replacingExisting: replacingExisting) {
+                    progress($0.label)
+                }
+            }.value
+            return runnerOutcome(result)
+        }
+    }
+}
+
+// One section for the pinned Whisky release: download it, or reinstall or repair the copy. Same states as the
+// MetalSharp row. Hook: StatusView's list, after the MetalSharp section. Why the D3DMetal sentence: the
+// release has none (Apple's licence), so DirectX 12 games need another runner. [Claude Sonnet 5.5, 2026-12-12]
+struct WhiskySection: View {
+    let snapshot: StatusSnapshot
+    @Environment(SystemStatus.self) private var status
+
+    var body: some View {
+        Section {
+            if let build = WhiskyInstaller.build {
+                let copy = SystemStatus.highballCopy(build.id, installed: snapshot.installedRunners, runner: snapshot.runner)
+                let size = WhiskyInstaller.release.bytes.formatted(.byteCount(style: .file))
+                let value: String = switch copy {
+                case .notSetUp: String(localized: "Not installed. Whisky's open-source Wine, CrossOver 26.3's changes on Wine 11.19 with Whisky's fixes, run by Rosetta 2. It has no D3DMetal. Rosetta-ish downloads it from GitHub (\(size)).")
+                case .ready: String(localized: "Ready. Pick \(build.tools.first?.display ?? "") under a game's Properties → Compatibility.")
+                case .needsRepair: String(localized: "Parts of the copy are missing.")
+                }
+                StatusRow(
+                    title: String(localized: "Whisky Wine \(build.releaseVersion)"),
+                    value: value,
+                    tone: copy == .ready ? .ok : (copy == .notSetUp ? .info : .warning),
+                    detail: build.id,
+                    trailing: copy == .notSetUp ? nil : forkBuildSize(build.id, status: status),
+                    action: StatusAction(
+                        label: copy == .notSetUp ? String(localized: "Download") : String(localized: "Reinstall"),
+                        isProminent: copy != .ready,
+                        isEnabled: status.canInstall
+                    ) { Task { await status.downloadWhisky(replacingExisting: copy != .notSetUp) } }
+                )
+            }
+        } header: {
+            Text("Whisky Wine (free, needs Rosetta)")
+        }
     }
 }
 

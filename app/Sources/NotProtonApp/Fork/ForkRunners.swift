@@ -8,6 +8,8 @@ import Foundation
 // [Claude Opus 5.5, 2026-12-11]
 enum ForkRunners {
     static let builds: [RunnerBuild] = [
+        // Whisky v4.8.11's WineCX, see Fork/WhiskyRunner.swift. [Claude Sonnet 5.5, 2026-12-12]
+        WhiskyRunner.build,
         // MetalSharp-Wine 11.12's arm64 app (Wine 11.22, FEX for x86 code; github.com/metalsharp/MetalSharp-Wine).
         // Nothing is patched: its ntdll has WineForge's Steam bridge built in, so no ntdll is pinned either;
         // the loader hash identifies the release. [Claude Sonnet 5.5, 2026-12-04]
@@ -53,6 +55,7 @@ enum ForkRunners {
     // Hook: NtdllPatcher.patches(for:). Values from resolve.py on 41428's own ntdll.dll files.
     // [Claude Opus 5.5, 2026-12-12]
     static let ntdllPatches: [String: [NtdllPatch]] = [
+        WhiskyRunner.build.id: WhiskyRunner.ntdllPatches, // [Claude Sonnet 5.5, 2026-12-12]
         "27.0.0.41428-fex": [
             NtdllPatch(
                 arch: .x86_64Windows,

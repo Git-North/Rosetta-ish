@@ -415,6 +415,7 @@ struct StatusView: View {
             }
 
             MetalSharpSection(snapshot: snapshot) // fork: Fork/ForkStatus.swift [Claude Opus 5.5, 2026-12-11]
+            WhiskySection(snapshot: snapshot) // fork: Fork/ForkStatus.swift [Claude Sonnet 5.5, 2026-12-12]
             ForkAddonsSection() // fork: Fork/ForkStatus.swift [Claude Opus 5.5, 2026-12-12]
 
             componentsSection(snapshot.payload)

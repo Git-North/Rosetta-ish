@@ -925,8 +925,8 @@ void np_webpatch_set_tool_builds(const char *const *names, const char *const *bu
 // runs on is whichever of these folders exists.
 #define NP_RUNNER_FOLDER "root"
 static int var_runner_dir(char *out, size_t size, const char *runners, const char *build) {
-    // metalsharp as in compat.c's is_runtime. [Claude Sonnet 5.5, 2026-12-04]
-    static const char *const runtimes[] = { "crossover", "highball", "metalsharp" };
+    // metalsharp and whisky as in compat.c's is_runtime. [Claude Sonnet 5.5, 2026-12-04; whisky 2026-12-12]
+    static const char *const runtimes[] = { "crossover", "highball", "metalsharp", "whisky" };
     for (size_t i = 0; i < sizeof runtimes / sizeof runtimes[0]; i++) {
         struct stat st;
         if (snprintf(out, size, "%s/%s-%s", runners, runtimes[i], build) >= (int)size) return 0;

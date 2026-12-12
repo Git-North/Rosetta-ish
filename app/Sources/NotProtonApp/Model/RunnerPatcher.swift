@@ -154,7 +154,7 @@ enum RunnerPatcher {
 
             // CrossOver's loaders carry entitlements to extend; only Highball's ships unsigned
             guard let base = existing.flatMap({ $0.isEmpty ? nil : $0 })
-                ?? (RuntimeKind.of(runner: root) == .highball ? freshEntitlements : nil)
+                ?? (RuntimeKind.of(runner: root).shipsUnsignedLoader ? freshEntitlements : nil) // fork: Highball and Whisky, Fork/WhiskyRunner.swift [Claude Sonnet 5.5, 2026-12-12]
             else {
                 throw StepFailure(
                     step: step,

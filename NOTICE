@@ -58,6 +58,20 @@ app and runs it as a separate program. Its own material is licensed under AGPL-3
 and its Steam bridge are LGPL-2.1-or-later, FEX is MIT, lsteamclient carries the Steamworks SDK
 license, and its other parts keep the licenses listed in its docs/LICENSES.md and share/licenses/.
 
+Whisky Wine
+===========
+
+The whisky compatibility tool runs the Wine from Whisky, https://github.com/frankea/Whisky (a fork of
+Whisky by Isaac Marovitz; the Whisky app is GPL-3.0), release v4.8.11, file Libraries.tar.gz. Rosetta-ish
+does not bundle or modify it: the app downloads the file from GitHub (pinned by SHA-256) at the user's
+request, copies the Wine tree out and runs it as a separate program (Rosetta-ish only signs the unsigned
+loader on the user's Mac and patches ntdll.dll copies, as it does for Highball). The Wine in it is WineCX,
+CrossOver 26.3's open-source changes on Wine 11.19, built by Whisky's CI from
+https://github.com/frankea/winecx-gptk (a mirror of dappermint/winecx-gptk); Wine and CrossOver's changes
+are LGPL-2.1-or-later. The archive carries no licence files. It also holds DXVK, DXMT, MoltenVK, wine-mono,
+wine-gecko and the libraries Wine links, each under its own project's licence; they are not changed. It
+holds no D3DMetal: that is Apple's, not redistributable, and Rosetta-ish does not fetch it for this tool.
+
 AArchX
 ======
 
@@ -82,7 +96,7 @@ Modified by Rosetta-ish contributors, 2026. Rosetta-ish is a fork of Proton-ish
 (https://github.com/MagnusPladsen/Proton-ish) and is not affiliated with or endorsed by it.
 The modifications are licensed under GPLv3 and recorded in the git history of
 https://github.com/Git-North/Rosetta-ish; docs/FORK-RUNNERS.md describes them. They add the
-MetalSharp Wine and AArchX compatibility tools above, and optional add-on downloads.
+MetalSharp Wine, Whisky Wine and AArchX compatibility tools above, and optional add-on downloads.
 All licensing terms above continue to apply.
 
 None of the add-ons is bundled. When the user asks for one, Rosetta-ish downloads it from

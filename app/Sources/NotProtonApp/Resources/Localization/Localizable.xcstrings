@@ -5674,6 +5674,34 @@
         }
       }
     },
+    "Download Whisky Wine" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download Whisky Wine"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download Whisky Wine"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download Whisky Wine"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download Whisky Wine"
+          }
+        }
+      }
+    },
     "Download missing Valve binaries." : {
       "localizations" : {
         "de" : {
@@ -8698,6 +8726,34 @@
         }
       }
     },
+    "Not installed. Whisky's open-source Wine, CrossOver 26.3's changes on Wine 11.19 with Whisky's fixes, run by Rosetta 2. It has no D3DMetal. Rosetta-ish downloads it from GitHub (%@)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not installed. Whisky's open-source Wine, CrossOver 26.3's changes on Wine 11.19 with Whisky's fixes, run by Rosetta 2. It has no D3DMetal. Rosetta-ish downloads it from GitHub (%@)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not installed. Whisky's open-source Wine, CrossOver 26.3's changes on Wine 11.19 with Whisky's fixes, run by Rosetta 2. It has no D3DMetal. Rosetta-ish downloads it from GitHub (%@)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not installed. Whisky's open-source Wine, CrossOver 26.3's changes on Wine 11.19 with Whisky's fixes, run by Rosetta 2. It has no D3DMetal. Rosetta-ish downloads it from GitHub (%@)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not installed. Whisky's open-source Wine, CrossOver 26.3's changes on Wine 11.19 with Whisky's fixes, run by Rosetta 2. It has no D3DMetal. Rosetta-ish downloads it from GitHub (%@)."
+          }
+        }
+      }
+    },
     "Not set up" : {
       "localizations" : {
         "de" : {
@@ -11616,30 +11672,30 @@
         }
       }
     },
-    "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately." : {
+    "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately. A third runner uses the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) and needs Rosetta 2; it is downloaded at your request." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately."
+            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately. A third runner uses the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) and needs Rosetta 2; it is downloaded at your request."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately."
+            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately. A third runner uses the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) and needs Rosetta 2; it is downloaded at your request."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately."
+            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately. A third runner uses the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) and needs Rosetta 2; it is downloaded at your request."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately."
+            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately. A third runner uses the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) and needs Rosetta 2; it is downloaded at your request."
           }
         }
       }
@@ -14478,6 +14534,34 @@
         }
       }
     },
+    "The download has no Libraries folder with a Wine tree in it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download has no Libraries folder with a Wine tree in it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download has no Libraries folder with a Wine tree in it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download has no Libraries folder with a Wine tree in it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download has no Libraries folder with a Wine tree in it."
+          }
+        }
+      }
+    },
     "The engine downloaded, but Rosetta-ish cannot use it. Open Rosetta-ish's log for details." : {
       "localizations" : {
         "de" : {
@@ -14950,6 +15034,34 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "This build of Rosetta-ish supports no MetalSharp Wine release."
+          }
+        }
+      }
+    },
+    "This build of Rosetta-ish supports no Whisky Wine release." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This build of Rosetta-ish supports no Whisky Wine release."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This build of Rosetta-ish supports no Whisky Wine release."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This build of Rosetta-ish supports no Whisky Wine release."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This build of Rosetta-ish supports no Whisky Wine release."
           }
         }
       }
@@ -15678,6 +15790,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不支持版本 %@（支持：%@）"
+          }
+        }
+      }
+    },
+    "Whisky Wine %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine %@"
+          }
+        }
+      }
+    },
+    "Whisky Wine (free, needs Rosetta)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine (free, needs Rosetta)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine (free, needs Rosetta)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine (free, needs Rosetta)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine (free, needs Rosetta)"
           }
         }
       }

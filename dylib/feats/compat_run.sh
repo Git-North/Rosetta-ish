@@ -1828,10 +1828,13 @@ fi
 # driver, the loader is used and pointed at the driver alone, as dappermint's Whisky lane does; otherwise
 # the driver itself. Highball's win32u ignores CX_LIBVULKAN unless CX_ACTIVE_GRAPHICS_BACKEND=wined3d (tested
 # outside Steam 2026-12-12: without it Wine loaded its own MoltenVK, with it our loader and KosmicKrisp), so
-# that is set with it. Not yet tried inside a game. [Claude Opus 5.5, Claude Sonnet 5.5, 2026-12-12]
+# that is set with it. Not yet tried inside a game. Whisky's Wine (runtime whisky) reads the same two variables:
+# tested outside Steam 2026-12-12 with a mingw Vulkan check, the device and a 3-image swapchain came from
+# KosmicKrisp only with CX_ACTIVE_GRAPHICS_BACKEND=wined3d set. [Claude Opus 5.5, Claude Sonnet 5.5, 2026-12-12]
 np_kk_dir="$np_support/addons/kosmickrisp"
 np_kk_from=""
-if [ "$np_runtime" = highball ] && [ -z "${CX_LIBVULKAN-}" ] && [ -f "$np_kk_dir/libvulkan_kosmickrisp.dylib" ]; then
+if { [ "$np_runtime" = highball ] || [ "$np_runtime" = whisky ]; } && [ -z "${CX_LIBVULKAN-}" ] &&
+  [ -f "$np_kk_dir/libvulkan_kosmickrisp.dylib" ]; then
   case "${KOSMICKRISP-}:${NOTPROTON_KOSMICKRISP-}" in
     0:*) ;;
     1:*) np_kk_from="launch options" ;;
@@ -1845,6 +1848,10 @@ if [ "$np_runtime" = highball ] && [ -z "${CX_LIBVULKAN-}" ] && [ -f "$np_kk_dir
     export CX_LIBVULKAN="$np_kk_dir/libvulkan_kosmickrisp.dylib" CX_ACTIVE_GRAPHICS_BACKEND=wined3d
   fi
 fi
+# Whisky's WineCX (runtime whisky) needs nothing here: it takes the default Rosetta path above (x86_64-unix loader,
+# bin/wineserver, per-game wine.app clone), finds its libraries through @loader_path rpaths, and its prefix
+# user is "crossover" like CrossOver's. x87sidecar stays off for it (no patch 0012 in its Wine) and D3DMetal is
+# not in its release. [Claude Sonnet 5.5, 2026-12-12]
 # end of fork block
 export WINELOADER WINESERVER
 

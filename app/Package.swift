@@ -62,6 +62,9 @@ let package = Package(
                 .copy("Resources/detour2-fex-41428.bin"),
                 .copy("Resources/detour32-fex-41428.bin"),
                 .copy("Resources/detour64-fex-41428.bin"),
+                // fork: Whisky 4.8.11, see Fork/WhiskyRunner.swift [Claude Sonnet 5.5, 2026-12-12]
+                .copy("Resources/detour2-whisky-4811.bin"),
+                .copy("Resources/detour32-whisky-4811.bin"),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
