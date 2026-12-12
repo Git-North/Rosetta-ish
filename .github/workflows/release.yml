@@ -90,8 +90,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The tag is made as Git-North with GitHub's no-reply address, like every commit of the fork
+          git config user.name "Git-North"
+          git config user.email "72702125+Git-North@users.noreply.github.com"
           git tag -f -a "v$VERSION" -m "Prototype $VERSION"
           git push --force origin "v$VERSION"
           gh release delete "v$VERSION" --yes || true
