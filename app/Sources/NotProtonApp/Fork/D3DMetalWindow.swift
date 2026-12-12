@@ -140,6 +140,8 @@ final class D3DMetalDownload: NSObject {
             do {
                 let notes = try await Task.detached { () -> [String] in
                     try D3DMetalImporter.importImage(url)
+                    // Kept under its version too, for the version menu [Claude Opus 5.5, 2026-12-12]
+                    try? D3DMetalStore.keepInLibrary()
                     return D3DMetalStore.shareEverywhere()
                 }.value
                 phase = .done(notes)
@@ -363,6 +365,7 @@ enum D3DMetalWindow {
 
 // What the Status screen shows about the imported copy and how to get one. Shown by ForkAddonsSection.
 struct D3DMetalRows: View {
+    @Environment(SystemStatus.self) private var status
     @State private var revision = 0
 
     var body: some View {
@@ -381,5 +384,60 @@ struct D3DMetalRows: View {
             ) { D3DMetalWindow.show() }
         )
         .onReceive(NotificationCenter.default.publisher(for: .d3dMetalImported)) { _ in revision += 1 }
+        versionRow(current: source?.version)
+            // A copy imported before versions were kept gets listed once [Claude Opus 5.5, 2026-12-12]
+            .task {
+                guard D3DMetalStore.versions().isEmpty, D3DMetalStore.isComplete() else { return }
+                _ = try? await Task.detached { try D3DMetalStore.keepInLibrary() }.value
+                revision += 1
+            }
+    }
+
+    // The version menu: every imported Game Porting Toolkit version, and which one the engines use. Picking one
+    // makes it the copy in use and shares it again. [Claude Opus 5.5, 2026-12-12]
+    @ViewBuilder
+    private func versionRow(current: String?) -> some View {
+        let kept = D3DMetalStore.versions()
+        if !kept.isEmpty {
+            StatusRow(
+                title: String(localized: "Version in use"),
+                value: kept.count > 1
+                    ? String(localized: "Pick another imported version. Whisky Wine and Highball engines of the same major version switch with it; others keep their own.")
+                    : String(localized: "Import another version from Apple or a .dmg to choose between them here."),
+                menu: kept.map { version in
+                    StatusAction(
+                        label: version.version == current
+                            ? String(localized: "D3DMetal \(version.version) (in use)")
+                            : String(localized: "D3DMetal \(version.version)"),
+                        help: version.dmg,
+                        isEnabled: status.canInstall && version.version != current
+                    ) {
+                        Task {
+                            await status.useD3DMetal(version: version.version)
+                            revision += 1
+                        }
+                    }
+                },
+                menuLabel: current.map { String(localized: "D3DMetal \($0)") } ?? String(localized: "Pick a version")
+            )
+        }
+    }
+}
+
+extension SystemStatus {
+    // Makes a kept D3DMetal version the one in use and shares it with the engines again, as an import does.
+    // Under the installation lock like the other steps that change engines. [Claude Opus 5.5, 2026-12-12]
+    func useD3DMetal(version: String) async {
+        await perform(from: D3DMetalStore.step) { progress in
+            progress(String(localized: "Switching to D3DMetal \(version)…"))
+            let lock = try DeploymentContent.acquireInstallationLock()
+            defer { lock.release() }
+            let notes = try await Task.detached { () -> [String] in
+                try D3DMetalStore.use(version: version)
+                return D3DMetalStore.shareEverywhere()
+            }.value
+            NotificationCenter.default.post(name: .d3dMetalImported, object: nil)
+            return ([String(localized: "D3DMetal \(version) is in use.")] + notes).joined(separator: " ")
+        }
     }
 }
