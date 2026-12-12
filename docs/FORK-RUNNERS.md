@@ -520,7 +520,7 @@ user's own edits. CrossOver's own bottles are not looked at.
   template builds in progress (`*.building.*`) are left alone.
 - Same-named files (same last three path parts) in two roots with other bytes are never shared and are counted and
   logged (some 50): another engine version, or a file the user changed.
-- Each duplicate: checked unchanged (inode, size, ctime) and compared byte for byte with the keeper, then `clonefile` of
+- Each duplicate: checked unchanged since the scan (inode, size, ctime; no second byte compare), then `clonefile` of
   the keeper to `.<name>.rosettaish-dedup-<pid>` beside it, the target's own xattrs, ACL, mode, flags and times put on it
   (`copyfile` `COPYFILE_STAT|XATTR|ACL`, after clearing what came from the keeper), `renamex_np(RENAME_SWAP)`, a check that
   the old file was not written meanwhile (else swapped back), and the old file deleted. A new inode takes the name, so

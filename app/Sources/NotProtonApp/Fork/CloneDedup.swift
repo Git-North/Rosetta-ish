@@ -99,8 +99,7 @@ enum CloneDedup {
     /// Walks `roots` (not following symlinks, not leaving each root's volume) and finds identical files in four
     /// steps, cheapest first: group by volume and size from metadata; hash the first and last 16 KiB of one file
     /// per clone ID; take a full SHA-256 only of what still matches; files that share a clone ID already hold the
-    /// same bytes, so they are read once. No file is compared pairwise across the set; `replace` compares one
-    /// pair directly right before it swaps. Reads only. Why `minimumSize` 4096 by default: a smaller file fills one
+    /// same bytes, so they are read once. No file is compared pairwise across the set. Reads only. Why `minimumSize` 4096 by default: a smaller file fills one
     /// block either way, so it saves little and costs a rename per file. [Claude Opus 5.5, 2026-12-12]
     static func scan(
         _ roots: [Root],
@@ -292,7 +291,7 @@ enum CloneDedup {
     }
 
     /// Opens the scanned file with O_NOFOLLOW and checks it is still the scanned inode and size, so a file
-    /// swapped for a link after the scan is never read through the link. Shared by the hashes and the compare. [Claude Opus 5.5, 2026-12-12]
+    /// swapped for a link after the scan is never read through the link. Shared by the two hashes. [Claude Opus 5.5, 2026-12-12]
     private static func openScanned(_ entry: Entry) -> Int32? {
         let fd = open(entry.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else { return nil }
@@ -351,27 +350,6 @@ enum CloneDedup {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    /// Compares one pair byte for byte, right before `replace` swaps. Why, with SHA-256 already equal: the hash
-    /// was taken earlier, and this catches an edit or an update that landed since (a race, not a collision). [Claude Opus 5.5, 2026-12-12]
-    static func sameBytes(_ a: Entry, _ b: Entry) -> Bool {
-        guard a.size == b.size, let fa = openScanned(a) else { return false }
-        defer { close(fa) }
-        guard let fb = openScanned(b) else { return false }
-        defer { close(fb) }
-        let chunk = 1 << 20
-        let left = UnsafeMutableRawPointer.allocate(byteCount: chunk, alignment: 16)
-        let right = UnsafeMutableRawPointer.allocate(byteCount: chunk, alignment: 16)
-        defer { left.deallocate(); right.deallocate() }
-        var offset: Int64 = 0
-        while offset < a.size {
-            let count = Int(min(Int64(chunk), a.size - offset))
-            guard readFully(fa, left, count, at: off_t(offset)), readFully(fb, right, count, at: off_t(offset)),
-                  memcmp(left, right, count) == 0 else { return false }
-            offset += Int64(count)
-        }
-        return true
-    }
-
     // MARK: Apply
 
     /// Replaces every duplicate in `plan` with a clone of its group's keeper. `shouldStop` is asked before each
@@ -425,15 +403,15 @@ enum CloneDedup {
     /// the target's metadata, swap the two names atomically (renamex_np RENAME_SWAP), check the old copy was not
     /// written meanwhile (else swap back), then delete the old copy. A new inode takes the old name, so nothing is
     /// ever written into a file in place: a signed Mach-O keeps its signature, and a process that has the old file
-    /// open keeps reading the old inode. Before anything, the pair is compared byte for byte (`sameBytes`), so an
-    /// edit since the scan is never overwritten. `fault` lets tests fail a step. [Claude Opus 5.5, 2026-12-12]
+    /// open keeps reading the old inode. An edit since the scan is caught by `unchanged` (inode, size, ctime; macOS
+    /// moves ctime on every write and programs cannot set it back), so no second read of the bytes is needed; the
+    /// byte-for-byte compare was dropped on the user's call (2026-12-12). `fault` lets tests fail a step. [Claude Opus 5.5, 2026-12-12]
     static func replace(
         _ target: Entry, withCloneOf keeper: Entry, fault: (Stage) throws -> Void = { _ in }
     ) throws {
         guard target.writable else { throw Failure.system("Read-only folder, not replaced:", target.path, EPERM) }
         guard target.device == keeper.device else { throw Failure.system("Different volume:", target.path, EXDEV) }
         guard unchanged(target), unchanged(keeper) else { throw Failure.changed(target.path) }
-        guard sameBytes(keeper, target) else { throw Failure.changed(target.path) }
         let folder = (target.path as NSString).deletingLastPathComponent
         let name = (target.path as NSString).lastPathComponent
         let temporary = (folder as NSString).appendingPathComponent(".\(name)\(temporaryMarker)\(getpid())")

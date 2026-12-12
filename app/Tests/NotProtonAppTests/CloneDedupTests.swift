@@ -349,28 +349,6 @@ struct CloneDedupTests {
         #expect(plan.differing == 2)
     }
 
-    @Test("The byte compare right before the swap stops a replacement whose target changed since the scan")
-    func directCompareCatchesALateEdit() throws {
-        let (dir, roots) = try fixture("late")
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let runnerDLL = roots[1].url.appending(path: "lib/wine/x86_64-windows/kernel32.dll")
-        let group = try #require(CloneDedup.scan(Array(roots.prefix(2))).groups.first)
-        var edited = content
-        edited[content.count / 2] ^= 0x01
-        let handle = try FileHandle(forUpdating: runnerDLL)
-        handle.write(edited)
-        try handle.close()
-        // The same file as a fresh scan would see it, so only the byte compare can tell.
-        var info = stat()
-        #expect(lstat(path(runnerDLL), &info) == 0)
-        let late = CloneDedup.Entry(
-            path: path(runnerDLL), root: 1, writable: true, size: Int64(info.st_size), allocated: 0,
-            device: info.st_dev, inode: info.st_ino, cloneID: group.duplicates[0].cloneID,
-            ctime: info.st_ctimespec, mtime: info.st_mtimespec)
-        #expect(throws: CloneDedup.Failure.self) { try CloneDedup.replace(late, withCloneOf: group.keeper) }
-        #expect(try Data(contentsOf: runnerDLL) == edited)
-    }
-
     @MainActor
     @Test("The app asks after an engine or add-on install, not after other runs")
     func asksOnlyAfterInstalls() {
