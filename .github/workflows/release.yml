@@ -72,10 +72,66 @@ jobs:
           test "$actual" = "$BASE"
           make -s mincheck APP_BUNDLE=release/extracted/Rosetta-ish.app
           mv release/Rosetta-ish.zip "release/Rosetta-ish-$VERSION.zip"
+          (cd release && shasum -a 256 "Rosetta-ish-$VERSION.zip" > "Rosetta-ish-$VERSION.zip.sha256")
+
+      # One .torrent per release asset, each with the asset's GitHub download URL as a web seed (BEP 19, "url-list"),
+      # so a client can download it when there are no peers. Not private, so DHT and peer exchange work. A torrent
+      # matches only its own build. Why: same as Millennium's extra-inject-bundle.yml, which every Git-North release
+      # carries; the piece size is picked from the file size here because the app zip is much larger than Millennium's
+      # bundle. [Claude Opus 5.5, 2026-12-13]
+      - name: Create the torrents
+        id: torrents
+        shell: bash
+        env:
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          command -v mktorrent > /dev/null || brew install mktorrent
+          command -v aria2c > /dev/null || brew install aria2
+          command -v jq > /dev/null || brew install jq
+          base="https://github.com/${GH_REPO}/releases/download/v${VERSION}"
+          trackers=(
+            udp://tracker.opentrackr.org:1337/announce
+            udp://open.stealth.si:80/announce
+            udp://tracker.torrent.eu.org:451/announce
+          )
+          announce=()
+          for t in "${trackers[@]}"; do announce+=(-a "$t"); done
+          zip="Rosetta-ish-$VERSION.zip"
+          for asset in "$zip" "$zip.sha256"; do
+            torrent="release/${asset}.torrent"
+            rm -f "$torrent"
+            size=$(wc -c < "release/$asset" | tr -d ' ')
+            # About 1500 pieces or fewer: the smallest power of two from 16 (64 KiB) to 24 (16 MiB) that gets there.
+            l=16
+            while [ "$l" -lt 24 ] && [ $(( size / (1 << l) )) -gt 1500 ]; do l=$((l + 1)); done
+            mktorrent -l "$l" "${announce[@]}" -w "$base/$asset" -c "$GITHUB_SHA" -o "$torrent" "release/$asset"
+            info=$(aria2c -S "$torrent")
+            printf '%s\n' "$info"
+            grep -qxF "  1|./$asset" <<< "$info" ||
+              { echo "::error::$asset.torrent does not list the file $asset"; exit 1; }
+            # Not one pipe ending in grep -q: with pipefail, grep -q exiting early can fail the pipe (SC2337).
+            total=$(grep '^Total Length: ' <<< "$info" | tr -d ',')
+            grep -qF "($size)" <<< "$total" ||
+              { echo "::error::$asset.torrent does not have the size of $asset ($size bytes)"; exit 1; }
+            grep -qxF " $base/$asset" <<< "$info" ||
+              { echo "::error::$asset.torrent has no web seed for $base/$asset"; exit 1; }
+          done
+
+          # The magnet link in the release notes is for the app zip.
+          hash=$(aria2c -S "release/$zip.torrent" | sed -n 's/^Info Hash: //p')
+          [[ "$hash" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no info hash for $zip.torrent"; exit 1; }
+          magnet="magnet:?xt=urn:btih:${hash}&dn=${zip}"
+          for t in "${trackers[@]}"; do magnet+="&tr=$(jq -rn --arg v "$t" '$v | @uri')"; done
+          magnet+="&ws=$(jq -rn --arg v "$base/$zip" '$v | @uri')"
+          echo "magnet=${magnet}" >> "$GITHUB_OUTPUT"
 
       - name: Write the notes
         env:
           BASE: ${{ needs.version.outputs.base }}
+          VERSION: ${{ needs.version.outputs.version }}
+          MAGNET: ${{ steps.torrents.outputs.magnet }}
         run: |
           cat > release/notes.md <<NOTES
           **Prototype, not tested in Steam.** A build of Rosetta-ish, a fork of [Proton-ish](https://github.com/MagnusPladsen/Proton-ish) $BASE, from commit $GITHUB_SHA. Things may break; keep backups of your game prefixes.
@@ -83,6 +139,20 @@ jobs:
           The app is not notarized: the first time, open it from System Settings → Privacy & Security → Open Anyway. It has no automatic updates yet; download newer prototypes here.
 
           This fork's own changes are written with the help of Claude Code, Anthropic's AI coding tool.
+
+          **Download with BitTorrent**
+
+          The asset \`Rosetta-ish-$VERSION.zip.torrent\` downloads the app zip. It uses GitHub as a web seed, so it works with no peers:
+
+          \`\`\`sh
+          aria2c --seed-time=0 https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/Rosetta-ish-$VERSION.zip.torrent
+          \`\`\`
+
+          Magnet link for the same zip. It doesn't include the torrent's file details, so your client needs at least one peer to send them. If there may be no peers, use the .torrent file.
+
+          \`\`\`text
+          $MAGNET
+          \`\`\`
           NOTES
 
       - name: Publish the pre-release
@@ -97,4 +167,6 @@ jobs:
           git push --force origin "v$VERSION"
           gh release delete "v$VERSION" --yes || true
           gh release create "v$VERSION" "release/Rosetta-ish-$VERSION.zip" \
+            "release/Rosetta-ish-$VERSION.zip.sha256" \
+            "release/Rosetta-ish-$VERSION.zip.torrent" "release/Rosetta-ish-$VERSION.zip.sha256.torrent" \
             --title "$VERSION" --notes-file release/notes.md --prerelease
