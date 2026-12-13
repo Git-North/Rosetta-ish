@@ -1,0 +1,193 @@
+name: SonarQube
+
+# Static analysis with SonarQube: the C and Objective-C of the native parts
+# (through a compilation database from the Makefile build), the Swift app,
+# and the JavaScript, Python and shell in the tree. Settings that do not
+# depend on the server are in sonar-project.properties.
+# Why: the same workflow as Millennium's and WFInfo-ext's, which every
+# Git-North repository carries; adapted to this Makefile. [Claude Opus 5.5, 2026-12-13]
+#
+# - Pushes to main update the branch analysis.
+# - Pull requests are analyzed as pull requests. The job waits for the quality
+#   gate and fails when the gate fails, so the PR shows a red
+#   "SonarQube / analysis" check.
+# - C is analyzed only where the Makefile compiles it with clang (dylib/,
+#   plugin-host/, overlay-shim/, helpers/ownlaunch.c). The Wine-side code
+#   (ntdll-patch/, lsteamclient/, steam-shim/) is built with mingw inside the
+#   Wine trees, so it is not in the database and not analyzed.
+#
+# Authentication
+# - SonarQube Cloud (the default, free for public repositories) uses
+#   secretless analysis: the job gets a GitHub OIDC token and
+#   SonarSource/sonarqube-auth-action exchanges it for a project-scoped token
+#   that expires after 30 minutes. No SONAR_TOKEN secret is stored. Setup,
+#   once: the repository is imported into a SonarQube Cloud project through
+#   GitHub, Automatic Analysis is off for that project (Administration >
+#   Analysis Method), and the organization has Administration > Organization
+#   settings > Analysis > "Enable secretless analysis for GitHub Actions" on.
+#   The organization and project key come from that binding.
+# - A self-hosted SonarQube Server has no OIDC exchange. Set the repository
+#   variable SONAR_HOST_URL to its URL and the repository secret SONAR_TOKEN to
+#   a token with Execute Analysis permission. SONAR_PROJECT_KEY (variable,
+#   optional) overrides the project key (Git-North_Rosetta-ish).
+# - SONAR_RUNNER (repository variable, optional) sets the runner labels as
+#   JSON, e.g. ["self-hosted","macOS","ARM64"]; unset means xcode-27, the
+#   runner app.yml builds on. It applies to pushes and manual runs only: pull
+#   requests always use the hosted runner, so PR-controlled build code never
+#   runs on a persistent self-hosted machine.
+# - When the analysis cannot run (a PR from another repository in Cloud mode:
+#   GitHub gives it no OIDC token; or Server mode without SONAR_TOKEN) the job
+#   fails instead of passing, so the check never turns green without a
+#   quality-gate result.
+#
+# Third-party actions are pinned to a full commit SHA; the comment names the
+# release tag.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+concurrency:
+  group: sonarqube-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: read-only here; only the analysis job gets the OIDC
+# permission (see its own permissions block).
+permissions:
+  contents: read
+
+env:
+  # Keep equal to DOBBY_COMMIT in app.yml, so the two share the Dobby cache.
+  DOBBY_COMMIT: "5dfc8546954ce3b3198132ab13fddb89ee92cdd7"
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+
+jobs:
+  analysis:
+    name: analysis
+    runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.SONAR_RUNNER || '"xcode-27"') }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      pull-requests: read
+      # For the GitHub OIDC token that secretless analysis exchanges for a
+      # SonarQube Cloud token.
+      id-token: write
+    steps:
+      - name: Choose SonarQube Cloud or Server
+        id: mode
+        shell: bash
+        env:
+          SERVER_URL: ${{ vars.SONAR_HOST_URL }}
+          HAS_SERVER_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
+          # Not head.repo.fork: that is true for every PR here, because this
+          # repository is itself a fork.
+          FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          run=true
+          if [ -z "$SERVER_URL" ]; then
+            mode=cloud
+            if [ "$FORK_PR" = "true" ]; then
+              echo "::error::Pull requests from other repositories get no OIDC token, so secretless SonarQube Cloud analysis cannot run. Review the PR manually."
+              run=false
+            fi
+          else
+            mode=server
+            if [ "$HAS_SERVER_TOKEN" != "true" ]; then
+              echo "::error::SONAR_HOST_URL is set but the SONAR_TOKEN secret is not available (not set, or a pull request from another repository), so the analysis cannot run."
+              run=false
+            fi
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "SonarQube $mode, analysis runs: $run"
+          # Fail rather than pass without a quality-gate result.
+          [ "$run" = "true" ] || exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history, so new-code detection and blame work.
+          fetch-depth: 0
+
+      # Same Xcode as app.yml: the Makefile builds against the macOS 26 SDK.
+      - name: Select Xcode
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.0.app
+          clang --version
+
+      - name: Clone Dobby at the pinned commit
+        run: |
+          git clone --no-checkout https://github.com/jmpews/Dobby.git vendor/dobby
+          git -C vendor/dobby checkout "$DOBBY_COMMIT"
+
+      # Restore only: app.yml saves this cache. The key must match its key.
+      - name: Restore Dobby build cache
+        id: dobby-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build/dobby
+          key: dobby-xcode-27-${{ env.DOBBY_COMMIT }}-${{ runner.arch }}
+
+      # Built without the wrapper below: Dobby is vendored and excluded from
+      # the analysis, so its compiles need not be in the database.
+      - name: Build Dobby
+        if: steps.dobby-cache.outputs.cache-hit != 'true'
+        run: make dobby
+
+      # The C/C++ analyzer reads build/compile_commands.json. The Makefile has
+      # no option for it, so CC is pointed at a wrapper that has clang record
+      # every compile, and the entries are merged afterwards.
+      - name: Build the native parts and record the compile commands
+        env:
+          CC_JSON_DIR: ${{ runner.temp }}/cc-json
+        run: |
+          make CC="$GITHUB_WORKSPACE/scripts/fork/cc-json.sh" dylib plugin-host overlay-shim npload patchcheck ownlaunch
+          python3 scripts/fork/merge-cc-json.py "$CC_JSON_DIR" build/compile_commands.json
+
+      # Pull requests wait for the quality gate; the scan step fails when the
+      # gate fails.
+      - name: Quality gate arguments
+        id: gate
+        shell: bash
+        env:
+          IS_PR: ${{ github.event_name == 'pull_request' }}
+        run: |
+          if [ "$IS_PR" = "true" ]; then
+            echo "args=-Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600" >> "$GITHUB_OUTPUT"
+          else
+            echo "args=" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Right before the scan, because the token lasts 30 minutes.
+      - name: SonarQube Cloud authentication (OIDC)
+        if: steps.mode.outputs.mode == 'cloud'
+        id: auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+
+      - name: SonarQube Cloud scan
+        if: steps.mode.outputs.mode == 'cloud'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          # The auth action also exports it; passing the output keeps the
+          # dependency explicit.
+          SONAR_TOKEN: ${{ steps.auth.outputs.sonar-token }}
+        with:
+          args: >
+            -Dsonar.organization=${{ steps.auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
+            ${{ steps.gate.outputs.args }}
+
+      - name: SonarQube Server scan
+        if: steps.mode.outputs.mode == 'server'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+        with:
+          args: >
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'Git-North_Rosetta-ish' }}
+            ${{ steps.gate.outputs.args }}
