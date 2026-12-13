@@ -150,12 +150,28 @@ jobs:
           magnet+="&ws=$(jq -rn --arg v "$seed" '$v | @uri')"
           echo "magnet=${magnet}" >> "$GITHUB_OUTPUT"
 
+      # The notes follow the user's exact template (2026-12-13); only the version, commit, magnet link and previous
+      # tag are filled in. One change from it: the torrent address is github.com/.../releases/download/, because
+      # raw.githubusercontent.com does not serve release assets (it answered 404). [Claude Opus 5.5, 2026-12-13]
       - name: Write the notes
+        shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           BASE: ${{ needs.version.outputs.base }}
           VERSION: ${{ needs.version.outputs.version }}
           MAGNET: ${{ steps.torrent.outputs.magnet }}
         run: |
+          set -euo pipefail
+          # The prototype before this one, by version, for the Full Changelog link; the first one links its commits.
+          prev=$( { gh release list --limit 1000 --json tagName,isDraft \
+                      --jq '.[] | select(.isDraft | not) | .tagName | select(endswith("-prototype"))'
+                    echo "v$VERSION"; } | sort -u -V | grep -B1 -xF "v$VERSION" | grep -vxF "v$VERSION" || true)
+          if [ -n "$prev" ]; then
+            changelog="https://github.com/$GH_REPO/compare/$prev...v$VERSION"
+          else
+            changelog="https://github.com/$GH_REPO/commits/v$VERSION"
+          fi
           cat > release/notes.md <<NOTES
           **Prototype, not tested in Steam.** A build of Rosetta-ish, a fork of [Proton-ish](https://github.com/MagnusPladsen/Proton-ish) $BASE, from commit $GITHUB_SHA. Things may break; keep backups of your game prefixes.
 
@@ -163,7 +179,7 @@ jobs:
 
           Download \`Rosetta-ish-$VERSION.dmg\` below into Downloads (or with Harbor, further down), then run this in Terminal. It replaces any installed Rosetta-ish with this one and removes macOS's quarantine flag, which would otherwise block the app because it is not notarized:
 
-          \`\`\`sh
+          \`\`\`ruby
           hdiutil attach -nobrowse -mountpoint /tmp/rosetta-ish ~/Downloads/Rosetta-ish-$VERSION.dmg
           rm -rf /Applications/Rosetta-ish.app
           ditto /tmp/rosetta-ish/Rosetta-ish.app /Applications/Rosetta-ish.app
@@ -171,38 +187,34 @@ jobs:
           xattr -dr com.apple.quarantine /Applications/Rosetta-ish.app
           \`\`\`
 
-          The disk image also has \`install.sh\`, which does the same: open the image and run \`sh /Volumes/Rosetta-ish/install.sh\` in Terminal. If you would rather drag Rosetta-ish onto Applications, macOS blocks it the first time, because it is not notarized. Apple's guide [Safely open apps on your Mac](https://support.apple.com/en-us/102445) shows the way through:
-
-          1. Open Rosetta-ish once and close the alert.
-          2. Open System Settings → Privacy & Security, scroll down and click **Open Anyway** next to Rosetta-ish.
-          3. Confirm with **Open** when macOS asks again. After that it opens like any other app.
+          The disk image also has \`install.sh\`, which does the same: open the image and run \`sh /Volumes/Rosetta-ish/install.sh\` in Terminal. If you would rather drag Rosetta-ish onto Applications, macOS blocks it the first time, because it is not notarized. please follow
+          Apple's guide [Safely open apps on your Mac](https://support.apple.com/en-us/102445#openanyway). The website should jump to the tutorial.
 
           Homebrew is coming: Git-North will publish one tap for all its projects, and this page will show the brew command then. Rosetta-ish has no automatic updates yet; download newer prototypes here.
 
           This fork's own changes are written with the help of Claude Code, Anthropic's AI coding tool.
 
-          **Download with Harbor**
+          **Download via Bittorrent (Harbor as an Example)**
 
-          The asset \`Rosetta-ish-$VERSION.torrent\` has every file of this release. It uses GitHub as a web seed, so it downloads even when nobody else is sharing. Install [Harbor](https://github.com/thsnkhn/harbor), a free macOS download manager for torrents and magnet links (it needs macOS 15.6 or later):
+          The asset \`Rosetta-ish-$VERSION.torrent\` has every file of this release. It uses GitHub as a web seed, so it downloads even when nobody else is sharing. Install [Harbor](https://thsnkhn.github.io/harbor/), a free macOS download manager for torrents and magnet links (it needs macOS 15.6 or later):
 
-          \`\`\`sh
-          brew tap thsnkhn/harbor
-          brew install --cask harbor
-          \`\`\`
+          https://github.com/thsnkhn/harbor/blob/main/README.md#Download
 
           In Harbor, add this torrent address and download it:
 
-          \`\`\`text
-          https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/Rosetta-ish-$VERSION.torrent
+          \`\`\`http
+          https://github.com/$GH_REPO/releases/download/v$VERSION/Rosetta-ish-$VERSION.torrent
           \`\`\`
 
           Then run the Install commands above with the path Harbor saved the .dmg to in place of \`~/Downloads/Rosetta-ish-$VERSION.dmg\`.
 
           The magnet link for the same torrent works too, but it doesn't carry the file list, so Harbor needs at least one other person sharing to get it. With nobody sharing, use the torrent address.
 
-          \`\`\`text
+          \`\`\`http
           $MAGNET
           \`\`\`
+
+          **Full Changelog**: $changelog
           NOTES
 
       - name: Publish the pre-release
