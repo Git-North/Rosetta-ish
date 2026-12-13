@@ -129,7 +129,8 @@ The AI I used was Claude and its harness, Claude Code.
 > that need neither Rosetta 2 nor CrossOver, for the Macs after full Rosetta goes away (macOS 28):
 > **MetalSharp Wine** (arm64 Wine with FEX for x86 code) and **AArchX** (Proton-ish's Highball Wine started by AArchX's
 > `ocerz -native`). Neither has been tested in Steam yet. Everything below is Proton-ish's own README: its releases,
-> Homebrew cask, website and update feed are Proton-ish's, not this fork's. Rosetta-ish is not affiliated with or
+> Homebrew cask, website and update feed are Proton-ish's, not this fork's. Rosetta-ish's own cask is in Git-North's
+> tap: `brew tap git-north/tap`, `brew trust --tap git-north/tap`, `brew install --cask git-north/tap/rosetta-ish`, and `brew upgrade --cask git-north/tap/rosetta-ish` for a newer prototype. Rosetta-ish is not affiliated with or
 > endorsed by Proton-ish. How the fork is built: [docs/FORK-RUNNERS.md](docs/FORK-RUNNERS.md). Rosetta-ish stopped following Proton-ish on 2026-12-13 and uses names of its own for its support folder, Steam insert, logs and signing certificate; it copies your Proton-ish setup once and leaves Proton-ish untouched. Both apps can stay installed, but a Steam can be set up for only one of them at a time.
 >
 > With a CrossOver Preview that ships Apple's **CrossArchitecture** x86 translator (27.0.0.41428), Rosetta-ish also
