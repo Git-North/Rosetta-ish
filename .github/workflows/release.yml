@@ -83,17 +83,18 @@ jobs:
         run: |
           set -euo pipefail
           dmg="release/Rosetta-ish-$VERSION.dmg"
-          # hdiutil and Finder sometimes fail on hosted runners ("Resource busy"); a second try usually works.
+          # Disk images and Finder sometimes fail on hosted runners ("Resource busy"); a second try usually works.
           packaging/dmg/make-dmg.sh release/extracted/Rosetta-ish.app README.md "$dmg" "$RUNNER_TEMP/dmg" \
             || { sleep 10; packaging/dmg/make-dmg.sh release/extracted/Rosetta-ish.app README.md "$dmg" "$RUNNER_TEMP/dmg"; }
           mnt="$RUNNER_TEMP/dmg-check"
           mkdir -p "$mnt"
-          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mnt" "$dmg"
+          # diskutil image, not hdiutil, which macOS 27 deprecates; the runner has 27. [Claude Opus 5.5, 2026-12-13]
+          diskutil image attach --readOnly --nobrowse --mountPoint "$mnt" "$dmg" > /dev/null
           codesign --verify --strict "$mnt/Rosetta-ish.app"
           for f in README.md install.command .DS_Store .background/background.tiff; do
             [ -e "$mnt/$f" ] || { echo "::error::the disk image has no $f"; exit 1; }
           done
-          hdiutil detach -quiet "$mnt"
+          diskutil eject "$mnt" > /dev/null
           (cd release && shasum -a 256 "Rosetta-ish-$VERSION.dmg" > "Rosetta-ish-$VERSION.dmg.sha256")
 
       # One torrent per release with every file of that release (the disk image and its checksum), in a folder named
@@ -198,10 +199,11 @@ jobs:
           Run this in Terminal. It downloads the disk image into Downloads, replaces any installed Rosetta-ish with this one and removes macOS's quarantine flag, which would otherwise block the app because it is not notarized:
 
           \`\`\`ruby
-          curl -fL -o ~/Downloads/Rosetta-ish-$VERSION.dmg https://github.com/$GH_REPO/releases/download/v$VERSION/Rosetta-ish-$VERSION.dmg
-          hdiutil attach -nobrowse -mountpoint /tmp/rosetta-ish ~/Downloads/Rosetta-ish-$VERSION.dmg
+          d=~/Downloads/Rosetta-ish-$VERSION.dmg
+          curl -fL -o \$d https://github.com/$GH_REPO/releases/download/v$VERSION/Rosetta-ish-$VERSION.dmg
+          diskutil image attach --nobrowse --mountPoint /tmp/rosetta-ish \$d 2>/dev/null || hdiutil attach -nobrowse -mountpoint /tmp/rosetta-ish \$d
           rsync -a -I --delete /tmp/rosetta-ish/Rosetta-ish.app/ /Applications/Rosetta-ish.app/
-          hdiutil detach /tmp/rosetta-ish
+          diskutil eject /tmp/rosetta-ish
           xattr -dr com.apple.quarantine /Applications/Rosetta-ish.app
           \`\`\`
 
@@ -211,7 +213,7 @@ jobs:
           aria2c -x 8 -s 8 --allow-overwrite=true -d ~/Downloads -o Rosetta-ish-$VERSION.dmg https://github.com/$GH_REPO/releases/download/v$VERSION/Rosetta-ish-$VERSION.dmg
           \`\`\`
 
-          If you already downloaded the .dmg, skip the download line.
+          If you already downloaded the .dmg, skip the download line (keep the \`d=\` line), and eject the disk image first if it is open. The mount line uses \`diskutil image\` on macOS 26 and later and \`hdiutil\` on macOS 15, which has no \`diskutil image\`.
 
           **Method 3: The install script in the disk image**
 
@@ -237,7 +239,7 @@ jobs:
           https://github.com/$GH_REPO/releases/download/v$VERSION/Rosetta-ish-$VERSION.torrent
           \`\`\`
 
-          Then install it with Method 3 or 4, or with Method 2 without its download line and with the path Harbor saved the .dmg to in place of \`~/Downloads/Rosetta-ish-$VERSION.dmg\`.
+          Then install it with Method 3 or 4, or with Method 2 without its download line and with the path Harbor saved the .dmg to after \`d=\`.
 
           The magnet link for the same torrent works too, but it doesn't carry the file list, so Harbor needs at least one other person sharing to get it. With nobody sharing, use the torrent address.
 

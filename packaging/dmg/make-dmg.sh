@@ -4,6 +4,9 @@
 # keeps LZFSE unless LZMA is more than 7% smaller.
 # Why a read-write image first: Finder can only store the window layout (.DS_Store) on a writable volume; the
 # compressed images are converted from it afterwards. [Claude Opus 5.5, 2026-12-13]
+# Uses diskutil image and diskutil eject, not hdiutil, which macOS 27 deprecates; so it needs macOS 26 or later
+# to build (the runner has 27). diskutil image makes no HFS+ images, so the writable image is an APFS sparse
+# bundle. Why: the user asked for no deprecated commands. [Claude Opus 5.5, 2026-12-13]
 #
 # Usage: make-dmg.sh <Rosetta-ish.app> <README.md> <out.dmg> <work dir>
 set -euo pipefail
@@ -27,9 +30,10 @@ if [ -e "/Volumes/$volume" ]; then
   echo "error: /Volumes/$volume is already mounted; eject it first" >&2
   exit 1
 fi
-hdiutil create -quiet -volname "$volume" -srcfolder "$work/stage" -fs HFS+ -format UDRW -ov "$work/rw.dmg"
-device=$(hdiutil attach -readwrite -noverify -noautoopen "$work/rw.dmg" | awk '/Apple_HFS/ { print $1 }')
-trap 'hdiutil detach -quiet -force "$device" 2>/dev/null || true' EXIT
+diskutil image create from --format UDSB --volumeName "$volume" "$work/stage" "$work/rw.sparsebundle" > /dev/null
+# The first line names the image's own disk; ejecting it also removes the APFS container made for it.
+device=$(diskutil image attach "$work/rw.sparsebundle" | awk 'NR == 1 { print $1 }')
+trap 'diskutil eject force "$device" > /dev/null 2>&1 || true' EXIT
 # Finder lists a newly attached volume a moment later; asking before that fails with "Can't get disk" (-1728).
 for _ in $(seq 1 30); do
   [ "$(osascript -e "tell application \"Finder\" to exists disk \"$volume\"")" = true ] && break
@@ -68,11 +72,11 @@ EOF
 for _ in 1 2 3 4 5 6 7 8 9 10; do [ -f "/Volumes/$volume/.DS_Store" ] && break; sleep 1; done
 [ -f "/Volumes/$volume/.DS_Store" ] || { echo "error: Finder did not save the window layout" >&2; exit 1; }
 sync
-hdiutil detach -quiet "$device"
+diskutil eject "$device" > /dev/null
 trap - EXIT
 
-hdiutil convert -quiet "$work/rw.dmg" -format ULFO -o "$work/lzfse.dmg"
-hdiutil convert -quiet "$work/rw.dmg" -format ULMO -o "$work/lzma.dmg"
+diskutil image create from --format ULFO "$work/rw.sparsebundle" "$work/lzfse.dmg" > /dev/null
+diskutil image create from --format ULMO "$work/rw.sparsebundle" "$work/lzma.dmg" > /dev/null
 lzfse=$(stat -f %z "$work/lzfse.dmg")
 lzma=$(stat -f %z "$work/lzma.dmg")
 # LZMA's saving as a share of the LZFSE size, in tenths of a percent, so 70 means 7%.
