@@ -5,7 +5,7 @@
 > **MetalSharp Wine** (arm64 Wine with FEX for x86 code) and **AArchX** (Proton-ish's Highball Wine started by AArchX's
 > `ocerz -native`). Neither has been tested in Steam yet. Everything below is Proton-ish's own README: its releases,
 > Homebrew cask, website and update feed are Proton-ish's, not this fork's. Rosetta-ish is not affiliated with or
-> endorsed by Proton-ish. How the fork is built and kept in step with Proton-ish: [docs/FORK-RUNNERS.md](docs/FORK-RUNNERS.md).
+> endorsed by Proton-ish. How the fork is built: [docs/FORK-RUNNERS.md](docs/FORK-RUNNERS.md). Rosetta-ish stopped following Proton-ish on 2026-12-13 and uses names of its own for its support folder, Steam insert, logs and signing certificate; it copies your Proton-ish setup once and leaves Proton-ish untouched. Both apps can stay installed, but a Steam can be set up for only one of them at a time.
 >
 > With a CrossOver Preview that ships Apple's **CrossArchitecture** x86 translator (27.0.0.41428), Rosetta-ish also
 > offers a CrossArchitecture tool beside CrossOver's FEX and Rosetta ones. It uses the translator in place, from your
@@ -73,7 +73,7 @@ Proton-ish supports it fully alongside Highball's engine. The app shows this not
 Played a Highball game? Pick it under **Report a Game** on the **Status** page: highball-db's form opens in your
 browser with the game, the engine, its settings and your Mac filled in, marked as Proton-ish.
 
-Open an [issue](https://github.com/MagnusPladsen/Proton-ish/issues) with the game's `protonish-run.log` (in the game's
+Open an [issue](https://github.com/MagnusPladsen/Proton-ish/issues) with the game's `rosettaish-run.log` (in the game's
 prefix). The Steam integration, the setup and the launch are Proton-ish's, even when Highball's engine runs the game,
 so start here. If it turns out to be the engine, the issue will point you to the right place: highball-db for a game
 that also misbehaves in the Highball app, or [Highball's issues](https://github.com/gauthierpiarrette/highball/issues)

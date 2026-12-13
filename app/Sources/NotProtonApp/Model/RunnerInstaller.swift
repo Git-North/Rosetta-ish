@@ -1,4 +1,4 @@
-// Clones CrossOver's Wine runtime into ~/Library/Application Support/protonish/runners
+// Clones CrossOver's Wine runtime into ~/Library/Application Support/rosetta-ish/runners
 
 import Darwin
 import Foundation

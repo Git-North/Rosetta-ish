@@ -24,16 +24,16 @@ all Windows games** switch on the Status screen), so a Windows-only game just sh
 - **D3DMetal, DXMT, DXVK, WineD3D** in the game's Proton-ish options override it. The list only shows what the engine
   can run: D3DMetal appears once Apple's licence is accepted. WineD3D is a last resort and renders many games wrongly.
 - **DirectX 12-only games** (no DirectX 11 fallback) go to D3DMetal on Automatic, as in Highball. Without the licence
-  the game stays on DXMT and `protonish-run.log` points to **Enable D3DMetal…**.
+  the game stays on DXMT and `rosettaish-run.log` points to **Enable D3DMetal…**.
 - Per-game fixes from highball-db apply automatically: variables, DLL overrides and DXVK options at every launch;
   registry values, config files and engine DLLs once per prefix per database version, before the first launch
   (Portal 2's `autoexec.cfg`, Warframe's launcher override). A fix is never undone when a later database drops it;
   rebuild the prefix for a clean slate. Installers and winetricks steps (`.NET` for Assetto Corsa) are not applied yet.
 - **Fixes verified on another engine.** highball-db says which Wine engine a fix was checked on. By default a fix
-  checked on another engine line still applies, and `protonish-run.log` says so. The switch **Apply game fixes verified
+  checked on another engine line still applies, and `rosettaish-run.log` says so. The switch **Apply game fixes verified
   on other engines** in the Status screen turns that off; one game can override the switch with the Steam launch option
   `PROTONISH_RECIPE_OTHER_ENGINES=0` or `=1`.
-- `protonish-run.log` ends with a "renderer report": the Direct3D logs the game wrote, e.g. DXVK's version.
+- `rosettaish-run.log` ends with a "renderer report": the Direct3D logs the game wrote, e.g. DXVK's version.
 
 **Saves.** Highball's Wine names the Windows user after your Mac user, so Proton-ish links that name to
 `steamuser`, the profile Steam reads and syncs with Steam Cloud, the way NotProton links CrossOver's `crossover`.
@@ -86,8 +86,8 @@ Steam launches (a mod launcher, say), optionally from another folder.
 ## What Install changes
 
 - **Steam app:** Proton-ish adds its Steam Play code to Steam and re-signs it, which is why it needs App Management.
-- **Signing certificate:** the first install creates a "Proton-ish Local Signing" certificate in Proton-ish's own
-  keychain (`~/Library/Application Support/protonish/signing.keychain-db`) and signs Steam with it, so Steam keeps
+- **Signing certificate:** the first install creates a "Rosetta-ish Local Signing" certificate in Proton-ish's own
+  keychain (`~/Library/Application Support/rosetta-ish/signing.keychain-db`) and signs Steam with it, so Steam keeps
   its Accessibility permission across Proton-ish installs and updates, and when Install follows Repair Steam. No
   password prompt: Proton-ish holds that keychain's password.
 - **Steam's default tool:** the **Use Highball for all Windows games** switch sets Steam's default compatibility tool

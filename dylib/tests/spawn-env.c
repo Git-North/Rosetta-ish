@@ -58,7 +58,7 @@ static void survives(char *const envp[], const char *const want[], const char *w
 }
 
 // fork: the insert steam_osx and Steam Helper children get, as one entry at index `at`, or NULL
-// for "left alone". Fails when Millennium's hook pushes protonish.dylib out, or a path is doubled.
+// for "left alone". Fails when Millennium's hook pushes rosettaish.dylib out, or a path is doubled.
 // [Claude Opus 5.5, 2026-12-12]
 static void merges(char *const envp[], int at, const char *want, const char *what) {
     char **got = np_with_insert(envp);
@@ -110,7 +110,7 @@ static void prefers(char *const envp[], const char *runtime, cpu_type_t first, c
     }
 }
 
-#define NP_DYLIB "/Applications/Steam.app/Contents/MacOS/protonish.dylib"
+#define NP_DYLIB "/Applications/Steam.app/Contents/MacOS/rosettaish.dylib"
 #define OVERLAY  "/S/steamloader.dylib:/S/gameoverlayrenderer.dylib"
 
 int main(void) {
@@ -216,7 +216,7 @@ int main(void) {
     survives(compat_plain, NULL, "a compat launch without an insert is not copied");
 
     // fork: steam_osx and Steam Helper children get ours merged into an insert they already
-    // have, so Millennium's restarted CEF browser still loads protonish.dylib. [Claude Opus 5.5, 2026-12-12]
+    // have, so Millennium's restarted CEF browser still loads rosettaish.dylib. [Claude Opus 5.5, 2026-12-12]
 #define MILL "/M/millennium_hook.dylib"
     merges(plain, 2, "DYLD_INSERT_LIBRARIES=" NP_DYLIB, "a child without an insert gets ours added");
     char *mill[] = { (char *)"PATH=/bin", (char *)"DYLD_INSERT_LIBRARIES=" MILL, NULL };

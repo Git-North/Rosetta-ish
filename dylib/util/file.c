@@ -98,7 +98,8 @@ const char *np_home_dir(void) {
 }
 
 void np_support_path(char *buf, size_t bufsz, const char *home, const char *rel) {
-    static const char base[] = "/Library/Application Support/protonish";
+    // Support folder renamed from protonish to rosetta-ish. [Claude Sonnet 5.5, 2026-12-13]
+    static const char base[] = "/Library/Application Support/rosetta-ish";
     if (rel && rel[0])
         snprintf(buf, bufsz, "%s%s/%s", home, base, rel);
     else

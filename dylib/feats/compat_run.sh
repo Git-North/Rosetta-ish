@@ -17,7 +17,8 @@ case "$verb" in
     ;;
 esac
 
-np_support="$HOME/Library/Application Support/protonish"
+# Support folder renamed from protonish to rosetta-ish. [Claude Sonnet 5.5, 2026-12-13]
+np_support="$HOME/Library/Application Support/rosetta-ish"
 iconmaker="$np_support/iconmaker"
 ownlaunch="$np_support/ownlaunch"
 
@@ -385,7 +386,7 @@ np_display=$(sed -n 's/.*"display_name"[[:space:]]*"\(.*\)".*/\1/p' \
   "$np_tool_dir/compatibilitytool.vdf" 2>/dev/null | head -1) || np_display=""
 [ -n "$np_display" ] || np_display="CrossOver build ${np_build:-unknown}"
 if [ -n "$STEAM_COMPAT_DATA_PATH" ]; then
-  log="$STEAM_COMPAT_DATA_PATH/protonish-run.log"
+  log="$STEAM_COMPAT_DATA_PATH/rosettaish-run.log"
 else
   log=/dev/null
 fi
@@ -2045,7 +2046,7 @@ show_rebuild_failure() {
   exec 8>&- 9>&-
   answer=$(osascript - "$log" <<'APPLESCRIPT'
 on run argv
-  set answer to display alert "Prefix rebuild failed!" message ("Check protonish-run.log at " & (item 1 of argv) & ".") as critical buttons {"Open Log", "OK"} default button "OK"
+  set answer to display alert "Prefix rebuild failed!" message ("Check rosettaish-run.log at " & (item 1 of argv) & ".") as critical buttons {"Open Log", "OK"} default button "OK"
   return button returned of answer
 end run
 APPLESCRIPT
@@ -3409,7 +3410,7 @@ prepare_prefix_directory() {
       fi
     fi
     echo "=== interrupted prefix replacement needs recovery: $interrupted ===" >> "$log" 2>&1 || true
-    show_alert "Prefix recovery required" "An interrupted prefix replacement may hold saved games. Do not delete this prefix. Check its protonish-run.log for the recovery folder."
+    show_alert "Prefix recovery required" "An interrupted prefix replacement may hold saved games. Do not delete this prefix. Check its rosettaish-run.log for the recovery folder."
     exit 1
   done
   mkdir -p "$WINEPREFIX"
@@ -3828,7 +3829,7 @@ if [ -n "$STEAM_COMPAT_DATA_PATH" ]; then
   seed_prefix_from_template
   stage_step="profile layout"
   if ! lay_out_proton_profile; then
-    show_alert "Saved-game folders need attention" "Rosetta-ish left the conflicting files in place. Open this prefix's protonish-run.log for details before trying again."
+    show_alert "Saved-game folders need attention" "Rosetta-ish left the conflicting files in place. Open this prefix's rosettaish-run.log for details before trying again."
     exit 1
   fi
   [ "$verb" != waitforexitandrun ] || echo "video: RetinaMode=${NOTPROTON_RETINA:-0}" >> "$log" 2>&1 || true
@@ -4006,7 +4007,7 @@ if [ -d "$bridge_src" ] && [ -n "$WINEPREFIX" ]; then
       fi
     done
     if [ "$unstaged" -eq 1 ]; then
-      show_alert "Steam files could not be copied" "Rosetta-ish could not copy a file into this game's prefix. Open this prefix's protonish-run.log for details."
+      show_alert "Steam files could not be copied" "Rosetta-ish could not copy a file into this game's prefix. Open this prefix's rosettaish-run.log for details."
       exit 1
     fi
   fi
@@ -4024,12 +4025,12 @@ if [ -d "$bridge_src" ] && [ -n "$WINEPREFIX" ]; then
   if [ -f "$bridge_src/steam.exe" ] && ! cmp -s "$bridge_src/steam.exe" "$sys32_steam" \
     && ! place_bridge_file steam.exe "$sys32_steam"; then
     echo "=== could not copy steam.exe to $sys32_steam ===" >> "$log" 2>&1 || true
-    show_alert "Steam files could not be copied" "Rosetta-ish could not copy a file into this game's prefix. Open this prefix's protonish-run.log for details."
+    show_alert "Steam files could not be copied" "Rosetta-ish could not copy a file into this game's prefix. Open this prefix's rosettaish-run.log for details."
     exit 1
   fi
   verify_runner
   if ! install_lsteamclient_trigger; then
-    show_alert "Steam files could not be copied" "Rosetta-ish could not copy a file into this game's prefix. Open this prefix's protonish-run.log for details."
+    show_alert "Steam files could not be copied" "Rosetta-ish could not copy a file into this game's prefix. Open this prefix's rosettaish-run.log for details."
     exit 1
   fi
   install_legacy_steam_dll
@@ -4101,7 +4102,8 @@ fi
 [ -z "$game_name" ] && game_name=$(basename "$STEAM_COMPAT_INSTALL_PATH")
 [ -z "$game_name" ] && game_name="Steam Game"
 np_game_names
-loader_root="$HOME/Library/Application Support/protonish/launchers/$app_id"
+# Support folder renamed from protonish to rosetta-ish. [Claude Sonnet 5.5, 2026-12-13]
+loader_root="$HOME/Library/Application Support/rosetta-ish/launchers/$app_id"
 mkdir -p "$loader_root"
 loader_app="$loader_root/$bundle_name.app"
 find "$loader_root" -maxdepth 1 -name '.build.*' -mmin +60 -exec rm -rf {} + 2>/dev/null || true
@@ -4192,9 +4194,9 @@ if [ -z "$game_runner" ]; then
 #!/bin/sh
 $(np_handoff "$steam_url")
 export WINELOADER="$WINELOADER"
-wine_log="$loader_root/protonish-wine.log"
+wine_log="$loader_root/rosettaish-wine.log"
 exec > "\$wine_log" 2>&1
-shim="$HOME/Library/Application Support/protonish/overlay-shim.dylib"
+shim="$HOME/Library/Application Support/rosetta-ish/overlay-shim.dylib"
 if [ -n "\$STEAM_DYLD_INSERT_LIBRARIES" ]; then
   if [ -f "\$shim" ]; then
     export DYLD_INSERT_LIBRARIES="\$shim:\$STEAM_DYLD_INSERT_LIBRARIES"
@@ -4374,7 +4376,7 @@ elif install_game_runner; then
   install_bundle || { echo "game tile not installed" >> "$log" 2>&1 || true; rm -rf "$loader_work"; }
 else
   rm -rf "$loader_work"
-  show_alert "Couldn't start the game" "Rosetta-ish ran into an error. Please check the protonish-run.log in this game's prefix for details."
+  show_alert "Couldn't start the game" "Rosetta-ish ran into an error. Please check the rosettaish-run.log in this game's prefix for details."
   exit 1
 fi
 
@@ -4828,7 +4830,8 @@ elif [ -s "$game_mode_off" ]; then
 fi
 trap 'np_postexit_run "$?"' EXIT
 if [ -n "$game_runner" ]; then
-  shim="$HOME/Library/Application Support/protonish/overlay-shim.dylib"
+  # Support folder renamed from protonish to rosetta-ish. [Claude Sonnet 5.5, 2026-12-13]
+  shim="$HOME/Library/Application Support/rosetta-ish/overlay-shim.dylib"
   inserts="$STEAM_DYLD_INSERT_LIBRARIES"
   if [ -n "$STEAM_DYLD_INSERT_LIBRARIES" ] && [ -f "$shim" ]; then
     export NOTPROTON_OVERLAY_SHIM="$shim"
@@ -4858,7 +4861,7 @@ NP_FEAT_PAIRS
    # Can't use env here, it drops DYLD_INSERT_LIBRARIES
    while [ "${1#/}" = "$1" ]; do export "${1?}"; shift; done
    exec "$@") \
-    > "$loader_root/protonish-wine.log" 2>&1 &
+    > "$loader_root/rosettaish-wine.log" 2>&1 &
 else
   set -- --args "$shim_exe" "$@"
   # Prepended first so they end up last among the --env args since open keeps the last of a repeated name.
@@ -4915,6 +4918,6 @@ echo "=== game exited status=$status, killing wine prefix ===" >> "$log" 2>&1 ||
 kill_wine_prefix
 np_postexit_run "$status"
 [ -z "$STEAM_COMPAT_DATA_PATH" ] \
-  || record_session "$loader_root/protonish-wine.log" "$(($(date +%s) - np_started))" "$np_terminated"
+  || record_session "$loader_root/rosettaish-wine.log" "$(($(date +%s) - np_started))" "$np_terminated"
 echo "=== wine prefix killed, session ending ===" >> "$log" 2>&1 || true
 exit $status

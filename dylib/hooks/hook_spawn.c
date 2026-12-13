@@ -56,7 +56,7 @@ __attribute__((visibility("default"), used)) int notproton_insert_merges = 1;
 
 // fork: writes "DYLD_INSERT_LIBRARIES=<ours missing from theirs>:<theirs>" into out, or returns
 // NULL when every path of ours is already there. Why: Millennium sets its own child hook in that
-// variable, and skipping the child left its restarted CEF browser without protonish.dylib.
+// variable, and skipping the child left its restarted CEF browser without rosettaish.dylib.
 // Ours go first, as at launch. [Claude Opus 5.5, 2026-12-12]
 static char *np_merge_insert(const char *entry, char *out) {
     size_t key = strlen(NP_INSERT_KEY);

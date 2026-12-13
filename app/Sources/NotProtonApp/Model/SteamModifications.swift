@@ -5,7 +5,7 @@ struct SteamModifications: Sendable {
     let legacyRecord: URL
 
     static var shared: Self {
-        Self(file: SupportPaths.applicationSupport.appending(path: "protonish-steam-bundles.json"),
+        Self(file: SupportPaths.applicationSupport.appending(path: "rosettaish-steam-bundles.json"), // fork: was protonish-steam-bundles.json [Claude Sonnet 5.5, 2026-12-13]
              legacyRecord: DeploymentContent.record(beside: SupportPaths.deployedVersion))
     }
 
@@ -66,11 +66,12 @@ struct SteamModifications: Sendable {
         let environment = dictionary[SteamBundle.environmentKey] as? [String: Any] ?? [:]
         let insert = environment[SteamBundle.insertKey] as? String ?? ""
         let injected = insert.split(separator: ":").contains {
-            URL(filePath: String($0)).lastPathComponent == SupportPaths.dylibName
+            URL(filePath: String($0)).lastPathComponent == SupportPaths.dylibName || LegacyInsert.isReplaceable(String($0)) // fork: [Claude Sonnet 5.5, 2026-12-13]
         }
         let dylib = SupportPaths.Steam.deployedDylib(inBundle: app)
         if injected || environment[SteamBundle.controllerBlockKey] as? String == SteamBundle.controllerBlockValue
-            || files.fileExists(atPath: dylib.path(percentEncoded: false)) {
+            || files.fileExists(atPath: dylib.path(percentEncoded: false))
+            || LegacyInsert.hasOwnDylib(in: app) { // fork: [Claude Sonnet 5.5, 2026-12-13]
             return .modified
         }
         let signature = try Shell.run("/usr/bin/codesign", ["--verify", "--strict", app.path(percentEncoded: false)])

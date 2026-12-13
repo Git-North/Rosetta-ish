@@ -3,6 +3,19 @@
 What Proton-ish changes from [NotProton](https://github.com/NotProtonNot/NotProton), oldest first. Each release is
 on [Releases](https://github.com/MagnusPladsen/Proton-ish/releases).
 
+## Rosetta-ish (this fork)
+
+- 2026-12-13: Rosetta-ish shows its own name in the places you can see. The support folder is
+  `~/Library/Application Support/rosetta-ish`, Steam's insert is `rosettaish.dylib`, the logs are `rosettaish-run.log`,
+  `rosettaish-wine.log` and `rosettaish.log`, and the signing certificate is "Rosetta-ish Local Signing". An existing
+  install moves over by itself: the support folder is copied once at the first start (Proton-ish keeps its own), an old
+  Rosetta-ish `protonish.dylib` in Steam is replaced by Install, and a Proton-ish one is never removed, Install tells
+  you to remove it in Proton-ish. Steam is signed with the new certificate, so macOS asks for its privacy permissions
+  once more. The Steam tool ids still start with `protonish-` and the per-game sync marker, lock and template folder
+  keep their `notproton-` names: Steam's Cloud saves may depend on the tool name, and Proton-ish shares those files.
+- 2026-12-13: Upstream sync stopped: Rosetta-ish no longer follows Proton-ish. `scripts/fork/sync-upstream.sh` is gone;
+  `scripts/fork/rename.py` stays.
+
 ## Changes from upstream
 
 - 2026-10-14: Rebranded to Proton-ish (bundle ID `com.magnuspladsen.protonish`, support

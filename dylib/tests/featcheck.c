@@ -511,9 +511,9 @@ int main(void) {
     }
     // The 26.3 runner carries one slot. The FEX runner carries both, as a real one does,
     // which is why the slot a tool actually runs has to decide and not the directory.
-    make_dir("mkdir -p '%s/Library/Application Support/protonish/runners/"
+    make_dir("mkdir -p '%s/Library/Application Support/rosetta-ish/runners/"
              "crossover-26.3.0/root/lib/dxmt/x86_64-windows'%s", g_home, "");
-    make_dir("mkdir -p '%s/Library/Application Support/protonish/runners/"
+    make_dir("mkdir -p '%s/Library/Application Support/rosetta-ish/runners/"
              "crossover-27.0-fex/root/lib/dxmt/'{x86_64,aarch64}'-windows'%s",
              g_home, "");
     make_dir("mkdir -p '%s/trees/one/x86_64-windows'%s", g_home, "");
@@ -563,7 +563,7 @@ int main(void) {
 
     puts("== an i386 slot the FEX runner loads itself");
     clear_vars();
-    make_dir("mkdir -p '%s/Library/Application Support/protonish/runners/"
+    make_dir("mkdir -p '%s/Library/Application Support/rosetta-ish/runners/"
              "crossover-27.0-fex/root/lib/dxvk/'{i386,x86_64}'-windows'%s", g_home, "");
     make_dir("mkdir -p '%s/trees/dxvk/'{i386,x86_64}'-windows'%s", g_home, "");
     make_asset("trees/dxvk/i386-windows/d3d9.dll");
@@ -586,17 +586,17 @@ int main(void) {
     make_dir("mkdir -p '%s/trees/old/'{i386,x86_64}'-windows'%s", g_home, "");
     make_asset("trees/old/i386-windows/d3d11.dll");
     make_asset("trees/old/x86_64-windows/d3d11.dll");
-    make_dir("mkdir -p '%s/Library/Application Support/protonish/runners/"
+    make_dir("mkdir -p '%s/Library/Application Support/rosetta-ish/runners/"
              "crossover-27.0-fex/root/lib/dxmt/i386-windows'%s", g_home, "");
     write_var("oldx86.conf",
                "[oldx86]\nlabel = Old\nvariant = Backend\n"
                "src = trees/old\ndst = lib/dxmt\n");
     ok(strstr(vars_json(), "t:[\"protonish-26.3\",\"protonish-fex-rosetta\"]") != NULL,
        "an x86 tree with i386 in it is not offered to the FEX tool beside an arm64 slot");
-    make_dir("rmdir '%s/Library/Application Support/protonish/runners/"
+    make_dir("rmdir '%s/Library/Application Support/rosetta-ish/runners/"
              "crossover-27.0-fex/root/lib/dxmt/i386-windows'%s", g_home, "");
     clear_vars();
-    make_dir("mkdir -p '%s/Library/Application Support/protonish/runners/"
+    make_dir("mkdir -p '%s/Library/Application Support/rosetta-ish/runners/"
              "crossover-27.0-fex/root/lib/armonly/aarch64-windows'%s", g_home, "");
     make_dir("mkdir -p '%s/trees/armonly/aarch64-windows'%s", g_home, "");
     make_asset("trees/armonly/aarch64-windows/d3d11.dll");
@@ -607,7 +607,7 @@ int main(void) {
        "an arm64 tree is not offered to the Rosetta tool, even with no x86_64 slot");
     ok(strstr(vars_json(), ",b:") == NULL, "a folder that is no graphics backend's names none");
     clear_vars();
-    make_dir("mkdir -p '%s/Library/Application Support/protonish/runners/"
+    make_dir("mkdir -p '%s/Library/Application Support/rosetta-ish/runners/"
              "crossover-27.0-fex/root/lib/thirtytwo/i386-windows'%s", g_home, "");
     make_dir("mkdir -p '%s/trees/thirtytwo/i386-windows'%s", g_home, "");
     make_asset("trees/thirtytwo/i386-windows/d3d9.dll");
@@ -644,15 +644,15 @@ int main(void) {
 
     puts("== replacing wine's own files needs a build");
     clear_vars();
-    make_dir("mkdir -p '%s/Library/Application Support/protonish/runners/"
+    make_dir("mkdir -p '%s/Library/Application Support/rosetta-ish/runners/"
              "crossover-26.3.0/root/lib/wine/'{x86_64-windows,x86_64-unix}%s", g_home, "");
-    make_dir("mkdir -p '%s/Library/Application Support/protonish/runners/"
+    make_dir("mkdir -p '%s/Library/Application Support/rosetta-ish/runners/"
              "crossover-27.0-fex/root/lib/wine/'{x86_64,aarch64}'-windows'%s", g_home, "");
     make_asset("trees/winefix/x86_64-windows/win32u.dll");
     write_var("winefix.conf", "[winefix]\nsrc = trees/winefix\ndst = lib/wine\n");
     ok(strstr(vars_json(), "t:[\"protonish-26.3\",\"protonish-fex-rosetta\"]") != NULL,
        "adding a file to lib/wine needs no build");
-    make_asset("Library/Application Support/protonish/runners/crossover-26.3.0/root/lib/wine/"
+    make_asset("Library/Application Support/rosetta-ish/runners/crossover-26.3.0/root/lib/wine/"
                "x86_64-windows/win32u.dll");
     ok(strstr(vars_json(), "t:[\"protonish-fex-rosetta\"]") != NULL,
        "replacing one a runner ships is left out on that runner only");
@@ -667,7 +667,7 @@ int main(void) {
     ok(strstr(vars_json(), "{k:\"dotdst\",l:\"dotdst\",v:\"dotdst\",t:[\"protonish\",\"protonish-fex-rosetta\"]}") != NULL,
        "a file reached from dst = . in another case is still Wine's");
     clear_vars();
-    make_asset("Library/Application Support/protonish/runners/crossover-26.3.0/root/lib/dxmt/"
+    make_asset("Library/Application Support/rosetta-ish/runners/crossover-26.3.0/root/lib/dxmt/"
                "x86_64-windows/dxgi.dll");
     make_asset("trees/viaparent/dxmt/x86_64-windows/dxgi.dll");
     write_var("viaparent.conf", "[viaparent]\nsrc = trees/viaparent\ndst = lib\n");
@@ -696,11 +696,11 @@ int main(void) {
 
     puts("== an entitlement only Apple can sign for");
     clear_vars();
-    make_dir("mkdir -p '%s/Library/Application Support/protonish/runners/"
+    make_dir("mkdir -p '%s/Library/Application Support/rosetta-ish/runners/"
              "crossover-26.3.0/root/bin'%s", g_home, "");
     make_dir("printf '\\317\\372\\355\\376<key>com.apple.developer.x</key>' > '%s/Library/Application Support/"
-             "protonish/runners/crossover-26.3.0/root/bin/loader'%s", g_home, "");
-    make_dir("printf 'plain' > '%s/Library/Application Support/protonish/runners/"
+             "rosetta-ish/runners/crossover-26.3.0/root/bin/loader'%s", g_home, "");
+    make_dir("printf 'plain' > '%s/Library/Application Support/rosetta-ish/runners/"
              "crossover-26.3.0/root/bin/script'%s", g_home, "");
     make_asset("trees/apple/bin/loader");
     write_var("apple.conf", "[apple]\nsrc = trees/apple\ndst = .\nbuild = 26.3.0\n");
@@ -722,7 +722,7 @@ int main(void) {
 
     puts("== removes");
     clear_vars();
-    make_asset("Library/Application Support/protonish/runners/crossover-26.3.0/root/lib/dxmt/"
+    make_asset("Library/Application Support/rosetta-ish/runners/crossover-26.3.0/root/lib/dxmt/"
                "x86_64-windows/nvapi64.dll");
     make_dir("mkdir -p '%s/trees/emptytree'%s", g_home, "");
     write_var("onlyremove.conf",

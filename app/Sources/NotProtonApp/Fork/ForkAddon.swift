@@ -89,7 +89,7 @@ struct ForkAddon: Sendable {
         report: @Sendable (PinnedDownload.Progress) -> Void = { _ in }
     ) async throws -> Installed {
         let fm = FileManager.default
-        let work = fm.temporaryDirectory.appending(path: "protonish-\(folder)-\(UUID().uuidString)")
+        let work = fm.temporaryDirectory.appending(path: "rosettaish-\(folder)-\(UUID().uuidString)")
         defer { try? fm.removeItem(at: work) }
 
         var got: Installed?

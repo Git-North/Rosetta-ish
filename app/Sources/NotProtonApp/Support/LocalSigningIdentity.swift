@@ -7,7 +7,7 @@ import Foundation
 
 enum LocalSigningIdentity {
 
-    static let name = "Proton-ish Local Signing"
+    static let name = "Rosetta-ish Local Signing" // fork: was "Proton-ish Local Signing", which the old app still uses [Claude Sonnet 5.5, 2026-12-13]
 
     static var keychain: URL { SupportPaths.support.appending(path: "signing.keychain-db") }
     static var passwordFile: URL { SupportPaths.support.appending(path: "signing.keychain-password") }
@@ -63,6 +63,7 @@ enum LocalSigningIdentity {
             }
             try unlock(keychain: keychain, passwordFile: passwordFile)
             try addToSearchList(keychain)
+            try addIdentityIfMissing(to: keychain, passwordFile: passwordFile) // fork: [Claude Sonnet 5.5, 2026-12-13]
         } catch {
             AppLog.note("local signing identity unavailable: \(error)")
             return nil
@@ -86,7 +87,7 @@ enum LocalSigningIdentity {
         try run("/usr/bin/security", ["set-key-partition-list", "-S", "apple-tool:,apple:", "-s", "-k", password, path])
     }
 
-    private static func importIdentity(into keychain: String) throws {
+    static func importIdentity(into keychain: String) throws {
         let work = FileManager.default.temporaryDirectory.appending(path: "np-identity-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
@@ -122,7 +123,7 @@ enum LocalSigningIdentity {
         try run("/usr/bin/security", ["list-keychains", "-d", "user", "-s"] + updated)
     }
 
-    private static func run(_ tool: String, _ arguments: [String]) throws {
+    static func run(_ tool: String, _ arguments: [String]) throws {
         let result = try Shell.run(tool, arguments)
         guard result.succeeded else {
             throw StepFailure(step: String(localized: "Create the signing identity"),

@@ -194,6 +194,7 @@ enum Uninstall {
                 try files.removeItem(at: dylib)
                 droppedDylib = true
             }
+            if try LegacyInsert.removeOwnDylib(in: app, files: files) { droppedDylib = true } // fork: [Claude Sonnet 5.5, 2026-12-13]
 
             guard cleared || droppedDylib else { return false }
 

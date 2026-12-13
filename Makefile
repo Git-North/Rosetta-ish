@@ -9,7 +9,7 @@ CFLAGS   := -arch $(ARCH) -mmacosx-version-min=$(MIN_VER) $(AVAIL) \
             -fPIC -MMD -MP \
             -Idylib -Ivendor -Ivendor/dobby/include
 LDFLAGS  := -arch $(ARCH) -mmacosx-version-min=$(MIN_VER) \
-            -dynamiclib -install_name @rpath/protonish.dylib
+            -dynamiclib -install_name @rpath/rosettaish.dylib
 
 FRAMEWORKS := -framework CoreFoundation -framework CoreGraphics -framework ApplicationServices
 
@@ -69,9 +69,9 @@ NATIVE_RUN_H  := $(GENERATED_DIR)/native_run.h
 NATIVE_RUN_SH := $(GENERATED_DIR)/native_run.sh
 CFLAGS += -I$(GENERATED_DIR)
 
-ARM64_DYLIB := $(OUT_DIR)/protonish.arm64.dylib
-X86_STUB    := $(OUT_DIR)/protonish.x86_64.dylib
-TARGET      := $(OUT_DIR)/protonish.dylib
+ARM64_DYLIB := $(OUT_DIR)/rosettaish.arm64.dylib
+X86_STUB    := $(OUT_DIR)/rosettaish.x86_64.dylib
+TARGET      := $(OUT_DIR)/rosettaish.dylib
 
 OBJS := $(patsubst %.c,$(OUT_DIR)/%.o,$(SRCS))
 DEPS := $(OBJS:.o=.d)
@@ -511,7 +511,7 @@ access-check: $(DOBBY_LIBS)
 SPAWN_LIVE := dylib/tests/spawn-live
 
 # fork: the last two checks cover a steam_osx child that already has another insert (Millennium's
-# hook), which must get protonish.dylib merged in, and the exported notproton_insert_merges marker
+# hook), which must get rosettaish.dylib merged in, and the exported notproton_insert_merges marker
 # Millennium looks up. [Claude Opus 5.5, 2026-12-12]
 spawn-live: $(TARGET)
 	@if [ ! -d $(SPAWN_LIVE) ]; then $(call SKIP,spawn-live,$(SPAWN_LIVE)); exit 0; fi; \
@@ -531,7 +531,7 @@ spawn-live: $(TARGET)
 		drv=$${spec%%:*}; rest=$${spec#*:}; kid=$${rest%%:*}; rest=$${rest#*:}; \
 		want=$${rest%%:*}; arg=$${rest#*:}; [ "$$arg" = "$$rest" ] && arg=""; \
 		got=$$(DYLD_INSERT_LIBRARIES=$$PWD/$(TARGET) "$$tmp/$$drv" "$$tmp/$$kid" $$arg 2>/dev/null \
-		       | grep -c "/protonish.dylib$$") || true; \
+		       | grep -c "/rosettaish.dylib$$") || true; \
 		if [ "$$got" != "$$want" ]; then \
 			echo "$$drv $$arg -> $$kid: insert present $$got, wanted $$want"; fail=1; fi; \
 	done; \
@@ -539,20 +539,20 @@ spawn-live: $(TARGET)
 	  -dynamiclib -x c -o $$tmp/overlay.dylib - || exit 1; \
 	out=$$(DYLD_INSERT_LIBRARIES=$$PWD/$(TARGET) SPAWN_INSERT="$$PWD/$(TARGET):$$tmp/overlay.dylib" \
 	       "$$tmp/steam_osx" "$$tmp/child" 2>/dev/null); \
-	np=$$(printf '%s\n' "$$out" | grep -c "/protonish.dylib$$"); \
+	np=$$(printf '%s\n' "$$out" | grep -c "/rosettaish.dylib$$"); \
 	ov=$$(printf '%s\n' "$$out" | grep -c "/overlay.dylib$$"); \
 	if [ "$$np:$$ov" != "0:1" ]; then \
 		echo "steam_osx -> native game: insert present $$np, overlay present $$ov, wanted 0 and 1"; fail=1; fi; \
 	out=$$(DYLD_INSERT_LIBRARIES=$$PWD/$(TARGET) SPAWN_INSERT="$$PWD/$(TARGET):$$tmp/overlay.dylib" \
 	       STEAM_COMPAT_DATA_PATH=$$tmp "$$tmp/steam_osx" "$$tmp/child" 2>/dev/null); \
 	ran=$$(printf '%s\n' "$$out" | grep -c "/child$$"); \
-	np=$$(printf '%s\n' "$$out" | grep -c "/protonish.dylib$$"); \
+	np=$$(printf '%s\n' "$$out" | grep -c "/rosettaish.dylib$$"); \
 	ov=$$(printf '%s\n' "$$out" | grep -c "/overlay.dylib$$"); \
 	if [ "$$ran:$$np:$$ov" != "1:0:0" ]; then \
 		echo "steam_osx -> compat launch: child ran $$ran, insert present $$np, overlay present $$ov, wanted 1, 0 and 0"; fail=1; fi; \
 	out=$$(DYLD_INSERT_LIBRARIES=$$PWD/$(TARGET) SPAWN_INSERT="$$tmp/overlay.dylib" \
 	       "$$tmp/steam_osx" "$$tmp/sub/steam_osx" 2>/dev/null); \
-	np=$$(printf '%s\n' "$$out" | grep -c "/protonish.dylib$$"); \
+	np=$$(printf '%s\n' "$$out" | grep -c "/rosettaish.dylib$$"); \
 	ov=$$(printf '%s\n' "$$out" | grep -c "/overlay.dylib$$"); \
 	if [ "$$np:$$ov" != "1:1" ]; then \
 		echo "steam_osx -> steam_osx with another insert: insert present $$np, other present $$ov, wanted 1 and 1"; fail=1; fi; \
@@ -606,7 +606,7 @@ $(ARM64_DYLIB): $(OBJS)
 $(X86_STUB): dylib/stub_x86_64.c
 	@mkdir -p $(dir $@)
 	$(CC) -arch x86_64 -mmacosx-version-min=$(MIN_VER) $(AVAIL) \
-		-dynamiclib -install_name @rpath/protonish.dylib \
+		-dynamiclib -install_name @rpath/rosettaish.dylib \
 		-o $@ $<
 
 $(TARGET): $(ARM64_DYLIB) $(X86_STUB)
@@ -637,7 +637,7 @@ $(NATIVE_RUN_H): $(NATIVE_RUN_SH) dylib/embed_script.py
 
 $(OUT_DIR)/dylib/feats/compat.o: $(RUN_SCRIPT_H) $(NATIVE_RUN_H)
 
-SUPPORT_DIR        := $(HOME)/Library/Application Support/protonish
+SUPPORT_DIR        := $(HOME)/Library/Application Support/rosetta-ish
 OVERLAY_SHIM_SRC   := overlay-shim/overlay_shim.m
 OVERLAY_SHIM_ARM   := $(OUT_DIR)/overlay-shim.arm64.dylib
 OVERLAY_SHIM_X86   := $(OUT_DIR)/overlay-shim.x86_64.dylib
@@ -816,8 +816,8 @@ dobby:
 	$(MAKE) -C $(DOBBY_DIR) -j$(shell sysctl -n hw.ncpu)
 
 STEAM_APP    ?= $$(p=$$(defaults read io.github.git-north.rosetta-ish steamAppPath 2>/dev/null); printf '%s' "$${p:-/Applications/Steam.app}")
-DEPLOY_DST    = $(STEAM_APP)/Contents/MacOS/protonish.dylib
-INSTALL_DST  := $(SUPPORT_DIR)/protonish.dylib
+DEPLOY_DST    = $(STEAM_APP)/Contents/MacOS/rosettaish.dylib
+INSTALL_DST  := $(SUPPORT_DIR)/rosettaish.dylib
 
 dylib-install: $(TARGET)
 	$(call install_atomically,$(TARGET),$(INSTALL_DST))
@@ -844,10 +844,10 @@ deploy: $(TARGET) dylib-install sigdb-install fonts-install helpers-install pref
 	$(call install_atomically,$(TARGET),$(DEPLOY_DST))
 	@echo "==> Deployed: $(DEPLOY_DST) (restart Steam to load)"
 	@for b in $(LAUNCHABLE_BUNDLES); do \
-		p=$$(find "$$b" -name protonish.dylib -type f 2>/dev/null | head -1); \
+		p=$$(find "$$b" -name rosettaish.dylib -type f 2>/dev/null | head -1); \
 		[ -n "$$p" ] || continue; \
 		cmp -s "$$p" "$(DEPLOY_DST)" && continue; \
-		echo "==> warning: $$b carries a different protonish.dylib"; \
+		echo "==> warning: $$b carries a different rosettaish.dylib"; \
 		echo "==> warning: launching it reverts this deploy, so rebuild it with 'make app'"; \
 	done
 
@@ -878,7 +878,7 @@ fonts:
 app-payload: $(TARGET) $(OVERLAY_SHIM) $(PLUGIN_HOST) $(NPLOAD) $(ICONMAKER) $(APPINFO) $(OWNLAUNCH)
 	@mkdir -p "$(APP_PAYLOAD)/signatures/macos.arm64"
 	@mkdir -p "$(APP_PAYLOAD)/bridge"
-	cp -f $(TARGET) "$(APP_PAYLOAD)/protonish.dylib"
+	cp -f $(TARGET) "$(APP_PAYLOAD)/rosettaish.dylib"
 	cp -f $(OVERLAY_SHIM) "$(APP_PAYLOAD)/overlay-shim.dylib"
 	cp -f $(PLUGIN_HOST) "$(APP_PAYLOAD)/plugin-host.dylib"
 	cp -f $(ICONMAKER) "$(APP_PAYLOAD)/iconmaker"

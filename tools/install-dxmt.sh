@@ -15,7 +15,7 @@
 # file, so no wine tree, no meson, no toolchain on the receiving end.
 set -eu
 
-np_support="$HOME/Library/Application Support/protonish"
+np_support="$HOME/Library/Application Support/rosetta-ish"
 runners="$np_support/runners"
 conf_dir="$np_support/variants"
 dst="lib/dxmt"

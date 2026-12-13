@@ -34,7 +34,8 @@ static inline const struct np_plugin_api *np_plugin_api(void) {
         const char *home = getenv("HOME");
         char path[1024];
         if (!home || !*home) return NULL;
-        snprintf(path, sizeof(path), "%s/Library/Application Support/protonish/plugin-host.dylib", home);
+        // Support folder renamed from protonish to rosetta-ish. [Claude Sonnet 5.5, 2026-12-13]
+        snprintf(path, sizeof(path), "%s/Library/Application Support/rosetta-ish/plugin-host.dylib", home);
         void *host = dlopen(path, RTLD_NOW | RTLD_GLOBAL);
         if (!host) return NULL;
         get = (np_get_fn)dlsym(host, "np_plugin_api_get");

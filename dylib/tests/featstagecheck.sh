@@ -18,7 +18,7 @@ esac
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-feats="$work/Library/Application Support/protonish/plugins"
+feats="$work/Library/Application Support/rosetta-ish/plugins"
 sys32="$work/pfx/drive_c/windows/system32"
 mkdir -p "$work/stage" "$sys32" "$feats" "$work/lib"
 fat_dylib() {
@@ -48,7 +48,7 @@ restore() {
 # Output: line 1 WINEDLLOVERRIDES, line 2 the dylibs, then the env lines.
 run() {
   # shellcheck disable=SC2016 # expanded by the inner shell
-  env -i PATH="$PATH" HOME="$work" np_support="$work/Library/Application Support/protonish" \
+  env -i PATH="$PATH" HOME="$work" np_support="$work/Library/Application Support/rosetta-ish" \
     log="$work/log" WINEPREFIX="$work/pfx" WINEDLLOVERRIDES="steamclient=n;lsteamclient=b" \
     wine_unix="$work/x86_64-unix" np_flavor=rosetta "$@" \
     sh -c 'set -e; . "$1/block.sh"; printf "%s\n%s\n%s" "$WINEDLLOVERRIDES" "$np_feat_dylibs" "$np_feat_envs"' \
@@ -512,8 +512,8 @@ ok "plugin env reaches open in order" "$args" "[--env][GOOD=a b][--env][LATER=2]
 launcher=$(sed -n '/^[[:space:]]*cat > "\$loader_macos\/launcher" <<LAUNCHER$/,/^LAUNCHER$/p' "$SRC")
 inject=$(loader_macos="$work" WINELOADER=x loader_root="$work" HOME="$work" \
   sh -c 'eval "$1"; sed -n "/^shim=/,/NOTPROTON_GAME_CWD/p" "$loader_macos/launcher"' sh "$launcher")
-mkdir -p "$work/Library/Application Support/protonish"
-: > "$work/Library/Application Support/protonish/overlay-shim.dylib"
+mkdir -p "$work/Library/Application Support/rosetta-ish"
+: > "$work/Library/Application Support/rosetta-ish/overlay-shim.dylib"
 # A plugin names what it is compatible with, and the launch has to agree with the panel about
 # it: a row hidden under one runner must not quietly apply there.
 reset
@@ -538,7 +538,7 @@ ok "and does on a tool its pattern matches" "$(line "$out" 1)" \
 
 launcher() {
   # shellcheck disable=SC2016 # expanded by the inner shell
-  env -i PATH="$PATH" HOME="$work" np_support="$work/Library/Application Support/protonish" \
+  env -i PATH="$PATH" HOME="$work" np_support="$work/Library/Application Support/rosetta-ish" \
     log="$work/log" WINEPREFIX="$work/pfx" np_flavor=rosetta verb=waitforexitandrun "$@" \
     sh -c 'set -e; . "$1/block.sh"; printf "%s" "$np_feat_launcher"' sh "$work"
 }
@@ -569,7 +569,7 @@ ok "a launcher is only used to start the game" "$(launcher NOTPROTON_FIRST=1 ver
 
 present() {
   # shellcheck disable=SC2016 # expanded by the inner shell
-  env -i PATH="$PATH" HOME="$work" np_support="$work/Library/Application Support/protonish" \
+  env -i PATH="$PATH" HOME="$work" np_support="$work/Library/Application Support/rosetta-ish" \
     log="$work/log" WINEPREFIX="$work/pfx" np_flavor=rosetta NOTPROTON_HERE=1 SteamGameId="$1" \
     sh -c 'set -e; b=$1; shift; . "$b/block.sh"; printf "%s" "$np_feat_envs"' sh "$work" "$2"
 }
@@ -647,13 +647,13 @@ ok "and leaves the others out" \
 dyld=$(env -i HOME="$work" STEAM_DYLD_INSERT_LIBRARIES=/o.dylib NOTPROTON_FEATURE_DYLIBS=/f.dylib \
   sh -c 'eval "$1"; printf "%s|%s" "$DYLD_INSERT_LIBRARIES" "${NOTPROTON_OVERLAY_SHIM:+shim}"' sh "$inject")
 ok "plugin dylibs load after the overlay" "$dyld" \
-  "$work/Library/Application Support/protonish/overlay-shim.dylib:/o.dylib:/f.dylib|shim"
+  "$work/Library/Application Support/rosetta-ish/overlay-shim.dylib:/o.dylib:/f.dylib|shim"
 # shellcheck disable=SC2016 # expanded by the inner shell
 dyld=$(env -i HOME="$work" NOTPROTON_FEATURE_DYLIBS=/f.dylib \
   sh -c 'eval "$1"; printf "%s|%s" "$DYLD_INSERT_LIBRARIES" "${NOTPROTON_OVERLAY_SHIM:+shim}"' sh "$inject")
 ok "plugin dylibs load without the overlay shim" "$dyld" "/f.dylib|"
 
-host="$work/Library/Application Support/protonish/plugin-host.dylib"
+host="$work/Library/Application Support/rosetta-ish/plugin-host.dylib"
 reset
 conf 10-patch.conf <<EOF
 [NOTPROTON_PATCHA]
@@ -709,11 +709,11 @@ shortcut=11221654761612771328
 out=$(run NOTPROTON_PATCHA=0 NOTPROTON_PATCHB=0 NOTPROTON_INJECTED=0 wine_unix="$work/aarch64-unix" \
   prefix_steam="$work/steam" STEAM_DYLD_INSERT_LIBRARIES="$work/a.dylib:$work/b.dylib" SteamGameId=$shortcut NOTPROTON_FEX_OVERLAY=1)
 ok "FEX shortcut, the overlay rides the plugin loader behind the shim" "$(line "$out" 3)" \
-   "NOTPROTON_PLUGIN_LIBS=$work/Library/Application Support/protonish/overlay-shim.dylib:$work/a.dylib:$work/b.dylib"
+   "NOTPROTON_PLUGIN_LIBS=$work/Library/Application Support/rosetta-ish/overlay-shim.dylib:$work/a.dylib:$work/b.dylib"
 out=$(run NOTPROTON_PATCHA=0 NOTPROTON_PATCHB=0 NOTPROTON_INJECTED=1 wine_unix="$work/aarch64-unix" \
   prefix_steam="$work/steam" STEAM_DYLD_INSERT_LIBRARIES="$work/a.dylib" SteamGameId=$shortcut NOTPROTON_FEX_OVERLAY=1)
 ok "FEX shortcut, plugins load after the overlay" "$(line "$out" 3)" \
-   "NOTPROTON_PLUGIN_LIBS=$work/Library/Application Support/protonish/overlay-shim.dylib:$work/a.dylib:$work/lib/feat.dylib"
+   "NOTPROTON_PLUGIN_LIBS=$work/Library/Application Support/rosetta-ish/overlay-shim.dylib:$work/a.dylib:$work/lib/feat.dylib"
 out=$(run NOTPROTON_PATCHA=0 NOTPROTON_PATCHB=0 NOTPROTON_INJECTED=1 wine_unix="$work/aarch64-unix" \
   prefix_steam="$work/steam" STEAM_DYLD_INSERT_LIBRARIES="$work/a.dylib" SteamGameId=730 NOTPROTON_FEX_OVERLAY=1)
 ok "FEX Steam game, the overlay is left to lsteamclient" "$(line "$out" 3)" \
@@ -770,7 +770,7 @@ hooks() {
   then=$1
   shift
   # shellcheck disable=SC2016 # expanded by the inner shell
-  env -i PATH="$PATH" HOME="$work" np_support="$work/Library/Application Support/protonish" \
+  env -i PATH="$PATH" HOME="$work" np_support="$work/Library/Application Support/rosetta-ish" \
     log="$work/log" WINEPREFIX="$work/pfx" WINEDLLOVERRIDES="steamclient=n;lsteamclient=b" \
     wine_unix="$work/x86_64-unix" np_flavor=rosetta verb=waitforexitandrun "$@" \
     sh -c 'set -e; kill_wine_prefix() { echo killed >> "$HOME/hook-calls"; }
@@ -902,11 +902,11 @@ label = Pipe
 requires = $work/lib/a|b/fix.dll
 inject = 1
 EOF
-fat_dylib "$work/Library/Application Support/protonish/plugin-host.dylib"
-host="$work/Library/Application Support/protonish/plugin-host.dylib"
+fat_dylib "$work/Library/Application Support/rosetta-ish/plugin-host.dylib"
+host="$work/Library/Application Support/rosetta-ish/plugin-host.dylib"
 # shellcheck disable=SC2016 # expanded by the inner shell
 run_game() {
-  env -i PATH="$PATH" HOME="$work" np_support="$work/Library/Application Support/protonish" \
+  env -i PATH="$PATH" HOME="$work" np_support="$work/Library/Application Support/rosetta-ish" \
     log="$work/log" WINEPREFIX="$work/pfx" WINEDLLOVERRIDES="" \
     wine_unix="$work/x86_64-unix" np_flavor=rosetta "$@" \
     sh -c 'w=$1; shift; set -e; . "$w/block.sh"; printf "%s\n%s\n%s" "$WINEDLLOVERRIDES" "$np_feat_dylibs" "$np_feat_envs"' \

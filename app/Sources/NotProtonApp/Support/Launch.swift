@@ -3,6 +3,7 @@ import Foundation
 @main
 enum Launch {
     static func main() {
+        if !CommandLine.arguments.dropFirst().contains(RemoveEverythingCommand.flag) { RenameMigration.run() } // fork: copy an old install over once, before the support folder is read [Claude Sonnet 5.5, 2026-12-13]
         if CommandLine.arguments.dropFirst().first == RebuildPrefixCommand.flag {
             // Out of the launching process group, so stopping the game in Steam cannot take
             // the rebuild with it.

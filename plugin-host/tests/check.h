@@ -82,7 +82,7 @@ static inline const char *runner_of(const char *path) {
 
 static inline void runner_files(const char *tail, glob_t *g) {
     char pattern[1024];
-    snprintf(pattern, sizeof(pattern), "%s/Library/Application Support/protonish/runners/*/root/%s",
+    snprintf(pattern, sizeof(pattern), "%s/Library/Application Support/rosetta-ish/runners/*/root/%s",
              getenv("HOME"), tail);
     memset(g, 0, sizeof(*g));
     glob(pattern, 0, NULL, g);

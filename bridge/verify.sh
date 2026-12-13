@@ -13,7 +13,7 @@ set -eu
 
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/.." && pwd)"
-BRIDGE_DIR="${BRIDGE_DIR:-$HOME/Library/Application Support/protonish/bridge}"
+BRIDGE_DIR="${BRIDGE_DIR:-$HOME/Library/Application Support/rosetta-ish/bridge}"
 ATTIC="${ATTIC:-$repo/scratch/bridge-attic}"
 SUPPORT_DIR="${SUPPORT_DIR:-$(dirname "$BRIDGE_DIR")}"
 BRIDGE_NAME="$(basename "$BRIDGE_DIR")"

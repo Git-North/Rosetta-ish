@@ -914,7 +914,7 @@ static void default_tool_cases(void) {
     char library[768], app_support[768], support[768], tools_dir[768], list[768];
     snprintf(library, sizeof(library), "%s/Library", home);
     snprintf(app_support, sizeof(app_support), "%s/Application Support", library);
-    snprintf(support, sizeof(support), "%s/protonish", app_support);
+    snprintf(support, sizeof(support), "%s/rosetta-ish", app_support);
     snprintf(tools_dir, sizeof(tools_dir), "%s/Steam/compatibilitytools.d", app_support);
     snprintf(list, sizeof(list), "%s/tools", support);
     check(ensure_dir(library) == 0 && ensure_dir(app_support) == 0 && ensure_dir(support) == 0,
