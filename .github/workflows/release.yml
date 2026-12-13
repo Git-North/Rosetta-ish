@@ -1,29 +1,28 @@
 name: release
 
-# Releases whatever version dylib/version.h names, once: a push to main whose version already
-# has a tag publishes nothing. Work happens on branches; merging a PR that bumps the version
-# releases it. Release notes are the CHANGELOG.md entries since the last release, and a sync PR's
-# description (scripts/sync/release-notes.sh).
+# Fork: Rosetta-ish publishes prototypes. Each is a GitHub pre-release named after the Proton-ish version the
+# fork is built on (dylib/version.h) plus "-prototype", e.g. v1.0.80-prototype with Rosetta-ish-1.0.80-prototype.zip.
+# A push to main whose prototype tag already exists publishes nothing; run the workflow by hand to rebuild it.
+# Why no Sparkle feed or Homebrew cask: the fork has no update-signing key of its own yet, and the cask is
+# Proton-ish's. Neither step runs. [Claude Opus 5.5, 2026-12-13]
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-# One release at a time: two merges minutes apart both read the same untagged version, and the
-# second must see the first one's tag, not race it for the same release
 concurrency:
   group: release
   cancel-in-progress: false
 
 permissions:
   contents: write
-  pull-requests: read
 
 jobs:
   version:
     name: decide whether to release
     runs-on: ubuntu-latest
     outputs:
+      base: ${{ steps.read.outputs.base }}
       version: ${{ steps.read.outputs.version }}
       release: ${{ steps.read.outputs.release }}
     steps:
@@ -32,10 +31,13 @@ jobs:
       - name: Read the version and look for its tag
         id: read
         run: |
-          version=$(sed -n 's/^#define NOTPROTON_VERSION "\(.*\)"/\1/p' dylib/version.h)
-          test -n "$version"
+          base=$(sed -n 's/^#define NOTPROTON_VERSION "\(.*\)"/\1/p' dylib/version.h)
+          test -n "$base"
+          version="$base-prototype"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] \
+            && git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
             echo "v$version is already released, nothing to do"
             echo "release=false" >> "$GITHUB_OUTPUT"
           else
@@ -48,96 +50,51 @@ jobs:
     uses: ./.github/workflows/app.yml
 
   release:
-    name: publish release
+    name: publish prototype
     needs: [version, build]
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
-        with:
-          # The notes compare CHANGELOG.md with the last release's tag
-          fetch-depth: 0
 
       - uses: actions/download-artifact@v4
         with:
-          name: Proton-ish
+          name: Rosetta-ish
           path: release
 
       - name: Verify the archive
         env:
+          BASE: ${{ needs.version.outputs.base }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           ditto -x -k release/Rosetta-ish.zip release/extracted
           codesign --verify --strict release/extracted/Rosetta-ish.app
           actual=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' release/extracted/Rosetta-ish.app/Contents/Info.plist)
-          test "$actual" = "$VERSION"
+          test "$actual" = "$BASE"
           make -s mincheck APP_BUNDLE=release/extracted/Rosetta-ish.app
+          mv release/Rosetta-ish.zip "release/Rosetta-ish-$VERSION.zip"
 
-      - name: Collect the release notes
+      - name: Write the notes
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: sh scripts/sync/release-notes.sh "$GITHUB_SHA" > release/notes.md
-
-      - name: Resolve Sparkle tools
-        run: swift package resolve --package-path app
-
-      - name: Generate the appcast
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-          VERSION: ${{ needs.version.outputs.version }}
+          BASE: ${{ needs.version.outputs.base }}
         run: |
-          # Sparkle shows the notes as HTML, rendered from the Markdown the way GitHub renders it
-          gh api markdown -f text="$(cat release/notes.md)" -f mode=gfm -f context="$GITHUB_REPOSITORY" > release/Proton-ish.html
-          printf '%s' "$SPARKLE_PRIVATE_KEY" | app/.build/artifacts/sparkle/Sparkle/bin/generate_appcast \
-            --ed-key-file - \
-            --download-url-prefix "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/" \
-            --embed-release-notes \
-            release
+          cat > release/notes.md <<NOTES
+          **Prototype, not tested in Steam.** A build of Rosetta-ish, a fork of [Proton-ish](https://github.com/MagnusPladsen/Proton-ish) $BASE, from commit $GITHUB_SHA. Things may break; keep backups of your game prefixes.
 
-      - name: Publish the release
+          The app is not notarized: the first time, open it from System Settings → Privacy & Security → Open Anyway. It has no automatic updates yet; download newer prototypes here.
+
+          This fork's own changes are written with the help of Claude Code, Anthropic's AI coding tool.
+          NOTES
+
+      - name: Publish the pre-release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -f -a "v$VERSION" -m "Public release/$VERSION"
+          # The tag is made as Git-North with GitHub's no-reply address, like every commit of the fork
+          git config user.name "Git-North"
+          git config user.email "72702125+Git-North@users.noreply.github.com"
+          git tag -f -a "v$VERSION" -m "Prototype $VERSION"
           git push --force origin "v$VERSION"
           gh release delete "v$VERSION" --yes || true
-          # A version with a suffix (0.1.0-beta.1) is a pre-release
-          prerelease=""
-          case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "v$VERSION" \
-            release/Rosetta-ish.zip \
-            release/appcast.xml \
-            --title "$VERSION" \
-            --notes-file release/notes.md \
-            ${prerelease:+"$prerelease"}
-          # The app reads its feed from this fixed release, because releases/latest skips pre-releases
-          gh release view update-feed > /dev/null 2>&1 || gh release create update-feed \
-            --title "Update feed" --notes "Sparkle feed read by Proton-ish. Not a release; download builds from the releases above." \
-            --prerelease --latest=false
-          gh release upload update-feed release/appcast.xml --clobber
-
-      # Needs TAP_TOKEN: a fine-grained token with Contents write access to MagnusPladsen/homebrew-tap
-      - name: Update the Homebrew cask
-        env:
-          TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          if [ -z "$TAP_TOKEN" ]; then
-            echo "TAP_TOKEN is not set, leaving the Homebrew cask alone"
-            exit 0
-          fi
-          sha=$(shasum -a 256 release/Rosetta-ish.zip | cut -d' ' -f1)
-          git clone -q --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/MagnusPladsen/homebrew-tap.git" tap
-          sed -i '' -e "s/^  version \".*\"/  version \"$VERSION\"/" -e "s/^  sha256 \".*\"/  sha256 \"$sha\"/" tap/Casks/proton-ish.rb
-          if git -C tap diff --quiet; then
-            echo "The cask already offers $VERSION"
-            exit 0
-          fi
-          git -C tap config user.name "github-actions[bot]"
-          git -C tap config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C tap commit -q -am "Update proton-ish to $VERSION"
-          git -C tap push -q
+          gh release create "v$VERSION" "release/Rosetta-ish-$VERSION.zip" \
+            --title "$VERSION" --notes-file release/notes.md --prerelease
