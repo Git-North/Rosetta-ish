@@ -141,6 +141,34 @@
         }
       }
     },
+    "%@ changed since the scan, left alone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ changed since the scan, left alone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ changed since the scan, left alone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ changed since the scan, left alone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ changed since the scan, left alone."
+          }
+        }
+      }
+    },
     "%@ conflicts with %@." : {
       "localizations" : {
         "de" : {
@@ -529,6 +557,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 执行失败，状态码为 %d：%@"
+          }
+        }
+      }
+    },
+    "%@ finished. Wine engines and add-ons may now hold identical copies of the same files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own. You can also do this later under Steam → Troubleshooting." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ finished. Wine engines and add-ons may now hold identical copies of the same files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own. You can also do this later under Steam → Troubleshooting."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ finished. Wine engines and add-ons may now hold identical copies of the same files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own. You can also do this later under Steam → Troubleshooting."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ finished. Wine engines and add-ons may now hold identical copies of the same files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own. You can also do this later under Steam → Troubleshooting."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ finished. Wine engines and add-ons may now hold identical copies of the same files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own. You can also do this later under Steam → Troubleshooting."
           }
         }
       }
@@ -1149,6 +1205,34 @@
         }
       }
     },
+    "%@ uses the imported D3DMetal." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ uses the imported D3DMetal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ uses the imported D3DMetal."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ uses the imported D3DMetal."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%@ uses the imported D3DMetal."
+          }
+        }
+      }
+    },
     "%@ was last run by %@, which is no longer set up. Rebuild the prefix first." : {
       "localizations" : {
         "de" : {
@@ -1636,6 +1720,118 @@
         }
       }
     },
+    "%lld changed or open files were left alone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld changed or open files were left alone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld changed or open files were left alone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld changed or open files were left alone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld changed or open files were left alone."
+          }
+        }
+      }
+    },
+    "%lld files could not be shared; the log has the list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld files could not be shared; the log has the list."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld files could not be shared; the log has the list."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld files could not be shared; the log has the list."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld files could not be shared; the log has the list."
+          }
+        }
+      }
+    },
+    "%lld files differ from a same-named file elsewhere (another version, or changed by you) and were left alone; the log lists some." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld files differ from a same-named file elsewhere (another version, or changed by you) and were left alone; the log lists some."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld files differ from a same-named file elsewhere (another version, or changed by you) and were left alone; the log lists some."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld files differ from a same-named file elsewhere (another version, or changed by you) and were left alone; the log lists some."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld files differ from a same-named file elsewhere (another version, or changed by you) and were left alone; the log lists some."
+          }
+        }
+      }
+    },
+    "%lld identical copies inside CrossOver or Highball's engines were left as they are; those folders are only read." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld identical copies inside CrossOver or Highball's engines were left as they are; those folders are only read."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld identical copies inside CrossOver or Highball's engines were left as they are; those folders are only read."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld identical copies inside CrossOver or Highball's engines were left as they are; those folders are only read."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld identical copies inside CrossOver or Highball's engines were left as they are; those folders are only read."
+          }
+        }
+      }
+    },
     "%lld plugins" : {
       "localizations" : {
         "de" : {
@@ -1664,6 +1860,34 @@
         }
       }
     },
+    "%lld prefixes now hold their own files." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld prefixes now hold their own files."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld prefixes now hold their own files."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld prefixes now hold their own files."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%lld prefixes now hold their own files."
+          }
+        }
+      }
+    },
     "%lld selected: %@" : {
       "localizations" : {
         "de" : {
@@ -1688,6 +1912,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已选择 %1$lld 个：%2$@"
+          }
+        }
+      }
+    },
+    ", Steam is running" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : ", Steam is running"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : ", Steam is running"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : ", Steam is running"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : ", Steam is running"
           }
         }
       }
@@ -1912,6 +2164,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Steam 客户端更新可能导致 Rosetta-ish 无法使用。"
+          }
+        }
+      }
+    },
+    "A game or Wine program is running. Close it and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A game or Wine program is running. Close it and try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A game or Wine program is running. Close it and try again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A game or Wine program is running. Close it and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A game or Wine program is running. Close it and try again."
           }
         }
       }
@@ -2196,6 +2476,68 @@
         }
       }
     },
+    "About" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About"
+          }
+        }
+      }
+    },
+    "About %@ can be freed by sharing %lld identical files." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About %@ can be freed by sharing %lld identical files."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About %1$@ can be freed by sharing %2$lld identical files."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About %@ can be freed by sharing %lld identical files."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About %@ can be freed by sharing %lld identical files."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "About %@ can be freed by sharing %lld identical files."
+          }
+        }
+      }
+    },
     "About Rosetta-ish" : {
       "localizations" : {
         "de" : {
@@ -2444,6 +2786,34 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Add a plugin by putting its .conf file in the plugins folder."
+          }
+        }
+      }
+    },
+    "Add-ons" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add-ons"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add-ons"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add-ons"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add-ons"
           }
         }
       }
@@ -2756,6 +3126,62 @@
         }
       }
     },
+    "Apple did not send D3DMetal %@; it may no longer offer it. Pick another version." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple did not send D3DMetal %@; it may no longer offer it. Pick another version."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple did not send D3DMetal %@; it may no longer offer it. Pick another version."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple did not send D3DMetal %@; it may no longer offer it. Pick another version."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple did not send D3DMetal %@; it may no longer offer it. Pick another version."
+          }
+        }
+      }
+    },
+    "Apple needs you signed in first. Sign in here, then press “Get D3DMetal %@”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple needs you signed in first. Sign in here, then press “Get D3DMetal %@”."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple needs you signed in first. Sign in here, then press “Get D3DMetal %@”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple needs you signed in first. Sign in here, then press “Get D3DMetal %@”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple needs you signed in first. Sign in here, then press “Get D3DMetal %@”."
+          }
+        }
+      }
+    },
     "Apple sent %@, which is not a disk image. Pick the Game Porting Toolkit one." : {
       "localizations" : {
         "de" : {
@@ -2780,6 +3206,62 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Apple sent %@, which is not a disk image. Pick the Game Porting Toolkit one."
+          }
+        }
+      }
+    },
+    "Apple's developer agreements" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple's developer agreements"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple's developer agreements"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple's developer agreements"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple's developer agreements"
+          }
+        }
+      }
+    },
+    "Apple's installer is open. Once it finishes, back up again and Rosetta-ish keeps the backup in git." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple's installer is open. Once it finishes, back up again and Rosetta-ish keeps the backup in git."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple's installer is open. Once it finishes, back up again and Rosetta-ish keeps the backup in git."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple's installer is open. Once it finishes, back up again and Rosetta-ish keeps the backup in git."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apple's installer is open. Once it finishes, back up again and Rosetta-ish keeps the backup in git."
           }
         }
       }
@@ -2864,6 +3346,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "应用在其他引擎上验证过的游戏修复"
+          }
+        }
+      }
+    },
+    "Archives of linked prefixes:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Archives of linked prefixes:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Archives of linked prefixes:"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Archives of linked prefixes:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Archives of linked prefixes:"
           }
         }
       }
@@ -3088,6 +3598,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "升序"
+          }
+        }
+      }
+    },
+    "Asking Apple for D3DMetal %@…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Asking Apple for D3DMetal %@…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Asking Apple for D3DMetal %@…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Asking Apple for D3DMetal %@…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Asking Apple for D3DMetal %@…"
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Back"
           }
         }
       }
@@ -3424,6 +3990,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已备份“%@”的游戏容器。"
+          }
+        }
+      }
+    },
+    "Backups" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Backups"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Backups"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Backups"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Backups"
           }
         }
       }
@@ -3904,6 +4498,34 @@
         }
       }
     },
+    "Check" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Check"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Check"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Check"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Check"
+          }
+        }
+      }
+    },
     "Check for Updates…" : {
       "localizations" : {
         "de" : {
@@ -4068,6 +4690,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在检查 Steam"
+          }
+        }
+      }
+    },
+    "Checking…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checking…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checking…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checking…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checking…"
           }
         }
       }
@@ -4408,6 +5058,40 @@
         }
       }
     },
+    "Comparing files (%lld of %lld sizes)…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Comparing files (%lld of %lld sizes)…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Comparing files (%1$lld of %2$lld sizes)…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Comparing files (%lld of %lld sizes)…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Comparing files (%lld of %lld sizes)…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Comparing files (%lld of %lld sizes)…"
+          }
+        }
+      }
+    },
     "Compatibility Tool" : {
       "localizations" : {
         "de" : {
@@ -4684,6 +5368,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仍然继续"
+          }
+        }
+      }
+    },
+    "Continue to Apple" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Continue to Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Continue to Apple"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Continue to Apple"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Continue to Apple"
           }
         }
       }
@@ -4968,6 +5680,34 @@
         }
       }
     },
+    "Could not list running programs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Could not list running programs."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Could not list running programs."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Could not list running programs."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Could not list running programs."
+          }
+        }
+      }
+    },
     "Could not lock the installation at %@: %@." : {
       "localizations" : {
         "de" : {
@@ -5052,6 +5792,34 @@
         }
       }
     },
+    "Count the identical files without changing anything." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Count the identical files without changing anything."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Count the identical files without changing anything."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Count the identical files without changing anything."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Count the identical files without changing anything."
+          }
+        }
+      }
+    },
     "Create the signing identity" : {
       "localizations" : {
         "de" : {
@@ -5081,10 +5849,35 @@
       }
     },
     "CrossOver" : {
-      "localizations" : {
-
-      },
       "shouldTranslate" : false
+    },
+    "CrossOver End User License Agreement" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "CrossOver End User License Agreement"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "CrossOver End User License Agreement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "CrossOver End User License Agreement"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "CrossOver End User License Agreement"
+          }
+        }
+      }
     },
     "CrossOver app not found." : {
       "localizations" : {
@@ -5226,6 +6019,90 @@
         }
       }
     },
+    "D3DMetal %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@"
+          }
+        }
+      }
+    },
+    "D3DMetal %@ (in use)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ (in use)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ (in use)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ (in use)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ (in use)"
+          }
+        }
+      }
+    },
+    "D3DMetal %@ (matches Highball)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ (matches Highball)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ (matches Highball)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ (matches Highball)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ (matches Highball)"
+          }
+        }
+      }
+    },
     "D3DMetal %@ from %@" : {
       "localizations" : {
         "de" : {
@@ -5250,6 +6127,62 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "D3DMetal %@ from %@"
+          }
+        }
+      }
+    },
+    "D3DMetal %@ is in use." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ is in use."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ is in use."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ is in use."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ is in use."
+          }
+        }
+      }
+    },
+    "D3DMetal %@ is not kept any more. Import it again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ is not kept any more. Import it again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ is not kept any more. Import it again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ is not kept any more. Import it again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "D3DMetal %@ is not kept any more. Import it again."
           }
         }
       }
@@ -5390,6 +6323,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "DLL"
+          }
+        }
+      }
+    },
+    "DXMT licence (LGPL 2.1)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "DXMT licence (LGPL 2.1)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "DXMT licence (LGPL 2.1)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "DXMT licence (LGPL 2.1)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "DXMT licence (LGPL 2.1)"
+          }
+        }
+      }
+    },
+    "DXVK licence (zlib)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "DXVK licence (zlib)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "DXVK licence (zlib)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "DXVK licence (zlib)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "DXVK licence (zlib)"
           }
         }
       }
@@ -5642,6 +6631,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除 Rosetta-ish 保存的此版本副本。"
+          }
+        }
+      }
+    },
+    "Delete backup" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Delete backup"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Delete backup"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Delete backup"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Delete backup"
           }
         }
       }
@@ -5982,6 +6999,34 @@
         }
       }
     },
+    "Deleting one snapshot needs Apple's Command Line Tools, which are no longer installed. Deleting all of this game's snapshots works without them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Deleting one snapshot needs Apple's Command Line Tools, which are no longer installed. Deleting all of this game's snapshots works without them."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Deleting one snapshot needs Apple's Command Line Tools, which are no longer installed. Deleting all of this game's snapshots works without them."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Deleting one snapshot needs Apple's Command Line Tools, which are no longer installed. Deleting all of this game's snapshots works without them."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Deleting one snapshot needs Apple's Command Line Tools, which are no longer installed. Deleting all of this game's snapshots works without them."
+          }
+        }
+      }
+    },
     "Descending" : {
       "localizations" : {
         "de" : {
@@ -6034,6 +7079,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在解除与 Steam 的关联"
+          }
+        }
+      }
+    },
+    "Details" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Details"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Details"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Details"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Details"
+          }
+        }
+      }
+    },
+    "Disk space" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Disk space"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Disk space"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Disk space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Disk space"
           }
         }
       }
@@ -6626,6 +7727,62 @@
         }
       }
     },
+    "Engine %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Engine %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Engine %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Engine %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Engine %@"
+          }
+        }
+      }
+    },
+    "Engines" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Engines"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Engines"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Engines"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Engines"
+          }
+        }
+      }
+    },
     "Experimental. Mesa's Vulkan driver for the Highball runner, used with upstream DXVK. Needs DXVK below." : {
       "localizations" : {
         "de" : {
@@ -6906,6 +8063,34 @@
         }
       }
     },
+    "Follow links" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Follow links"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Follow links"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Follow links"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Follow links"
+          }
+        }
+      }
+    },
     "Fonts" : {
       "localizations" : {
         "de" : {
@@ -6986,6 +8171,40 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Forget the saved sign-in"
+          }
+        }
+      }
+    },
+    "Freed about %@ by sharing %lld identical files." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Freed about %@ by sharing %lld identical files."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Freed about %1$@ by sharing %2$lld identical files."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Freed about %@ by sharing %lld identical files."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Freed about %@ by sharing %lld identical files."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Freed about %@ by sharing %lld identical files."
           }
         }
       }
@@ -7102,6 +8321,34 @@
         }
       }
     },
+    "Game prefixes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Game prefixes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Game prefixes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Game prefixes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Game prefixes"
+          }
+        }
+      }
+    },
     "Games" : {
       "localizations" : {
         "de" : {
@@ -7154,6 +8401,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "常规"
+          }
+        }
+      }
+    },
+    "Get D3DMetal %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get D3DMetal %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get D3DMetal %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get D3DMetal %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Get D3DMetal %@"
           }
         }
       }
@@ -7382,6 +8657,34 @@
         }
       }
     },
+    "Highball engine licence (LGPL 2.1)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Highball engine licence (LGPL 2.1)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Highball engine licence (LGPL 2.1)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Highball engine licence (LGPL 2.1)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Highball engine licence (LGPL 2.1)"
+          }
+        }
+      }
+    },
     "Highball engines and CrossOver under Rosetta need it to run Windows games, so they fail to start without it. Install it in Terminal with: %@" : {
       "localizations" : {
         "de" : {
@@ -7466,6 +8769,34 @@
         }
       }
     },
+    "Highball licence (GPL 3.0)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Highball licence (GPL 3.0)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Highball licence (GPL 3.0)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Highball licence (GPL 3.0)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Highball licence (GPL 3.0)"
+          }
+        }
+      }
+    },
     "If Rosetta-ish is installed there, it will stay installed. Continue anyway?" : {
       "localizations" : {
         "de" : {
@@ -7518,6 +8849,34 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Import D3DMetal"
+          }
+        }
+      }
+    },
+    "Import another version from Apple or a .dmg to choose between them here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Import another version from Apple or a .dmg to choose between them here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Import another version from Apple or a .dmg to choose between them here."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Import another version from Apple or a .dmg to choose between them here."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Import another version from Apple or a .dmg to choose between them here."
           }
         }
       }
@@ -7578,6 +8937,34 @@
         }
       }
     },
+    "Include the master folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Include the master folder"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Include the master folder"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Include the master folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Include the master folder"
+          }
+        }
+      }
+    },
     "Install" : {
       "localizations" : {
         "de" : {
@@ -7602,6 +8989,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "安装"
+          }
+        }
+      }
+    },
+    "Install Apple's Command Line Tools for smaller backups?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Install Apple's Command Line Tools for smaller backups?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Install Apple's Command Line Tools for smaller backups?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Install Apple's Command Line Tools for smaller backups?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Install Apple's Command Line Tools for smaller backups?"
+          }
+        }
+      }
+    },
+    "Install Command Line Tools" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Install Command Line Tools"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Install Command Line Tools"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Install Command Line Tools"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Install Command Line Tools"
           }
         }
       }
@@ -7714,6 +9157,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已安装"
+          }
+        }
+      }
+    },
+    "Installed Wine engines and add-ons hold many identical files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own when an update writes to it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Installed Wine engines and add-ons hold many identical files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own when an update writes to it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Installed Wine engines and add-ons hold many identical files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own when an update writes to it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Installed Wine engines and add-ons hold many identical files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own when an update writes to it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Installed Wine engines and add-ons hold many identical files. Sharing makes them APFS clones: one copy on disk, and each file still changes on its own when an update writes to it."
           }
         }
       }
@@ -8022,6 +9493,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法保留随附的 %@。"
+          }
+        }
+      }
+    },
+    "Last check: about %@ can be freed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last check: about %@ can be freed."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last check: about %@ can be freed."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last check: about %@ can be freed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last check: about %@ can be freed."
+          }
+        }
+      }
+    },
+    "Last check: nothing left to share." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last check: nothing left to share."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last check: nothing left to share."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last check: nothing left to share."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last check: nothing left to share."
+          }
+        }
+      }
+    },
+    "Last run freed about %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last run freed about %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last run freed about %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last run freed about %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last run freed about %@."
           }
         }
       }
@@ -8474,6 +10029,34 @@
         }
       }
     },
+    "Looking through %@…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Looking through %@…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Looking through %@…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Looking through %@…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Looking through %@…"
+          }
+        }
+      }
+    },
     "Made for macOS up to %lld; it may not work on macOS %@." : {
       "localizations" : {
         "de" : {
@@ -8502,6 +10085,90 @@
         }
       }
     },
+    "Make Independent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make Independent"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make Independent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make Independent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make Independent"
+          }
+        }
+      }
+    },
+    "Make identical files in the installed Wine engines and add-ons APFS clones of one copy." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make identical files in the installed Wine engines and add-ons APFS clones of one copy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make identical files in the installed Wine engines and add-ons APFS clones of one copy."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make identical files in the installed Wine engines and add-ons APFS clones of one copy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make identical files in the installed Wine engines and add-ons APFS clones of one copy."
+          }
+        }
+      }
+    },
+    "Make independent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make independent"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make independent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make independent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Make independent"
+          }
+        }
+      }
+    },
     "Manual download" : {
       "localizations" : {
         "de" : {
@@ -8526,6 +10193,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "手动下载"
+          }
+        }
+      }
+    },
+    "Mesa licence (MIT)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mesa licence (MIT)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mesa licence (MIT)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mesa licence (MIT)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mesa licence (MIT)"
           }
         }
       }
@@ -8582,6 +10277,62 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "MetalSharp Wine (free, no Rosetta)"
+          }
+        }
+      }
+    },
+    "MetalSharp Wine licence (AGPL 3.0)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalSharp Wine licence (AGPL 3.0)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalSharp Wine licence (AGPL 3.0)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalSharp Wine licence (AGPL 3.0)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalSharp Wine licence (AGPL 3.0)"
+          }
+        }
+      }
+    },
+    "MetalStream licence (MIT)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalStream licence (MIT)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalStream licence (MIT)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalStream licence (MIT)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MetalStream licence (MIT)"
           }
         }
       }
@@ -8722,6 +10473,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "缺少：%@。请点击“安装”，为当前 macOS 用户恢复这些文件。"
+          }
+        }
+      }
+    },
+    "MoltenVK licence (Apache 2.0)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MoltenVK licence (Apache 2.0)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MoltenVK licence (Apache 2.0)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MoltenVK licence (Apache 2.0)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MoltenVK licence (Apache 2.0)"
           }
         }
       }
@@ -9118,6 +10897,34 @@
         }
       }
     },
+    "Newest (Apple lists it first)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Newest (Apple lists it first)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Newest (Apple lists it first)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Newest (Apple lists it first)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Newest (Apple lists it first)"
+          }
+        }
+      }
+    },
     "No Backups" : {
       "localizations" : {
         "de" : {
@@ -9454,6 +11261,34 @@
         }
       }
     },
+    "Not Now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not Now"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not Now"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not Now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not Now"
+          }
+        }
+      }
+    },
     "Not found. Supported: %@." : {
       "localizations" : {
         "de" : {
@@ -9482,30 +11317,30 @@
         }
       }
     },
-    "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, in a window here, and accept Apple's licence." : {
+    "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, right here in the app, and accept Apple's licence." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, in a window here, and accept Apple's licence."
+            "value" : "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, right here in the app, and accept Apple's licence."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, in a window here, and accept Apple's licence."
+            "value" : "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, right here in the app, and accept Apple's licence."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, in a window here, and accept Apple's licence."
+            "value" : "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, right here in the app, and accept Apple's licence."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, in a window here, and accept Apple's licence."
+            "value" : "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, right here in the app, and accept Apple's licence."
           }
         }
       }
@@ -9762,6 +11597,34 @@
         }
       }
     },
+    "Nothing to share: identical files are already clones." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nothing to share: identical files are already clones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nothing to share: identical files are already clones."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nothing to share: identical files are already clones."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nothing to share: identical files are already clones."
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "de" : {
@@ -10014,6 +11877,34 @@
         }
       }
     },
+    "Open backup" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open backup"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open backup"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open backup"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open backup"
+          }
+        }
+      }
+    },
     "Open the folder Rosetta-ish reads plugins from." : {
       "localizations" : {
         "de" : {
@@ -10066,6 +11957,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已在“%2$@”中打开%1$@。"
+          }
+        }
+      }
+    },
+    "Opening a snapshot needs Apple's Command Line Tools, which are no longer installed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Opening a snapshot needs Apple's Command Line Tools, which are no longer installed."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Opening a snapshot needs Apple's Command Line Tools, which are no longer installed."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Opening a snapshot needs Apple's Command Line Tools, which are no longer installed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Opening a snapshot needs Apple's Command Line Tools, which are no longer installed."
           }
         }
       }
@@ -10234,6 +12153,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在应用补丁"
+          }
+        }
+      }
+    },
+    "Pick a version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pick a version"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pick a version"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pick a version"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pick a version"
+          }
+        }
+      }
+    },
+    "Pick another imported version. Whisky Wine and Highball engines of the same major version switch with it; others keep their own." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pick another imported version. Whisky Wine and Highball engines of the same major version switch with it; others keep their own."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pick another imported version. Whisky Wine and Highball engines of the same major version switch with it; others keep their own."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pick another imported version. Whisky Wine and Highball engines of the same major version switch with it; others keep their own."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pick another imported version. Whisky Wine and Highball engines of the same major version switch with it; others keep their own."
+          }
+        }
+      }
+    },
+    "Pick another version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pick another version"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pick another version"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pick another version"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pick another version"
           }
         }
       }
@@ -12283,10 +14286,35 @@
       }
     },
     "Rosetta-ish" : {
-      "localizations" : {
-
-      },
       "shouldTranslate" : false
+    },
+    "Rosetta-ish %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish %@"
+          }
+        }
+      }
     },
     "Rosetta-ish Components" : {
       "localizations" : {
@@ -12568,30 +14596,58 @@
         }
       }
     },
-    "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately. A third runner uses the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) and needs Rosetta 2; it is downloaded at your request." : {
+    "Rosetta-ish in Steam" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately. A third runner uses the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) and needs Rosetta 2; it is downloaded at your request."
+            "value" : "Rosetta-ish in Steam"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately. A third runner uses the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) and needs Rosetta 2; it is downloaded at your request."
+            "value" : "Rosetta-ish in Steam"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately. A third runner uses the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) and needs Rosetta 2; it is downloaded at your request."
+            "value" : "Rosetta-ish in Steam"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. It adds two runners that need neither Rosetta 2 nor CrossOver: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine) and AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), both downloaded or installed separately. A third runner uses the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) and needs Rosetta 2; it is downloaded at your request."
+            "value" : "Rosetta-ish in Steam"
+          }
+        }
+      }
+    },
+    "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), made by Git-North (https://github.com/Git-North/Rosetta-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. The fork's own changes are written with the help of Claude Code, Anthropic's AI coding tool.\n\nRunners the fork adds: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine), AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), and the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) with DXMT (LGPL-2.1, https://github.com/3Shain/dxmt) and DXVK (zlib, https://github.com/doitsujin/dxvk), each downloaded or installed separately at your request. With a CrossOver that ships it, Apple's CrossArchitecture translator is used in place from your own CrossOver, under the CrossOver EULA.\n\nAdd-ons the fork can set up at your request: x87sidecar (MIT, https://github.com/athei/x87sidecar), MoltenVK (Apache-2.0, https://github.com/KhronosGroup/MoltenVK), KosmicKrisp from Mesa (MIT, https://mesa3d.org) with the Vulkan loader (Apache-2.0, https://github.com/KhronosGroup/Vulkan-Loader), DXVK (zlib) and MetalStream (MIT, https://github.com/DuolaD/MetalStream). D3DMetal can be imported from Apple's Game Porting Toolkit, which you download from Apple under Apple's terms. None of these projects is affiliated with or endorses the fork.\n\nThe app icon is \"Reconstruction of the stela of which the Rosetta Stone was originally a part\" by A. Parrot (CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:RosettaStoneAsPartOfOriginalStele_revised.svg), recoloured and with its white background removed; the icon is under the same licence." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), made by Git-North (https://github.com/Git-North/Rosetta-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. The fork's own changes are written with the help of Claude Code, Anthropic's AI coding tool.\n\nRunners the fork adds: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine), AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), and the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) with DXMT (LGPL-2.1, https://github.com/3Shain/dxmt) and DXVK (zlib, https://github.com/doitsujin/dxvk), each downloaded or installed separately at your request. With a CrossOver that ships it, Apple's CrossArchitecture translator is used in place from your own CrossOver, under the CrossOver EULA.\n\nAdd-ons the fork can set up at your request: x87sidecar (MIT, https://github.com/athei/x87sidecar), MoltenVK (Apache-2.0, https://github.com/KhronosGroup/MoltenVK), KosmicKrisp from Mesa (MIT, https://mesa3d.org) with the Vulkan loader (Apache-2.0, https://github.com/KhronosGroup/Vulkan-Loader), DXVK (zlib) and MetalStream (MIT, https://github.com/DuolaD/MetalStream). D3DMetal can be imported from Apple's Game Porting Toolkit, which you download from Apple under Apple's terms. None of these projects is affiliated with or endorses the fork.\n\nThe app icon is \"Reconstruction of the stela of which the Rosetta Stone was originally a part\" by A. Parrot (CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:RosettaStoneAsPartOfOriginalStele_revised.svg), recoloured and with its white background removed; the icon is under the same licence."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), made by Git-North (https://github.com/Git-North/Rosetta-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. The fork's own changes are written with the help of Claude Code, Anthropic's AI coding tool.\n\nRunners the fork adds: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine), AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), and the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) with DXMT (LGPL-2.1, https://github.com/3Shain/dxmt) and DXVK (zlib, https://github.com/doitsujin/dxvk), each downloaded or installed separately at your request. With a CrossOver that ships it, Apple's CrossArchitecture translator is used in place from your own CrossOver, under the CrossOver EULA.\n\nAdd-ons the fork can set up at your request: x87sidecar (MIT, https://github.com/athei/x87sidecar), MoltenVK (Apache-2.0, https://github.com/KhronosGroup/MoltenVK), KosmicKrisp from Mesa (MIT, https://mesa3d.org) with the Vulkan loader (Apache-2.0, https://github.com/KhronosGroup/Vulkan-Loader), DXVK (zlib) and MetalStream (MIT, https://github.com/DuolaD/MetalStream). D3DMetal can be imported from Apple's Game Porting Toolkit, which you download from Apple under Apple's terms. None of these projects is affiliated with or endorses the fork.\n\nThe app icon is \"Reconstruction of the stela of which the Rosetta Stone was originally a part\" by A. Parrot (CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:RosettaStoneAsPartOfOriginalStele_revised.svg), recoloured and with its white background removed; the icon is under the same licence."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), made by Git-North (https://github.com/Git-North/Rosetta-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. The fork's own changes are written with the help of Claude Code, Anthropic's AI coding tool.\n\nRunners the fork adds: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine), AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), and the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) with DXMT (LGPL-2.1, https://github.com/3Shain/dxmt) and DXVK (zlib, https://github.com/doitsujin/dxvk), each downloaded or installed separately at your request. With a CrossOver that ships it, Apple's CrossArchitecture translator is used in place from your own CrossOver, under the CrossOver EULA.\n\nAdd-ons the fork can set up at your request: x87sidecar (MIT, https://github.com/athei/x87sidecar), MoltenVK (Apache-2.0, https://github.com/KhronosGroup/MoltenVK), KosmicKrisp from Mesa (MIT, https://mesa3d.org) with the Vulkan loader (Apache-2.0, https://github.com/KhronosGroup/Vulkan-Loader), DXVK (zlib) and MetalStream (MIT, https://github.com/DuolaD/MetalStream). D3DMetal can be imported from Apple's Game Porting Toolkit, which you download from Apple under Apple's terms. None of these projects is affiliated with or endorses the fork.\n\nThe app icon is \"Reconstruction of the stela of which the Rosetta Stone was originally a part\" by A. Parrot (CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:RosettaStoneAsPartOfOriginalStele_revised.svg), recoloured and with its white background removed; the icon is under the same licence."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rosetta-ish is a fork of Proton-ish by MagnusPladsen (https://github.com/MagnusPladsen/Proton-ish), made by Git-North (https://github.com/Git-North/Rosetta-ish), released under GPLv3 and not affiliated with or endorsed by MagnusPladsen. The fork's own changes are written with the help of Claude Code, Anthropic's AI coding tool.\n\nRunners the fork adds: MetalSharp Wine (AGPL-3.0, https://github.com/metalsharp/MetalSharp-Wine), AArchX (LGPL-2.1+, https://github.com/mont127/AArchX), and the Wine of Whisky (GPL-3.0, https://github.com/frankea/Whisky) with DXMT (LGPL-2.1, https://github.com/3Shain/dxmt) and DXVK (zlib, https://github.com/doitsujin/dxvk), each downloaded or installed separately at your request. With a CrossOver that ships it, Apple's CrossArchitecture translator is used in place from your own CrossOver, under the CrossOver EULA.\n\nAdd-ons the fork can set up at your request: x87sidecar (MIT, https://github.com/athei/x87sidecar), MoltenVK (Apache-2.0, https://github.com/KhronosGroup/MoltenVK), KosmicKrisp from Mesa (MIT, https://mesa3d.org) with the Vulkan loader (Apache-2.0, https://github.com/KhronosGroup/Vulkan-Loader), DXVK (zlib) and MetalStream (MIT, https://github.com/DuolaD/MetalStream). D3DMetal can be imported from Apple's Game Porting Toolkit, which you download from Apple under Apple's terms. None of these projects is affiliated with or endorses the fork.\n\nThe app icon is \"Reconstruction of the stela of which the Rosetta Stone was originally a part\" by A. Parrot (CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:RosettaStoneAsPartOfOriginalStele_revised.svg), recoloured and with its white background removed; the icon is under the same licence."
           }
         }
       }
@@ -13352,6 +15408,124 @@
         }
       }
     },
+    "Share" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share"
+          }
+        }
+      }
+    },
+    "Share identical Wine files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share identical Wine files"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share identical Wine files"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share identical Wine files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share identical Wine files"
+          }
+        }
+      }
+    },
+    "Share identical Wine files?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share identical Wine files?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share identical Wine files?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share identical Wine files?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Share identical Wine files?"
+          }
+        }
+      }
+    },
+    "Sharing identical files (%lld of %lld)…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sharing identical files (%lld of %lld)…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sharing identical files (%1$lld of %2$lld)…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sharing identical files (%lld of %lld)…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sharing identical files (%lld of %lld)…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sharing identical files (%lld of %lld)…"
+          }
+        }
+      }
+    },
     "Show Log" : {
       "localizations" : {
         "de" : {
@@ -13801,10 +15975,35 @@
       }
     },
     "Steam" : {
-      "localizations" : {
-
-      },
       "shouldTranslate" : false
+    },
+    "Steam Subscriber Agreement" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam Subscriber Agreement"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam Subscriber Agreement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam Subscriber Agreement"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam Subscriber Agreement"
+          }
+        }
+      }
     },
     "Steam at %@ isn't connected, so Rosetta-ish can't be removed from it. All other Rosetta-ish data is removed, except for Windows Games and prefixes." : {
       "localizations" : {
@@ -13858,6 +16057,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "位于 %@ 的 Steam 未连接。"
+          }
+        }
+      }
+    },
+    "Steam bridge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam bridge"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam bridge"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam bridge"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam bridge"
           }
         }
       }
@@ -14254,6 +16481,34 @@
         }
       }
     },
+    "Steam plugins" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam plugins"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam plugins"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam plugins"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam plugins"
+          }
+        }
+      }
+    },
     "Steam restored to its original state." : {
       "localizations" : {
         "de" : {
@@ -14506,6 +16761,174 @@
         }
       }
     },
+    "Steam: Rosetta-ish not installed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: Rosetta-ish not installed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: Rosetta-ish not installed"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: Rosetta-ish not installed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: Rosetta-ish not installed"
+          }
+        }
+      }
+    },
+    "Steam: another dylib is present" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: another dylib is present"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: another dylib is present"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: another dylib is present"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: another dylib is present"
+          }
+        }
+      }
+    },
+    "Steam: installed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: installed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: installed"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: installed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: installed"
+          }
+        }
+      }
+    },
+    "Steam: not found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: not found"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: not found"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: not found"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: not found"
+          }
+        }
+      }
+    },
+    "Steam: update available" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: update available"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: update available"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: update available"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Steam: update available"
+          }
+        }
+      }
+    },
+    "Stopped early: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stopped early: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stopped early: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stopped early: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stopped early: %@"
+          }
+        }
+      }
+    },
     "Stopping Steam" : {
       "localizations" : {
         "de" : {
@@ -14614,6 +17037,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "支持 Wine 开发"
+          }
+        }
+      }
+    },
+    "Switching to D3DMetal %@…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Switching to D3DMetal %@…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Switching to D3DMetal %@…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Switching to D3DMetal %@…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Switching to D3DMetal %@…"
           }
         }
       }
@@ -14754,6 +17205,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模板 %@"
+          }
+        }
+      }
+    },
+    "Terms and licences" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Terms and licences"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Terms and licences"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Terms and licences"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Terms and licences"
           }
         }
       }
@@ -15906,6 +18385,62 @@
         }
       }
     },
+    "The master goes in the same .tar.xz, and the links point at it, so the archive opens anywhere." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The master goes in the same .tar.xz, and the links point at it, so the archive opens anywhere."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The master goes in the same .tar.xz, and the links point at it, so the archive opens anywhere."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The master goes in the same .tar.xz, and the links point at it, so the archive opens anywhere."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The master goes in the same .tar.xz, and the links point at it, so the archive opens anywhere."
+          }
+        }
+      }
+    },
+    "The master's files are stored in place of the links. Git snapshots always do this." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The master's files are stored in place of the links. Git snapshots always do this."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The master's files are stored in place of the links. Git snapshots always do this."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The master's files are stored in place of the links. Git snapshots always do this."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The master's files are stored in place of the links. Git snapshots always do this."
+          }
+        }
+      }
+    },
     "The newest MoltenVK from Khronos, for games that use DXVK or Vulkan. Mostly helps CrossOver; Highball's own is already patched 1.4.2." : {
       "localizations" : {
         "de" : {
@@ -15986,6 +18521,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修补后的 %@ ntdll 哈希值为 %@，但构建版本 %@ 预期为 %@。未写入任何内容。"
+          }
+        }
+      }
+    },
+    "The prefix for %@ now holds its own files." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The prefix for %@ now holds its own files."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The prefix for %@ now holds its own files."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The prefix for %@ now holds its own files."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The prefix for %@ now holds its own files."
           }
         }
       }
@@ -16354,6 +18917,34 @@
         }
       }
     },
+    "This drive cannot share data between copies, so a plain backup would take the game's whole prefix every time. With Apple's free Command Line Tools, Rosetta-ish keeps backups in git, which shares unchanged files and compresses them. Without them, each backup is a compressed .tar.xz archive. If you choose archives, Rosetta-ish won't ask again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This drive cannot share data between copies, so a plain backup would take the game's whole prefix every time. With Apple's free Command Line Tools, Rosetta-ish keeps backups in git, which shares unchanged files and compresses them. Without them, each backup is a compressed .tar.xz archive. If you choose archives, Rosetta-ish won't ask again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This drive cannot share data between copies, so a plain backup would take the game's whole prefix every time. With Apple's free Command Line Tools, Rosetta-ish keeps backups in git, which shares unchanged files and compresses them. Without them, each backup is a compressed .tar.xz archive. If you choose archives, Rosetta-ish won't ask again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This drive cannot share data between copies, so a plain backup would take the game's whole prefix every time. With Apple's free Command Line Tools, Rosetta-ish keeps backups in git, which shares unchanged files and compresses them. Without them, each backup is a compressed .tar.xz archive. If you choose archives, Rosetta-ish won't ask again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This drive cannot share data between copies, so a plain backup would take the game's whole prefix every time. With Apple's free Command Line Tools, Rosetta-ish keeps backups in git, which shares unchanged files and compresses them. Without them, each backup is a compressed .tar.xz archive. If you choose archives, Rosetta-ish won't ask again."
+          }
+        }
+      }
+    },
     "This package needs its files downloaded by hand, which Rosetta-ish cannot do." : {
       "localizations" : {
         "de" : {
@@ -16574,6 +19165,34 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Trouble signing in?"
+          }
+        }
+      }
+    },
+    "Troubleshooting" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Troubleshooting"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Troubleshooting"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Troubleshooting"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Troubleshooting"
           }
         }
       }
@@ -16830,6 +19449,34 @@
         }
       }
     },
+    "Use .tar.xz Archives" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use .tar.xz Archives"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use .tar.xz Archives"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use .tar.xz Archives"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use .tar.xz Archives"
+          }
+        }
+      }
+    },
     "Use Highball for all Windows games" : {
       "localizations" : {
         "de" : {
@@ -17082,6 +19729,90 @@
         }
       }
     },
+    "Version in use" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Version in use"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Version in use"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Version in use"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Version in use"
+          }
+        }
+      }
+    },
+    "Vulkan loader licence (Apache 2.0)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Vulkan loader licence (Apache 2.0)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Vulkan loader licence (Apache 2.0)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Vulkan loader licence (Apache 2.0)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Vulkan loader licence (Apache 2.0)"
+          }
+        }
+      }
+    },
+    "Which Game Porting Toolkit version? Apple's page opens next, where you sign in with your own Apple ID. Rosetta-ish never sees what you type." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Which Game Porting Toolkit version? Apple's page opens next, where you sign in with your own Apple ID. Rosetta-ish never sees what you type."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Which Game Porting Toolkit version? Apple's page opens next, where you sign in with your own Apple ID. Rosetta-ish never sees what you type."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Which Game Porting Toolkit version? Apple's page opens next, where you sign in with your own Apple ID. Rosetta-ish never sees what you type."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Which Game Porting Toolkit version? Apple's page opens next, where you sign in with your own Apple ID. Rosetta-ish never sees what you type."
+          }
+        }
+      }
+    },
     "Whisky Wine %@" : {
       "localizations" : {
         "de" : {
@@ -17138,6 +19869,34 @@
         }
       }
     },
+    "Whisky Wine uses any version. Highball engines keep their own D3DMetal unless the major version matches theirs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine uses any version. Highball engines keep their own D3DMetal unless the major version matches theirs."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine uses any version. Highball engines keep their own D3DMetal unless the major version matches theirs."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine uses any version. Highball engines keep their own D3DMetal unless the major version matches theirs."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine uses any version. Highball engines keep their own D3DMetal unless the major version matches theirs."
+          }
+        }
+      }
+    },
     "Whisky Wine: %@" : {
       "localizations" : {
         "de" : {
@@ -17190,6 +19949,62 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Whisky Wine: D3DMetal is in %@."
+          }
+        }
+      }
+    },
+    "Whisky licence (GPL 3.0)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky licence (GPL 3.0)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky licence (GPL 3.0)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky licence (GPL 3.0)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky licence (GPL 3.0)"
+          }
+        }
+      }
+    },
+    "Windows games in Steam on your Mac" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Windows games in Steam on your Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Windows games in Steam on your Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Windows games in Steam on your Mac"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Windows games in Steam on your Mac"
           }
         }
       }
@@ -17306,13 +20121,35 @@
         }
       }
     },
-    "WineD3D" : {
-      "shouldTranslate" : false
-    },
-    "Winetricks" : {
+    "Wine licence (LGPL 2.1)" : {
       "localizations" : {
-
-      },
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Wine licence (LGPL 2.1)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Wine licence (LGPL 2.1)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Wine licence (LGPL 2.1)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Wine licence (LGPL 2.1)"
+          }
+        }
+      }
+    },
+    "WineD3D" : {
       "shouldTranslate" : false
     },
     "Winetricks keeps running. The Prefixes window shows when it is done." : {
@@ -17339,6 +20176,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Winetricks 会继续运行。完成后会在“游戏容器”窗口中显示。"
+          }
+        }
+      }
+    },
+    "Winetricks licence (LGPL 2.1)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Winetricks licence (LGPL 2.1)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Winetricks licence (LGPL 2.1)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Winetricks licence (LGPL 2.1)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Winetricks licence (LGPL 2.1)"
           }
         }
       }
@@ -17400,9 +20265,6 @@
       }
     },
     "Winetricks…" : {
-      "localizations" : {
-
-      },
       "shouldTranslate" : false
     },
     "Year" : {
@@ -18105,11 +20967,33 @@
         }
       }
     },
-    "vcrun2022 corefonts" : {
+    "x87sidecar licence (MIT)" : {
       "localizations" : {
-
-      },
-      "shouldTranslate" : false
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "x87sidecar licence (MIT)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "x87sidecar licence (MIT)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "x87sidecar licence (MIT)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "x87sidecar licence (MIT)"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
