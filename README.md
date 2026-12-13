@@ -15,10 +15,10 @@ to run games on Steam using its compatibility layer that was intended for Linux.
 macOS, but this program fixes that.
 
 Why did I fork a fork? Proton-ish had a free runner. I already own CrossOver, but my friends don't, so I used it. This
-fork was mainly for [my Millennium fork](https://github.com/Git-North/Millennium) for Steam, because Millennium's macOS
-code kinda just sits in upstream, semi-usable ([pull request](https://github.com/SteamClientHomebrew/Millennium/pull/841)).
+fork was mainly for [my Millennium fork](https://github.com/Git-North/Millennium) for Steam, because [Millennium's macOS
+code kinda just sits in upstream, semi-usable](https://github.com/SteamClientHomebrew/Millennium/pull/841).
 
-macOS will also drop Rosetta 2 in macOS 28, except for certain older games ([Apple](https://support.apple.com/en-us/102527)), so I decided to prepare
+[macOS will also drop Rosetta 2 in macOS 28, except for certain older games](https://support.apple.com/en-us/102527), so I decided to prepare
 for that. Then I added more engines that could work without Rosetta 2 than with Rosetta 2, and then, because there were
 a lot of engines, I decided to overhaul the UI, but then a lot of engines took a lot of file space, so I tried to
 optimize this with symbolic links, Git and APFS file system features.
