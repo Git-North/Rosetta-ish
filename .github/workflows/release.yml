@@ -153,7 +153,7 @@ jobs:
 
           **Download with BitTorrent**
 
-          The asset \`Rosetta-ish-prototypes.torrent\` has every prototype so far, each in its own folder; pick the ones you want in your client. It uses GitHub as a web seed, so it works with no peers. With aria2c, list the files, then download one by its number:
+          The asset \`Rosetta-ish-prototypes.torrent\` has every prototype so far, each in its own folder; pick the ones you want in your client, for example [Harbor](https://github.com/thsnkhn/harbor), a native macOS download manager for torrents and magnet links. It uses GitHub as a web seed, so it works with no peers. With aria2c, list the files, then download one by its number:
 
           \`\`\`sh
           aria2c -S https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/Rosetta-ish-prototypes.torrent
