@@ -5,8 +5,9 @@
 # Why a read-write image first: Finder can only store the window layout (.DS_Store) on a writable volume; the
 # compressed images are converted from it afterwards. [Claude Opus 5.5, 2026-12-13]
 # Uses diskutil image and diskutil eject, not hdiutil, which macOS 27 deprecates; so it needs macOS 26 or later
-# to build (the runner has 27). diskutil image makes no HFS+ images, so the writable image is an APFS sparse
-# bundle. Why: the user asked for no deprecated commands. [Claude Opus 5.5, 2026-12-13]
+# to build (the runner has 27). Why: the user asked for no deprecated commands. The volume is HFS+: diskutil image
+# cannot make one, so the image starts blank and diskutil eraseDisk formats it. Why HFS+ over APFS: Linux mounts
+# HFS+ with its own driver, and it is about 120 KB smaller; the user chose it. [Claude Opus 5.5, 2026-12-13]
 #
 # Usage: make-dmg.sh <Rosetta-ish.app> <README.md> <out.dmg> <work dir>
 set -euo pipefail
@@ -30,10 +31,13 @@ if [ -e "/Volumes/$volume" ]; then
   echo "error: /Volumes/$volume is already mounted; eject it first" >&2
   exit 1
 fi
-diskutil image create from --format UDSB --volumeName "$volume" "$work/stage" "$work/rw.sparsebundle" > /dev/null
-# The first line names the image's own disk; ejecting it also removes the APFS container made for it.
-device=$(diskutil image attach "$work/rw.sparsebundle" | awk 'NR == 1 { print $1 }')
+# Room for the files plus a fifth and 20 MB, for the file system and Finder's .DS_Store.
+size_mb=$(( $(du -sk "$work/stage" | cut -f1) * 6 / 5 / 1024 + 20 ))
+diskutil image create blank --fs None --size "${size_mb}m" "$work/rw.dmg" > /dev/null
+device=$(diskutil image attach --noMount "$work/rw.dmg" | awk 'NR == 1 { print $1 }')
 trap 'diskutil eject force "$device" > /dev/null 2>&1 || true' EXIT
+diskutil eraseDisk HFS+ "$volume" GPT "$device" > /dev/null
+ditto "$work/stage" "/Volumes/$volume"
 # Finder lists a newly attached volume a moment later; asking before that fails with "Can't get disk" (-1728).
 for _ in $(seq 1 30); do
   [ "$(osascript -e "tell application \"Finder\" to exists disk \"$volume\"")" = true ] && break
@@ -75,8 +79,8 @@ sync
 diskutil eject "$device" > /dev/null
 trap - EXIT
 
-diskutil image create from --format ULFO "$work/rw.sparsebundle" "$work/lzfse.dmg" > /dev/null
-diskutil image create from --format ULMO "$work/rw.sparsebundle" "$work/lzma.dmg" > /dev/null
+diskutil image create from --format ULFO "$work/rw.dmg" "$work/lzfse.dmg" > /dev/null
+diskutil image create from --format ULMO "$work/rw.dmg" "$work/lzma.dmg" > /dev/null
 lzfse=$(stat -f %z "$work/lzfse.dmg")
 lzma=$(stat -f %z "$work/lzma.dmg")
 # LZMA's saving as a share of the LZFSE size, in tenths of a percent, so 70 means 7%.

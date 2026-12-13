@@ -386,9 +386,21 @@ check test "$(prefix_is_bare && echo bare || echo not)" = not
 
 exfat_image="$work/exfat.dmg"
 exfat_mount="$work/exfat"
-if mkdir "$exfat_mount" && hdiutil create -quiet -size 16m -fs ExFAT -volname npseed "$exfat_image" 2>/dev/null \
-  && hdiutil attach -quiet -nobrowse -mountpoint "$exfat_mount" "$exfat_image" 2>/dev/null; then
-  trap 'hdiutil detach -quiet -force "$exfat_mount" 2>/dev/null || true; chmod -R u+rwX "$work"; rm -rf "$work"' EXIT
+# The exFAT image is made and mounted with diskutil image on macOS 26 and later, and with hdiutil on macOS 15,
+# which has no diskutil image. Why: hdiutil is deprecated in macOS 27. [Claude Opus 5.5, 2026-12-13]
+if [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 26 ]; then
+  make_exfat() { diskutil image create blank --size 16m --fs ExFAT --volumeName npseed "$exfat_image" > /dev/null; }
+  mount_exfat() { diskutil image attach --nobrowse --mountPoint "$exfat_mount" "$exfat_image" > /dev/null; }
+  eject_exfat() { diskutil eject "$exfat_mount" > /dev/null; }
+  force_eject_exfat() { diskutil eject force "$exfat_mount" > /dev/null; }
+else
+  make_exfat() { hdiutil create -quiet -size 16m -fs ExFAT -volname npseed "$exfat_image"; }
+  mount_exfat() { hdiutil attach -quiet -nobrowse -mountpoint "$exfat_mount" "$exfat_image"; }
+  eject_exfat() { hdiutil detach -quiet "$exfat_mount"; }
+  force_eject_exfat() { hdiutil detach -quiet -force "$exfat_mount"; }
+fi
+if mkdir "$exfat_mount" && make_exfat 2>/dev/null && mount_exfat 2>/dev/null; then
+  trap 'force_eject_exfat 2>/dev/null || true; chmod -R u+rwX "$work"; rm -rf "$work"' EXIT
   real_work=$work
   work=$exfat_mount
   fixture
@@ -404,9 +416,9 @@ if mkdir "$exfat_mount" && hdiutil create -quiet -size 16m -fs ExFAT -volname np
   check test -f "$WINEPREFIX/drive_c/windows/ntdll.dll"
   check test "$(readlink "$WINEPREFIX/dosdevices/c:")" = ../drive_c
   check test "$(cat "$WINEPREFIX/drive_c/users/steamuser/Documents/Game/save")" = original
-  hdiutil detach -quiet "$exfat_mount" || true
+  eject_exfat || true
 else
-  echo "  skip exFAT image: hdiutil could not make one"
+  echo "  skip exFAT image: macOS could not make one"
 fi
 
 fixture

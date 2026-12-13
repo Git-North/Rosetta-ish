@@ -37,8 +37,9 @@ struct D3DMetalTests {
     }
 
     private func makeImage(from folder: URL, to image: URL) throws {
-        let result = try Shell.run("/usr/bin/hdiutil", ["create", "-quiet", "-srcfolder", folder.path(percentEncoded: false),
-                                                        "-format", "UDRO", "-fs", "HFS+", "-ov", image.path(percentEncoded: false)])
+        // Through DiskImage, like the importer. Why: hdiutil create failed now and then on the macOS 27 runners,
+        // failing these tests for no fault of the importer. [Claude Opus 5.5, 2026-12-13]
+        let result = try DiskImage.create(from: folder, to: image)
         #expect(result.status == 0, "\(result.stderr)")
     }
 
@@ -59,7 +60,8 @@ struct D3DMetalTests {
         #expect(inspection.licence.contains("Apple test licence text"))
         #expect(inspection.imageName == "gptk.dmg")
         #expect(inspection.imageSHA256 == (try Digest.sha256(of: image)))
-        let mounted = try Shell.run("/usr/bin/hdiutil", ["info"]).stdout
+        // mount(8) lists the importer's mount point while it is mounted, on every macOS. [Claude Opus 5.5, 2026-12-13]
+        let mounted = try Shell.run("/sbin/mount", []).stdout
         #expect(!mounted.contains("d3dmetal-mount-"))
     }
 

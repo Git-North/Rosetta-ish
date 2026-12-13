@@ -297,13 +297,11 @@ struct SteamRepairTests {
         defer { try? FileManager.default.removeItem(at: work) }
         let image = work.appending(path: "other.dmg").path(percentEncoded: false)
         let mount = work.appending(path: "other")
-        try #require(Shell.run("/usr/bin/hdiutil", [
-            "create", "-quiet", "-size", "8m", "-fs", "HFS+", "-volname", "np-repair-test", image,
-        ]).succeeded)
-        try #require(Shell.run("/usr/bin/hdiutil", [
-            "attach", "-quiet", "-nobrowse", "-mountpoint", mount.path(percentEncoded: false), image,
-        ]).succeeded)
-        defer { _ = try? Shell.run("/usr/bin/hdiutil", ["detach", "-force", mount.path(percentEncoded: false)]) }
+        // A second volume through DiskImage (APFS on macOS 26+, HFS+ on 15). Why: hdiutil is deprecated in
+        // macOS 27; any other volume shows the cross-volume path. [Claude Opus 5.5, 2026-12-13]
+        try #require(DiskImage.createBlank(megabytes: 8, volumeName: "np-repair-test", to: URL(filePath: image)).succeeded)
+        try #require(DiskImage.attach(URL(filePath: image), at: mount, readOnly: false).succeeded)
+        defer { DiskImage.detach(mount) }
 
         let staged = work.appending(path: "staging/Steam.app")
         try FileManager.default.createDirectory(at: staged, withIntermediateDirectories: true)

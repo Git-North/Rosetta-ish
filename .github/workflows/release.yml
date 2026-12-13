@@ -1,7 +1,7 @@
 name: release
 
 # Fork: Rosetta-ish publishes prototypes. Each is a GitHub pre-release named after the Proton-ish version the
-# fork is built on (dylib/version.h) plus "-prototype", e.g. v1.0.80-prototype with Rosetta-ish-1.0.80-prototype.zip.
+# fork is built on (dylib/version.h) plus "-prototype", e.g. v1.0.80-prototype with Rosetta-ish-1.0.80-prototype.dmg.
 # A push to main whose prototype tag already exists publishes nothing; run the workflow by hand to rebuild it.
 # Why no Sparkle feed: the fork has no update-signing key of its own yet. [Claude Opus 5.5, 2026-12-13]
 # Homebrew: the last step sets the rosetta-ish cask in Git-North/homebrew-tap, the one tap for all Git-North projects

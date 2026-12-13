@@ -310,8 +310,9 @@ enum D3DMetalImporter {
     static func attach(_ image: URL) throws -> URL {
         let mountPoint = FileManager.default.temporaryDirectory.appending(path: "d3dmetal-mount-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: mountPoint, withIntermediateDirectories: true)
-        let result = try Shell.run("/usr/bin/hdiutil", ["attach", "-readonly", "-nobrowse", "-noverify", "-noautoopen",
-                                                        "-mountpoint", mountPoint.path(percentEncoded: false), image.path(percentEncoded: false)])
+        // DiskImage: diskutil image on macOS 26+, hdiutil on 15. Why: hdiutil is deprecated in macOS 27.
+        // [Claude Opus 5.5, 2026-12-13]
+        let result = try DiskImage.attach(image, at: mountPoint)
         guard result.status == 0 else {
             try? FileManager.default.removeItem(at: mountPoint)
             throw StepFailure(step: D3DMetalStore.step, detail: String(localized: "macOS could not open \(image.lastPathComponent). \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))"))
@@ -320,10 +321,7 @@ enum D3DMetalImporter {
     }
 
     static func detach(_ mountPoint: URL) {
-        let path = mountPoint.path(percentEncoded: false)
-        if ((try? Shell.run("/usr/bin/hdiutil", ["detach", path]))?.status ?? 1) != 0 {
-            _ = try? Shell.run("/usr/bin/hdiutil", ["detach", "-force", path])
-        }
+        DiskImage.detach(mountPoint)  // Same as attach above. [Claude Opus 5.5, 2026-12-13]
         try? FileManager.default.removeItem(at: mountPoint)
     }
 

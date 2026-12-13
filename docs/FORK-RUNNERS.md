@@ -509,7 +509,8 @@ downloads nothing itself: the user gets the disk image from Apple in the app and
   view, and which item holds D3DMetal today, can only be seen with an Apple ID, which only the user can use. **Not built**:
   Xcodes-style native sign-in (SRP against `idmsa.apple.com`), the next step if the embedded view fails; a browser
   fallback only after asking the user.
-- **Import** (`D3DMetalImporter`): `hdiutil attach -readonly -nobrowse -noverify -mountpoint <tmp>`, a nested `.dmg` is
+- **Import** (`D3DMetalImporter`): mounted read-only at a temp folder through `DiskImage` (`diskutil image attach` on
+  macOS 26 and later, `hdiutil attach` on macOS 15, which has no `diskutil image`), a nested `.dmg` is
   looked into (two levels), the payload is `redist/lib` (or `lib`, or the image root, one folder down too) holding
   `external/{libd3dshared.dylib,D3DMetal.framework}` and `wine/x86_64-windows/{d3d11,d3d12,dxgi}.dll`. Those DLLs must be
   Wine builtins (marker at 0x40), and both Apple libraries must satisfy `identifier "<id>" and anchor apple` for every
