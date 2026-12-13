@@ -171,7 +171,11 @@ jobs:
           xattr -dr com.apple.quarantine /Applications/Rosetta-ish.app
           \`\`\`
 
-          The disk image also has \`install.sh\`, which does the same: open the image and run \`sh /Volumes/Rosetta-ish/install.sh\` in Terminal. If you would rather drag Rosetta-ish onto Applications, macOS blocks it the first time; Apple shows how to open it anyway in [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+          The disk image also has \`install.sh\`, which does the same: open the image and run \`sh /Volumes/Rosetta-ish/install.sh\` in Terminal. If you would rather drag Rosetta-ish onto Applications, macOS blocks it the first time, because it is not notarized. Apple's guide [Safely open apps on your Mac](https://support.apple.com/en-us/102445) shows the way through:
+
+          1. Open Rosetta-ish once and close the alert.
+          2. Open System Settings → Privacy & Security, scroll down and click **Open Anyway** next to Rosetta-ish.
+          3. Confirm with **Open** when macOS asks again. After that it opens like any other app.
 
           Homebrew is coming: Git-North will publish one tap for all its projects, and this page will show the brew command then. Rosetta-ish has no automatic updates yet; download newer prototypes here.
 
