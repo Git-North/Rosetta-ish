@@ -69,10 +69,12 @@ func render(scale: CGFloat, to url: URL) throws {
     let small = NSFont.systemFont(ofSize: 13)
     let smallSerif = small.fontDescriptor.withDesign(.serif).flatMap { NSFont(descriptor: $0, size: 13) } ?? small
     let mono = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-    let or = NSMutableAttributedString(string: "or run the install script:  ",
+    let or = NSMutableAttributedString(string: "or double-click ",
                                        attributes: [.font: smallSerif, .foregroundColor: ink])
-    or.append(NSAttributedString(string: "sh /Volumes/Rosetta-ish/install.sh",
+    or.append(NSAttributedString(string: "install.command",
                                  attributes: [.font: mono, .foregroundColor: ink]))
+    or.append(NSAttributedString(string: " to install it for you",
+                                 attributes: [.font: smallSerif, .foregroundColor: ink]))
     or.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: or.length))
     NSGraphicsContext.saveGraphicsState()
     let orFlip = NSAffineTransform()

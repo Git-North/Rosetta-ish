@@ -72,7 +72,7 @@ jobs:
           test "$actual" = "$BASE"
           make -s mincheck APP_BUNDLE=release/extracted/Rosetta-ish.app
 
-      # The release ships a disk image, not the zip: the app beside an Applications link, README.md and install.sh,
+      # The release ships a disk image, not the zip: the app beside an Applications link, README.md and install.command,
       # in a laid-out Finder window with the drag hint (packaging/dmg/make-dmg.sh, which also picks LZFSE or LZMA).
       # The image is checked by mounting it and verifying the app's signature inside. [Claude Opus 5.5, 2026-12-13]
       - name: Build the disk image
@@ -89,7 +89,7 @@ jobs:
           mkdir -p "$mnt"
           hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mnt" "$dmg"
           codesign --verify --strict "$mnt/Rosetta-ish.app"
-          for f in README.md install.sh .DS_Store .background/background.tiff; do
+          for f in README.md install.command .DS_Store .background/background.tiff; do
             [ -e "$mnt/$f" ] || { echo "::error::the disk image has no $f"; exit 1; }
           done
           hdiutil detach -quiet "$mnt"
@@ -187,7 +187,7 @@ jobs:
           xattr -dr com.apple.quarantine /Applications/Rosetta-ish.app
           \`\`\`
 
-          The disk image also has \`install.sh\`, which does the same: open the image and run \`sh /Volumes/Rosetta-ish/install.sh\` in Terminal. If you would rather drag Rosetta-ish onto Applications, macOS blocks it the first time, because it is not notarized. please follow
+          [The disk image also has \`install.command\`](https://github.com/$GH_REPO/blob/v$VERSION/packaging/dmg/install.command), which does the same: open the image and double-click it, or run \`sh /Volumes/Rosetta-ish/install.command\` in Terminal. If you would rather drag Rosetta-ish onto Applications, macOS blocks it the first time, because it is not notarized. please follow
           Apple's guide [Safely open apps on your Mac](https://support.apple.com/en-us/102445#openanyway). The website should jump to the tutorial.
 
           Homebrew is coming: Git-North will publish one tap for all its projects, and this page will show the brew command then. Rosetta-ish has no automatic updates yet; download newer prototypes here.

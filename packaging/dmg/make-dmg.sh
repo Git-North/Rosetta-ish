@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the release disk image: Rosetta-ish.app, an Applications link, README.md and install.sh, in a Finder window
+# Builds the release disk image: Rosetta-ish.app, an Applications link, README.md and install.command, in a Finder window
 # with the parchment background and drag hint from background.swift. Writes both an LZFSE and an LZMA image and
 # keeps LZFSE unless LZMA is more than 7% smaller.
 # Why a read-write image first: Finder can only store the window layout (.DS_Store) on a writable volume; the
@@ -19,8 +19,8 @@ tiffutil -cathidpicheck "$work/background.png" "$work/background@2x.png" -out "$
 ditto "$app" "$work/stage/Rosetta-ish.app"
 ln -s /Applications "$work/stage/Applications"
 cp "$readme" "$work/stage/README.md"
-cp "$here/install.sh" "$work/stage/install.sh"
-chmod 755 "$work/stage/install.sh"
+cp "$here/install.command" "$work/stage/install.command"
+chmod 755 "$work/stage/install.command"
 
 # A volume of the same name would make Finder's "disk" lookup ambiguous.
 if [ -e "/Volumes/$volume" ]; then
@@ -55,7 +55,7 @@ tell application "Finder"
     set position of item "Rosetta-ish.app" of container window to {160, 150}
     set position of item "Applications" of container window to {480, 150}
     set position of item "README.md" of container window to {240, 360}
-    set position of item "install.sh" of container window to {400, 360}
+    set position of item "install.command" of container window to {400, 360}
     -- Set again last: Finder can grow the window while it lays out the icons.
     set bounds of container window to {200, 120, 840, 608}
     update without registering applications
