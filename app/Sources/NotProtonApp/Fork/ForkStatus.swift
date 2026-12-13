@@ -14,7 +14,7 @@ extension SystemStatus {
                 throw StepFailure(step: MetalSharpInstaller.step,
                                   detail: String(localized: "This build of Rosetta-ish supports no MetalSharp Wine release."))
             }
-            let work = FileManager.default.temporaryDirectory.appending(path: "protonish-metalsharp")
+            let work = FileManager.default.temporaryDirectory.appending(path: "rosettaish-metalsharp")
             defer { try? FileManager.default.removeItem(at: work) }
             let app = try await MetalSharpInstaller.fetch(into: work) { progress($0.label) }
             let lock = try DeploymentContent.acquireInstallationLock()
@@ -89,7 +89,7 @@ extension SystemStatus {
                 throw StepFailure(step: WhiskyInstaller.step,
                                   detail: String(localized: "This build of Rosetta-ish supports no Whisky Wine release."))
             }
-            let work = FileManager.default.temporaryDirectory.appending(path: "protonish-whisky")
+            let work = FileManager.default.temporaryDirectory.appending(path: "rosettaish-whisky")
             defer { try? FileManager.default.removeItem(at: work) }
             let libraries = try await WhiskyInstaller.fetch(into: work) { progress($0.label) }
             let lock = try DeploymentContent.acquireInstallationLock()

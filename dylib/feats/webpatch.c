@@ -311,9 +311,10 @@ void np_webpatch_set_builds(const np_webpatch_build_t *builds, size_t count) {
 
 static int has_suffix(const char *s, const char *suf);
 
-// "Developer" section rows are declared in ~/Library/Application Support/protonish/plugins/*.conf,
+// "Developer" section rows are declared in ~/Library/Application Support/rosetta-ish/plugins/*.conf,
 // read by conf.c and applied at launch by compat_run.sh.
-#define NP_FEAT_DIR  "Library/Application Support/protonish/plugins"
+// Support folder renamed from protonish to rosetta-ish. [Claude Sonnet 5.5, 2026-12-13]
+#define NP_FEAT_DIR  "Library/Application Support/rosetta-ish/plugins"
 
 static int feat_pe(const char *path) {
     unsigned char h[4096 + 26];

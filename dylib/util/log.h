@@ -17,7 +17,8 @@ enum {
     NP_LVL_DBG,
 };
 
-#define NP_LOG_PREFIX "[protonish]"
+// Renamed from [protonish] so log lines say Rosetta-ish. [Claude Sonnet 5.5, 2026-12-13]
+#define NP_LOG_PREFIX "[rosettaish]"
 
 #define NP_EMIT(level, tag, fmt, ...) do { \
     if (np_log_level >= (level)) { \

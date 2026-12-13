@@ -42,8 +42,9 @@ enum PrefixLog: CaseIterable, Sendable {
 
     func url(for prefix: WinePrefix, launchers: URL = SupportPaths.launchers) -> URL {
         switch self {
-        case .launch: prefix.root.appending(path: "protonish-run.log")
-        case .wine: launchers.appending(path: prefix.appID).appending(path: "protonish-wine.log")
+        // fork: the logs are rosettaish-*; one written under the old name is still opened [Claude Sonnet 5.5, 2026-12-13]
+        case .launch: PrefixFiles.logURL(prefix.root, PrefixFiles.launchLog, legacy: PrefixFiles.legacyLaunchLog)
+        case .wine: PrefixFiles.logURL(launchers.appending(path: prefix.appID), PrefixFiles.wineLog, legacy: PrefixFiles.legacyWineLog)
         }
     }
 }

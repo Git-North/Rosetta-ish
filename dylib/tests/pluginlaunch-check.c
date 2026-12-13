@@ -48,7 +48,7 @@ const char *np_usershortcuts_exe(const void *user, uint32_t appid) {
 }
 
 static void make_conf(void) {
-    put_file("Library/Application Support/protonish/plugins/t.conf",
+    put_file("Library/Application Support/rosetta-ish/plugins/t.conf",
              "[NOTPROTON_T]\n"
              "label = T\n"
              "launch = Launcher = launcher.exe =\n"
@@ -131,7 +131,7 @@ int main(void) {
     snprintf(launcher_exe, sizeof launcher_exe, "\"%s/hub/launcher.exe\"", home);
 
     printf("== a row's files gate its launch choices too ==\n");
-    put_file("Library/Application Support/protonish/plugins/t.conf",
+    put_file("Library/Application Support/rosetta-ish/plugins/t.conf",
              "[NOTPROTON_T]\nlabel = T\npresent = elsewhere.exe\nlaunch = Launcher = launcher.exe =\n");
     json = np_pluginlaunch_json(LAUNCHER);
     check(json && strcmp(json, "[]") == 0, "none of them there, nothing offered");
@@ -144,18 +144,18 @@ int main(void) {
     check(json && strcmp(json, "[]") == 0, "a shortcut on another tool");
     free(json);
     tool_dir = "/t/protonish-fex-1";
-    put_file("Library/Application Support/protonish/plugins/t.conf",
+    put_file("Library/Application Support/rosetta-ish/plugins/t.conf",
              "[NOTPROTON_T]\nlabel = T\ntools = protonish-26*\nlaunch = Launcher = launcher.exe =\n");
     json = np_pluginlaunch_json(LAUNCHER);
     check(json && strcmp(json, "[]") == 0, "a tool its patterns don't match");
     free(json);
-    put_file("Library/Application Support/protonish/plugins/t.conf",
+    put_file("Library/Application Support/rosetta-ish/plugins/t.conf",
              "[NOTPROTON_T]\nlabel = T\ntools = protonish-fex*\nrequires = hub/gone.exe\n"
              "launch = Launcher = launcher.exe =\n");
     json = np_pluginlaunch_json(LAUNCHER);
     check(json && strcmp(json, "[]") == 0, "a required file that's missing");
     free(json);
-    put_file("Library/Application Support/protonish/plugins/t.conf",
+    put_file("Library/Application Support/rosetta-ish/plugins/t.conf",
              "[NOTPROTON_T]\nlabel = T\ntools = protonish-fex*\nrequires = hub/gone.exe\n"
              "requires = ~/hub/launcher.exe\nlaunch = Launcher = launcher.exe =\n");
     json = np_pluginlaunch_json(LAUNCHER);
@@ -178,13 +178,13 @@ int main(void) {
         snprintf(conf, sizeof conf,
                  "[NOTPROTON_BASE]\nlabel = Base\ncompatible_with = protonish-26*\n"
                  "[NOTPROTON_T]\nlabel = T\n%slaunch = Launcher = launcher.exe =\n", rule[i].conf);
-        put_file("Library/Application Support/protonish/plugins/t.conf", conf);
+        put_file("Library/Application Support/rosetta-ish/plugins/t.conf", conf);
         json = np_pluginlaunch_json(LAUNCHER);
         check(json && (strstr(json, "\"l\":\"Launcher\"") != NULL) == rule[i].offered, rule[i].what);
         free(json);
     }
     tool_flavor_of = "native";
-    put_file("Library/Application Support/protonish/plugins/t.conf",
+    put_file("Library/Application Support/rosetta-ish/plugins/t.conf",
              "[NOTPROTON_T]\nlabel = T\nlaunch = Launcher = launcher.exe =\n");
     json = np_pluginlaunch_json(LAUNCHER);
     check(json && strcmp(json, "[]") == 0, "naming no tool, on a tool that isn't rosetta or fex");
@@ -228,7 +228,7 @@ int main(void) {
     check(took(cmd_for("hub/launcher.exe", ""), want), "a quoted value is on too");
 
     printf("== the shell gets a choice's backslashes doubled, as Steam's own ==\n");
-    put_file("Library/Application Support/protonish/plugins/t.conf",
+    put_file("Library/Application Support/rosetta-ish/plugins/t.conf",
              "[NOTPROTON_T]\nlabel = T\nlaunch = Cfg = games/g.exe = -cfg C:\\x\\y.cfg\n");
     lead = "NOTPROTON_T=1";
     check(np_pluginlaunch_pick(LAUNCHER, "-cfg C:\\x\\y.cfg"), "a choice with backslashes is picked");

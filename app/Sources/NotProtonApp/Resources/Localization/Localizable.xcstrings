@@ -14170,6 +14170,34 @@
         }
       }
     },
+    "Steam is set up for Proton-ish (%@). Rosetta-ish does not replace it. Open Proton-ish and use Uninstall or Repair Steam there, then install Rosetta-ish." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam ist für Proton-ish eingerichtet (%@). Rosetta-ish ersetzt das nicht. Öffne Proton-ish und wähle dort „Deinstallieren“ oder „Steam reparieren“, installiere danach Rosetta-ish."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam est configuré pour Proton-ish (%@). Rosetta-ish ne le remplace pas. Ouvrez Proton-ish et utilisez-y Désinstaller ou Réparer Steam, puis installez Rosetta-ish."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam è configurato per Proton-ish (%@). Rosetta-ish non lo sostituisce. Apri Proton-ish e usa lì Disinstalla o Ripara Steam, poi installa Rosetta-ish."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steam 已为 Proton-ish 设置（%@）。Rosetta-ish 不会替换它。请先打开 Proton-ish，在其中使用“卸载”或“修复 Steam”，然后再安装 Rosetta-ish。"
+          }
+        }
+      }
+    },
     "Steam is set up to inject a different dylib. Please repair Steam before installing Rosetta-ish." : {
       "localizations" : {
         "de" : {

@@ -18,7 +18,7 @@ enum SteamBundle {
     static let controllerBlockKey = "SDL_JOYSTICK_BLACKLIST_DEVICES"
     static let controllerBlockValue = "0x05ac/0x0004"
 
-    static let plistBackupName = "Info.plist.before-protonish"
+    static let plistBackupName = "Info.plist.before-rosettaish" // fork: was Info.plist.before-protonish [Claude Sonnet 5.5, 2026-12-13]
     static let environmentKey = "LSEnvironment"
 
     static var isPresent: Bool {
@@ -83,7 +83,7 @@ enum SteamBundle {
         let components = insert.split(separator: ":").map(String.init)
         guard components.contains(deployedDylib) else {
             // Our dylib at another path means Steam.app moved after install. Installing again rewrites it.
-            let others = components.filter { URL(filePath: $0).lastPathComponent != SupportPaths.dylibName }
+            let others = components.filter { URL(filePath: $0).lastPathComponent != SupportPaths.dylibName && !LegacyInsert.isReplaceable($0) } // fork: an old protonish.dylib of ours is not foreign [Claude Sonnet 5.5, 2026-12-13]
             return others.isEmpty ? .notInstalled : .foreign(insert: insert)
         }
 

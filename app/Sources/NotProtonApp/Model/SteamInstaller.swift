@@ -174,6 +174,7 @@ enum SteamInstaller {
             // macOS keys Steam's Accessibility grant on the designated requirement; the local
             // identity keeps it the same across re-signs, an ad hoc signature changes it every time
             let priorRequirement = requirement(app)
+            let stashed = try LegacyInsert.stashOwnDylib(in: app, into: backups) // fork: [Claude Sonnet 5.5, 2026-12-13]
             do {
                 try setInsert(at: plist, to: dylib)
 
@@ -182,6 +183,7 @@ enum SteamInstaller {
                 try adHocSign(app.appending(path: "Contents/MacOS/steam_osx"))
                 try signSteamBundle(app)
             } catch {
+                LegacyInsert.restore(stashed) // fork: [Claude Sonnet 5.5, 2026-12-13]
                 revertPlist(priorPlist, at: plist, app: app)
                 if requirement(app) != priorRequirement, !resetPermissions() { resetFailed = true }
                 throw error
@@ -285,8 +287,9 @@ enum SteamInstaller {
         guard let insert = SteamBundle.currentInsert(at: plist), !insert.isEmpty else { return }
 
         let deployed = dylib.path(percentEncoded: false)
+        try LegacyInsert.refuseProtonish(insert, step: step) // fork: an insert from the old app gets a clear message [Claude Sonnet 5.5, 2026-12-13]
         let foreign = insert.split(separator: ":").map(String.init).filter {
-            $0 != deployed && URL(filePath: $0).lastPathComponent != SupportPaths.dylibName
+            $0 != deployed && URL(filePath: $0).lastPathComponent != SupportPaths.dylibName && !LegacyInsert.isReplaceable($0) // fork:
         }
         guard foreign.isEmpty else {
             throw StepFailure(

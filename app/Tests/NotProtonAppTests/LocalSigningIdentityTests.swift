@@ -12,7 +12,7 @@ struct LocalSigningIdentityTests {
         Policy: Code Signing
           Matching identities
           1) 851BBC21312B0D8F7BA17E29E630B6E7D2BD4B4B "Apple Development: someone@example.com (KFJ72LA65J)"
-          2) 535F91049A2858D3FED0172FC703F3844D8BC106 "Proton-ish Local Signing" (CSSMERR_TP_NOT_TRUSTED)
+          2) 535F91049A2858D3FED0172FC703F3844D8BC106 "Rosetta-ish Local Signing" (CSSMERR_TP_NOT_TRUSTED)
              2 identities found
         """
         #expect(LocalSigningIdentity.hash(inFindIdentityOutput: output) == "535F91049A2858D3FED0172FC703F3844D8BC106")
@@ -27,18 +27,18 @@ struct LocalSigningIdentityTests {
     func parsesSearchList() {
         let output = """
             "/Users/me/Library/Keychains/login.keychain-db"
-            "/Users/me/Library/Application Support/protonish/signing.keychain-db"
+            "/Users/me/Library/Application Support/rosetta-ish/signing.keychain-db"
         """
         #expect(LocalSigningIdentity.searchList(fromListKeychainsOutput: output) == [
             "/Users/me/Library/Keychains/login.keychain-db",
-            "/Users/me/Library/Application Support/protonish/signing.keychain-db",
+            "/Users/me/Library/Application Support/rosetta-ish/signing.keychain-db",
         ])
     }
 
     @Test("Adding the signing keychain keeps every existing keychain, and adds it once")
     func addsToSearchListOnce() {
         let login = "/Users/me/Library/Keychains/login.keychain-db"
-        let ours = "/Users/me/Library/Application Support/protonish/signing.keychain-db"
+        let ours = "/Users/me/Library/Application Support/rosetta-ish/signing.keychain-db"
         #expect(LocalSigningIdentity.searchList([login], adding: ours) == [login, ours])
         #expect(LocalSigningIdentity.searchList([login, ours], adding: ours) == nil)
     }
@@ -46,7 +46,7 @@ struct LocalSigningIdentityTests {
     @Test("Removing the signing keychain leaves every other keychain listed")
     func removesFromSearchList() {
         let login = "/Users/me/Library/Keychains/login.keychain-db"
-        let ours = "/Users/me/Library/Application Support/protonish/signing.keychain-db"
+        let ours = "/Users/me/Library/Application Support/rosetta-ish/signing.keychain-db"
         #expect(LocalSigningIdentity.searchList([login, ours], removing: ours) == [login])
         #expect(LocalSigningIdentity.searchList([login], removing: ours) == nil)
     }

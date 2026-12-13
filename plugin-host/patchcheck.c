@@ -334,7 +334,8 @@ int main(int argc, char **argv) {
     if (!g_nplugins) return 2;
 
     const char *home = getenv("HOME");
-    snprintf(runners, sizeof(runners), "%s/Library/Application Support/protonish/runners", home ? home : "");
+    // Support folder renamed from protonish to rosetta-ish. [Claude Sonnet 5.5, 2026-12-13]
+    snprintf(runners, sizeof(runners), "%s/Library/Application Support/rosetta-ish/runners", home ? home : "");
     DIR *d = opendir(runners);
     char *names[RUNNERS_MAX];
     int n = 0;

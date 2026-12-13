@@ -3,7 +3,7 @@ set -e
 tool="$1"
 d=$(cd "$2" && pwd)
 home="$d/home"
-runners="$home/Library/Application Support/protonish/runners"
+runners="$home/Library/Application Support/rosetta-ish/runners"
 confs="$home/confs"
 fail=0
 

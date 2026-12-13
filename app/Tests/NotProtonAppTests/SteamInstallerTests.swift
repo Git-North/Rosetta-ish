@@ -315,13 +315,13 @@ struct SteamInstallerTests {
         let work = try scratchDirectory("moved")
         defer { try? FileManager.default.removeItem(at: work) }
         let plist = work.appending(path: "Info.plist")
-        let old = "/Applications/Steam.app/Contents/MacOS/protonish.dylib"
+        let old = "/Applications/Steam.app/Contents/MacOS/rosettaish.dylib"
         let data = try PropertyListSerialization.data(
             fromPropertyList: [SteamBundle.environmentKey: [SteamBundle.insertKey: old]], format: .xml, options: 0)
         try data.write(to: plist)
 
         try SteamInstaller.assertInsertIsDeployedOrAbsent(
-            at: plist, dylib: URL(filePath: "/Volumes/Games/Steam.app/Contents/MacOS/protonish.dylib"))
+            at: plist, dylib: URL(filePath: "/Volumes/Games/Steam.app/Contents/MacOS/rosettaish.dylib"))
     }
 
     @Test("An insert belonging to something else stops the install and is left alone")
@@ -345,6 +345,48 @@ struct SteamInstallerTests {
             !FileManager.default.fileExists(atPath: fixture.deployedDylib.path(percentEncoded: false)),
             "the dylib was copied in despite the refusal"
         )
+    }
+
+    // Fails if an install leaves Steam pointing at a dylib it replaced, or replaces one that is not ours.
+    // Lines that say Proton-ish are marked so scripts/fork/rename.py leaves them. [Claude Sonnet 5.5, 2026-12-13]
+    private func plantLegacyDylib(_ fixture: Fixture, bytes: String) throws -> URL {
+        let legacy = fixture.app.appending(path: "Contents/MacOS/\(LegacyInsert.dylibName)")
+        try Data(bytes.utf8).write(to: legacy)
+        try SteamInstaller.setInsert(at: fixture.plist, to: legacy)
+        return legacy
+    }
+
+    @Test("An old protonish.dylib that is a Rosetta-ish build is replaced and backed up")
+    func replacesOwnLegacyInsert() async throws {
+        let work = try scratchDirectory("install")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let fixture = try await self.fixture(into: work)
+        let legacy = try plantLegacyDylib(fixture, bytes: "built by Rosetta-ish")
+
+        _ = try install(fixture)
+
+        #expect(SteamBundle.currentInsert(at: fixture.plist) == fixture.deployedDylib.path(percentEncoded: false))
+        #expect(!FileManager.default.fileExists(atPath: legacy.path(percentEncoded: false)), "the old dylib is still in the bundle")
+        let stash = fixture.backups.appending(path: "legacy-dylib/\(LegacyInsert.dylibName)")
+        #expect(try String(contentsOf: stash, encoding: .utf8) == "built by Rosetta-ish")
+    }
+
+    @Test("Proton-ish's own protonish.dylib stops the install with a message and stays in Steam") // rename: keep
+    func refusesProtonishInsert() async throws {
+        let work = try scratchDirectory("install")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let fixture = try await self.fixture(into: work)
+        let legacy = try plantLegacyDylib(fixture, bytes: "built by Proton-ish") // rename: keep
+
+        do {
+            _ = try install(fixture)
+            Issue.record("an install over the old app's dylib was allowed")
+        } catch let failure as StepFailure {
+            #expect(failure.detail.contains("Proton-ish")) // rename: keep
+            #expect(failure.detail.contains(legacy.path(percentEncoded: false)))
+        }
+        #expect(SteamBundle.currentInsert(at: fixture.plist) == legacy.path(percentEncoded: false))
+        #expect(FileManager.default.fileExists(atPath: legacy.path(percentEncoded: false)))
     }
 
     @Test("Installing over an existing install is allowed and refreshes it")
@@ -403,7 +445,7 @@ struct SteamInstallerTests {
 
         _ = try install(fixture)
 
-        let backup = fixture.backups.appending(path: "Info.plist.before-protonish")
+        let backup = fixture.backups.appending(path: "Info.plist.before-rosettaish")
         let saved = try #require(SteamBundle.readInfoPlist(at: backup))
         let environment = try #require(saved[SteamBundle.environmentKey] as? [String: Any])
         #expect(environment[SteamBundle.insertKey] == nil, "the backup already carries an insert")

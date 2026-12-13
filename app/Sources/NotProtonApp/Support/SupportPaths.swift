@@ -4,8 +4,10 @@ import Foundation
 
 enum SupportPaths {
 
-    static let supportDirName = "protonish"
-    static let dylibName = "protonish.dylib"
+    // Renamed from "protonish" / "protonish.dylib" so the names the user sees say Rosetta-ish; Fork/RenameMigration.swift
+    // copies the old folder and handles an old insert in Steam. [Claude Sonnet 5.5, 2026-12-13]
+    static let supportDirName = "rosetta-ish"
+    static let dylibName = "rosettaish.dylib"
 
     static var home: URL {
         URL(filePath: NSHomeDirectory())
@@ -15,7 +17,7 @@ enum SupportPaths {
         home.appending(path: "Library/Application Support")
     }
 
-    // ~/Library/Application Support/protonish
+    // ~/Library/Application Support/rosetta-ish
     static var support: URL {
         applicationSupport.appending(path: supportDirName)
     }

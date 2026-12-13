@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
 """Gives the fork its own visible name, Rosetta-ish, and can take it back off.
 
-Why a script rather than edited sources: upstream keeps changing lines that say "Proton-ish". With the
-rename undone before each upstream merge and redone after it (scripts/fork/sync-upstream.sh), those
-lines never conflict. Modelled on upstream's scripts/rebrand_strings.py. [Claude Opus 5.5, 2026-12-11]
+Why a script rather than edited sources: upstream kept changing lines that say "Proton-ish", so the rename was
+undone before each upstream merge and redone after it, and those lines never conflicted. Modelled on upstream's
+scripts/rebrand_strings.py. [Claude Opus 5.5, 2026-12-11]
 
 Usage: rename.py           apply the name
        rename.py --undo    put upstream's name back (exact inverse)
        rename.py --check   exit 1 if anything still needs renaming
 
+A code line that ends in "rename: keep" is left alone in both directions, for text that must say Proton-ish
+(the message about an installed Proton-ish, tests that plant one). [Claude Sonnet 5.5, 2026-12-13]
+
 Renamed: text in code (not comment lines), the string catalog's keys and values, the app's bundle name,
 the bundle id (io.github.git-north.rosetta-ish, since 2026-12-13), the built .app and .zip names, the
-update feed. Kept, because they are identifiers an installed copy depends on or credits to upstream: the
-support folder, dylib and Steam tool ids (all "protonish"), the "Proton-ish Local Signing" keychain
-certificate, the icon file names, and links (a "/" before the name). README, NOTICE, CHANGELOG and docs
-are written by hand.
+update feed. Names of the files the fork writes (support folder rosetta-ish, rosettaish.dylib, the logs, the
+"Rosetta-ish Local Signing" certificate) are set by hand in the code, and Fork/RenameMigration.swift moves
+an old install over, so this script does not touch them. Kept, because an installed Proton-ish or the
+upstream project depends on them: the Steam tool ids (all "protonish"), the per-game sync marker, lock and
+template folder (notproton-*), the icon file names, and links (a "/" before the name). README, NOTICE,
+CHANGELOG and docs are written by hand. Upstream sync stopped on 2026-12-13, so the script is kept for
+renaming new upstream-style text, not for syncing; scripts/fork/sync-upstream.sh is gone.
 """
 import json
 import pathlib
@@ -27,7 +33,8 @@ OLD, NEW = "Proton-ish", "Rosetta-ish"
 CATALOG = "app/Sources/NotProtonApp/Resources/Localization/Localizable.xcstrings"
 CODE_DIRS = ("app/Sources", "app/Tests", "dylib")
 CODE_EXT = (".swift", ".c", ".h", ".m", ".sh", ".js")
-SKIP = {"dylib/tests/brandcheck.sh"}
+# RenameMigrationTests plants old Proton-ish files, so its strings must say Proton-ish [Claude Sonnet 5.5, 2026-12-13]
+SKIP = {"dylib/tests/brandcheck.sh", "app/Tests/NotProtonAppTests/RenameMigrationTests.swift"}
 # Whole-file literal swaps for build and release files: only the bundle and zip names change there
 LITERAL = {
     "Makefile": [("Proton-ish.app", "Rosetta-ish.app"), ("Proton-ish.zip", "Rosetta-ish.zip")],
@@ -49,6 +56,9 @@ LITERAL["Makefile"].append(
 # real strings; only shell treats it as a comment. [Claude Opus 5.5, 2026-12-11]
 COMMENT = re.compile(r"^\s*(//|/\*|\*/|\*\s|\*$)")
 SHELL_COMMENT = re.compile(r"^\s*#")
+KEEP = "rename: keep"
+# Catalog keys that must keep saying Proton-ish, like the lineage sentences below
+KEEP_KEYS = ("Steam is set up for Proton-ish (",)
 
 
 # The name as code text: not part of a path or link, a longer word, the icon file or the certificate.
@@ -61,7 +71,8 @@ def pattern(name):
 def swap_code(text, frm, to, shell=False):
     pat = pattern(frm)
     comment = SHELL_COMMENT if shell else COMMENT
-    return "".join(line if comment.match(line) else pat.sub(to, line) for line in text.splitlines(keepends=True))
+    return "".join(line if comment.match(line) or KEEP in line else pat.sub(to, line)
+                   for line in text.splitlines(keepends=True))
 
 
 # Catalog keys and values together, so keys keep matching the source strings; written in the format
@@ -72,7 +83,7 @@ def swap_catalog(text, frm, to):
     strings = {}
     for key, entry in data["strings"].items():
         # A lineage sentence's translations ("è un fork di", "的分支") are kept whole, like its English key
-        if " is a fork of" in key:
+        if " is a fork of" in key or key.startswith(KEEP_KEYS):
             strings[key] = entry
             continue
         new_key = pat.sub(to, key)

@@ -37,5 +37,5 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: protonish-run.log (from the game's prefix)
+      label: rosettaish-run.log (from the game's prefix)
       render: text

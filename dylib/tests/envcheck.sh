@@ -351,7 +351,7 @@ rm -rf "$wt"
 echo "== Apple GPTK initialization and launcher environment =="
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-np_support="$work/Application Support/protonish"
+np_support="$work/Application Support/rosetta-ish"
 np_build="test"
 np_runtime=crossover
 library="$np_support/runners/crossover-$np_build/root/lib64/apple_gptk/external/libd3dshared.dylib"

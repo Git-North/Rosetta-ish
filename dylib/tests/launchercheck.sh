@@ -106,7 +106,7 @@ loader_launcher() (
 $launcher_body" | sed "s|/usr/bin/open|$T/open|" > "$T/loader-launcher"
   chmod 755 "$T/loader-launcher"
   "$T/loader-launcher" "$@"
-  cat "$T/plists/protonish-wine.log" 2>/dev/null
+  cat "$T/plists/rosettaish-wine.log" 2>/dev/null
 )
 is "own WINEDLLPATH, standalone" "open steam://rungameid/100" "$(loader_launcher)"
 is "own WINEDLLPATH, psn" "open steam://rungameid/100" "$(loader_launcher -psn_0_1)"
@@ -699,7 +699,7 @@ kept() (cd "$1" && find . -type f ! -name Info.plist ! -name .lock | LC_ALL=C so
 g="$T/untile/2062120"
 runner_fixture "$g" "Resident Evil Village" 2062120
 loader_fixture "$g" "Resident Evil Village" 2062120 "Resident Evil Village"
-printf 'wine log' > "$g/protonish-wine.log"
+printf 'wine log' > "$g/rosettaish-wine.log"
 printf 'ico' > "$g/clienticon-abc.ico"
 printf 'icns' > "$g/game.icns"
 before=$(kept "$g")

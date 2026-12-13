@@ -35,7 +35,7 @@ One build can serve several tools. CrossOver's FEX build gives `protonish-fex-41
 
 ## 2. Where the `tools` lines and runner folders come from
 
-### The `tools` file (`~/Library/Application Support/protonish/tools`)
+### The `tools` file (`~/Library/Application Support/rosetta-ish/tools`)
 
 Written by the **app**, read by the **dylib** inside Steam.
 
@@ -69,7 +69,7 @@ protonish-fex-rosetta-41073               27.0.0.41073-fex       rosetta  crosso
 protonish-highball-x64-crossover26.3-r27  x64-crossover26.3-r27  rosetta  highball   Highball Wine 11 (r27)
 ```
 
-### Runner folders (`~/Library/Application Support/protonish/runners/<runtime>-<build>/root`)
+### Runner folders (`~/Library/Application Support/rosetta-ish/runners/<runtime>-<build>/root`)
 
 - Paths: `SupportPaths.runnerRoot(forBuild:)` and `clonedRoot(forBuild:)` (`SupportPaths.swift:67`, `:75`).
 - **CrossOver:** `RunnerInstaller.clone(from: CrossOverInstall)` (`app/Sources/NotProtonApp/Model/RunnerInstaller.swift:10`)
@@ -113,7 +113,7 @@ protonish-highball-x64-crossover26.3-r27  x64-crossover26.3-r27  rosetta  highba
   `RunnerBuild.cleanNtdll` / `patchedNtdll` (`SupportedRunner.swift:28`) pin the input and output SHA-256.
 - `NtdllPatcher.write` (`:843`) refuses an input that does not hash to `cleanNtdll`, applies the detour (`apply`, `:546`;
   some builds append a `.npdet` section, `placement: .section`), and refuses an output that does not hash to
-  `patchedNtdll`. The result is staged at `protonish/bridge/wine/<build>/<arch>/ntdll.dll` (`stagedCopy`, `:929`).
+  `patchedNtdll`. The result is staged at `rosetta-ish/bridge/wine/<build>/<arch>/ntdll.dll` (`stagedCopy`, `:929`).
 - `RunnerPatcher.install` then:
   - copies the staged ntdll over `root/lib/wine/<arch>/ntdll.dll`, keeping the original as `ntdll.dll.notproton-orig`
     (`installNtdll`, `:94`; `keepClean`, `:273`);
@@ -158,7 +158,7 @@ and rewritten into every tool folder at each Steam start, and also shipped as `p
    - `wine_unix` (the chosen `*-unix` dir) is what later code keys on: `aarch64-unix` means "FEX-like",
      `x86_64-unix` means "needs Rosetta".
 4. **Per-runner defaults** (`:1243`-`:1250`): `np_defaults_runner` is `fex` or `rosetta` and selects
-   `protonish/defaults-<runner>` (written by the Steam panel). D3DMetal/AVX options are dropped for `aarch64-unix`.
+   `rosetta-ish/defaults-<runner>` (written by the Steam panel). D3DMetal/AVX options are dropped for `aarch64-unix`.
 5. **Rosetta gate** (`refuse_without_rosetta`, `:2282`): exits with an alert when `wine_unix` is `x86_64-unix` and
    `arch -x86_64 /usr/bin/true` fails.
 6. **Prefix template** id `runner_id=$np_runtime-$np_build-${wine_unix##*/}` (`:2322`); templates are built with
@@ -279,6 +279,9 @@ plus `app-tests`). Run them all before pushing; `npload-tests` is now `plugin-ho
 
 ## 10. Keeping upstream merges easy
 
+*Historic: upstream sync stopped on 2026-12-13 (section 11). The `fork:` hooks stay as a map of what differs from
+Proton-ish, and the rule "new logic in `Fork/`, one-line hooks in upstream's files" still holds.* [Claude Sonnet 5.5, 2026-12-13]
+
 The fork keeps its code in files upstream does not have, and touches upstream's files only with short hooks, each
 marked `fork:` on the same line. `git grep -n 'fork:'` lists every hook; `git diff origin/main --stat` shows the rest.
 
@@ -350,26 +353,50 @@ After a merge: build, run every upstream CI check (section 9), and `git grep -n 
 
 ## 11. The name: Rosetta-ish
 
-The fork shows the name **Rosetta-ish** (chosen 2026-12-11). Upstream's text says "Proton-ish" on hundreds of lines
-it keeps editing, so the name is not edited by hand: `scripts/fork/rename.py` applies it and `--undo` takes it off
-again, exactly (upstream never says "Rosetta-ish", so the swap is reversible). `--check` exits 1 if anything still
-needs renaming.
+The fork shows the name **Rosetta-ish** (chosen 2026-12-11). **Upstream sync stopped on 2026-12-13**: the fork no
+longer merges Proton-ish, so `scripts/fork/sync-upstream.sh` is gone. `scripts/fork/rename.py` stays: it still swaps the
+name in text (`--check` exits 1 if a line still says Proton-ish, `--undo` reverses it), and a code line ending in
+`rename: keep` is left alone. [Claude Sonnet 5.5, 2026-12-13]
 
-- Renamed: text in Swift, C, shell and JS (not comment lines), the string catalog's keys and values together, the
-  app's `CFBundleName`, the built `.app` and `.zip` names (Makefile, CI workflows) and the Sparkle feed URL, which now
-  points at `Git-North/Rosetta-ish` releases so the app never offers Proton-ish's builds as updates. The feed's
-  `SUPublicEDKey` is still upstream's: before the fork publishes an update, it needs its own key.
-- Kept, because an installed copy depends on them or because they credit upstream: the support folder, dylib and
-  Steam tool ids (`protonish…`), the bundle id `com.magnuspladsen.protonish` (so it replaces Proton-ish in place and
-  keeps its settings), the keychain certificate "Proton-ish Local Signing", icon file names, links, and every
-  "X is a fork of Y" sentence with its translations. The fork's own credit is `Fork/ForkCredits.swift`.
+- Renamed (2026-12-11 and 2026-12-13): text in Swift, C, shell and JS, the string catalog, the app's `CFBundleName`,
+  the built `.app` and `.zip` names, the Sparkle feed URL (it points at `Git-North/Rosetta-ish` releases so the app never
+  offers Proton-ish's builds as updates; the feed's `SUPublicEDKey` is still upstream's, so the fork needs its own key
+  before it publishes an update), and the bundle id `io.github.git-north.rosetta-ish`.
+- Renamed with automatic migration (2026-12-13, `feat/rename-visible`). Only names the user can see, or that the fork
+  itself wrote, changed; each is one constant or path edit, and the logic is in `Fork/RenameMigration.swift`,
+  `Fork/LegacyInsert.swift`, `Fork/ForkSigning.swift` and `Fork/PrefixFiles.swift`, called from upstream's files by
+  one-line `fork:` hooks:
+  - Support folder `Application Support/protonish` -> `rosetta-ish`, and `Library/Caches/protonish` -> `rosetta-ish`:
+    copied once at app start (`RenameMigration.run`, an APFS clone), never moved, because an installed Proton-ish
+    still uses the old one. A copy that was interrupted is not mistaken for a finished one.
+  - Steam's insert `protonish.dylib` -> `rosettaish.dylib`, `Info.plist.before-protonish` ->
+    `Info.plist.before-rosettaish` (renamed inside the copy), `protonish-steam-bundles.json` ->
+    `rosettaish-steam-bundles.json` (copied). An old `protonish.dylib` in Steam is replaced by Install only when it is a
+    Rosetta-ish build (its bytes carry "Rosetta-ish"; kept in `backups/legacy-dylib`, put back if the install fails). If
+    it is Proton-ish's, Install stops with a message telling the user to remove it in Proton-ish; it is never deleted.
+  - Logs: `protonish-run.log`/`protonish-wine.log` -> `rosettaish-*.log` (a new launch starts a new log; an old one
+    still opens from the Prefixes page), `protonish.log` -> `rosettaish.log` and `protonish-native.log` ->
+    `rosettaish-native.log` in the support folder.
+  - The signing certificate "Proton-ish Local Signing" -> "Rosetta-ish Local Signing": made inside the copied keychain
+    (`ForkSigning.swift`); the old certificate stays, because Proton-ish signs with it. Steam is signed again at the
+    next Install, so macOS asks for its privacy permissions once more (not tested against a real Steam).
+  - The fork's own temporary folders `protonish-<addon>-…`, `protonish-metalsharp`, `protonish-whisky` -> `rosettaish-…`.
+- Kept on purpose, with the reason:
+  - **Steam tool ids `protonish-*`** (folders in `compatibilitytools.d`, the `tools` file, `TOOL_DIR_NAME` in
+    `compat.c`, the saved choices in Steam's `config.vdf`). Renaming them means edits in `SupportedRunner.swift`, the fork's
+    runner files, `compat.c`, the run script and many tests, plus a rewrite of `config.vdf` while Steam is closed. The
+    comment on `TOOL_DIR_NAME` says the Steam client maps Cloud path roots only for tool names containing "proton", so
+    `rosettaish-*` would probably stop AutoCloud for games run with these tools (not tested). The tool's display name,
+    which is what the user sees in Steam, already says Rosetta-ish.
+  - **`compatdata/notproton-template`** and `.notproton-template.lock`, **`notproton-msync`**,
+    **`.notproton-prefix.lock`**, `notproton-build`, `notproton-rebuild`, `protonish-recipe`, the `NOTPROTON_*` settings,
+    `Protonish.*` routes, the Game Mode bundle ids `com.protonish.launcher.<id>`/`.game.<id>`, the launch option
+    `PROTONISH_RECIPE_OTHER_ENGINES`, `NotProtonApp` (the Swift module). They are not shown to the user, and some are
+    shared with Proton-ish or spelled inside other files: linked prefixes hold relative symlinks into
+    `notproton-template`, backups hold notes about it, and git `alternates` files name it.
+  - Icon file names, links, and every "X is a fork of Y" sentence with its translations. The fork's own credit is
+    `Fork/ForkCredits.swift`.
 - README's preamble, NOTICE's last section and this file are written by hand.
-
-**Syncing with upstream:** `scripts/fork/sync-upstream.sh` (default `upstream/main`, else `origin/main`). In a
-temporary worktree next to the checkout it undoes the rename, merges upstream, redoes the rename, and puts the result
-on the current branch as one merge commit whose parents are the branch and upstream. Lines that only differ by the name
-therefore never conflict. If a fork hook conflicts, it stops and says where to resolve it; then run it again with
-`--continue`. Afterwards: build and run the checks of section 9.
 
 ## KosmicKrisp build (`packaging/kosmickrisp`)
 

@@ -659,7 +659,7 @@ static void load_tool_list(void) {
     if (!home || tools_dir_path(tools_dir, sizeof(tools_dir)) != 0) return;
 
     char path[512];
-    snprintf(path, sizeof(path), "%s/Library/Application Support/protonish/tools", home);
+    snprintf(path, sizeof(path), "%s/Library/Application Support/rosetta-ish/tools", home);
     np_compat_load_tool_list(path, tools_dir);
     np_compat_adopt_tools(tools_dir);
 }
@@ -1440,7 +1440,7 @@ size_t np_compat_tools_lacking(const char *renderer, const char **names, size_t 
     const char *home = np_home_dir();
     if (!home) return 0;
     char path[768];
-    snprintf(path, sizeof(path), "%s/Library/Application Support/protonish/renderers", home);
+    snprintf(path, sizeof(path), "%s/Library/Application Support/rosetta-ish/renderers", home);
     return np_compat_tools_lacking_in(path, renderer, names, max, storage, storage_size);
 }
 
@@ -1452,7 +1452,7 @@ int np_compat_apply_default_tool(void *compat_mgr) {
     const char *home = np_home_dir();
     if (!home) return 0;
     char support[768];
-    snprintf(support, sizeof(support), "%s/Library/Application Support/protonish", home);
+    snprintf(support, sizeof(support), "%s/Library/Application Support/rosetta-ish", home);
     return np_compat_apply_default_tool_in(compat_mgr, support);
 }
 

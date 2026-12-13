@@ -14,7 +14,7 @@
 - `dylib/`: the code injected into Steam that enables Steam Play and adds the compatibility tools.
 - `lsteamclient/`: Valve's lsteamclient, ported to macOS, so Windows games can talk to the macOS Steam client.
 - `steam-shim/`: Valve's steam_helper from Proton 9.0, ported.
-- `ntdll-patch/`: patches each runner's copy of Wine (in `~/Library/Application Support/protonish/runners/`) so it
+- `ntdll-patch/`: patches each runner's copy of Wine (in `~/Library/Application Support/rosetta-ish/runners/`) so it
   loads lsteamclient.
 
 ## Maintenance

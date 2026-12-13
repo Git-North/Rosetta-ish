@@ -1,6 +1,7 @@
 #!/bin/sh
 # Native tool: adds the plugin dylibs to Steam's overlay insert and runs the game.
-np_log="$HOME/Library/Application Support/protonish/protonish-native.log"
+# Support folder and log renamed from protonish to rosetta-ish. [Claude Sonnet 5.5, 2026-12-13]
+np_log="$HOME/Library/Application Support/rosetta-ish/rosettaish-native.log"
 # Keeps a redirect error out of Steam's log when the support folder is missing.
 [ -d "${np_log%/*}" ] || np_log=/dev/null
 
@@ -95,7 +96,7 @@ fi
 
 # np-conf-reader
 
-np_conf_feat_table=$(np_conf_normalise "$HOME/Library/Application Support/protonish/plugins" "" plugin 2>/dev/null) ||
+np_conf_feat_table=$(np_conf_normalise "$HOME/Library/Application Support/rosetta-ish/plugins" "" plugin 2>/dev/null) ||
   np_conf_feat_table=""
 np_owned=$(
   np_conf_ids "$np_conf_feat_table" | while IFS= read -r np_id; do
@@ -165,7 +166,7 @@ if [ -n "$np_arch" ]; then
   fi
   set -- "$(command -v arch || echo /usr/bin/arch)" -"$np_arch" "$@"
 fi
-np_ownlaunch="$HOME/Library/Application Support/protonish/ownlaunch"
+np_ownlaunch="$HOME/Library/Application Support/rosetta-ish/ownlaunch"
 if [ -x "$np_ownlaunch" ] && [ "${1#/}" != "$1" ]; then
   # Hardening doesn't solve the issue if SIP is disabled.
   [ -z "$np_inserts" ] || [ -n "$np_arch" ] || set -- "DYLD_INSERT_LIBRARIES=$np_inserts" "$@"

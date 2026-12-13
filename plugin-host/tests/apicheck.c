@@ -88,10 +88,10 @@ int main(int argc, char **argv) {
 
     char home[1024], installed[1200], *real_home = getenv("HOME") ? strdup(getenv("HOME")) : NULL;
     snprintf(home, sizeof(home), "%s/home", scratch);
-    snprintf(installed, sizeof(installed), "%s/Library/Application Support/protonish", home);
+    snprintf(installed, sizeof(installed), "%s/Library/Application Support/rosetta-ish", home);
     char *mk[] = { "/bin/mkdir", "-p", installed, NULL };
     run(mk, log, out, sizeof(out));
-    snprintf(installed, sizeof(installed), "%s/Library/Application Support/protonish/plugin-host.dylib", home);
+    snprintf(installed, sizeof(installed), "%s/Library/Application Support/rosetta-ish/plugin-host.dylib", home);
     unlink(installed);
     setenv("HOME", home, 1);
 

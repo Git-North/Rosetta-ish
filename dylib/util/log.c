@@ -75,7 +75,8 @@ static void log_open(int may_rotate) {
     char logpath[512];
     np_support_path(folder, sizeof(folder), home, NULL);
     mkdir(folder, 0755);
-    snprintf(logpath, sizeof(logpath), "%s/protonish.log", folder);
+    // Log file renamed from protonish.log so the name the user sees says Rosetta-ish. [Claude Sonnet 5.5, 2026-12-13]
+    snprintf(logpath, sizeof(logpath), "%s/rosettaish.log", folder);
 
     struct stat info;
     int oversize = (may_rotate && stat(logpath, &info) == 0

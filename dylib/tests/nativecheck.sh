@@ -27,7 +27,7 @@ mkdir -p "$work/lib"
 echo 'int np_fixture;' | "${CC:-cc}" -arch arm64 -arch x86_64 -dynamiclib -x c -o "$work/lib/o.dylib" -
 for l in p1 p2 p; do cp "$work/lib/o.dylib" "$work/lib/$l.dylib"; done
 L=$(cd "$work/lib" && pwd)
-plugins="$work/home/Library/Application Support/protonish/plugins"
+plugins="$work/home/Library/Application Support/rosetta-ish/plugins"
 mkdir -p "$plugins"
 for l in p1 p2 p gone arm x86; do
   printf '[NOTPROTON_%s]\nlabel = %s\ninject = 1\nrequires = %s\n\n' "$(echo "$l" | tr "[:lower:]" "[:upper:]")" "$l" "$L/$l.dylib"
@@ -55,7 +55,7 @@ cp "$L/o.dylib" "$L/stale.dylib"
 ok "so is one from a plugin that was removed" \
    "$(run "" "$L/stale.dylib:$L/p1.dylib")" "$L/p1.dylib"
 ok "and that is logged" \
-   "$(grep -c "skipped $L/stale.dylib, no installed plugin injects it" "$work/home/Library/Application Support/protonish/protonish-native.log")" "1"
+   "$(grep -c "skipped $L/stale.dylib, no installed plugin injects it" "$work/home/Library/Application Support/rosetta-ish/rosettaish-native.log")" "1"
 mv "$plugins/50-test.conf" "$plugins/50-test.off"
 ok "with no plugins installed only the overlay goes in" \
    "$(run "$L/o.dylib" "$L/p1.dylib")" "$L/o.dylib"
@@ -133,12 +133,12 @@ ok "a .app that is not a directory is never handed to open" \
 printf '\317\372\355\376\007\000\000\001' > "$work/x86game"
 printf '\317\372\355\376\014\000\000\001' > "$L/arm.dylib"
 cp "$work/x86game" "$L/x86.dylib"
-: > "$work/home/Library/Application Support/protonish/protonish-native.log"
+: > "$work/home/Library/Application Support/rosetta-ish/rosettaish-native.log"
 env -i PATH="$PATH" HOME="$work/home" \
   NOTPROTON_PLUGIN_LIBS="$L/arm.dylib:$L/x86.dylib" \
   sh "$script" waitforexitandrun "$work/x86game" 2>/dev/null || true
 ok "an Intel game gets only the plugins with Intel code" \
-   "$(grep '^plugins:' "$work/home/Library/Application Support/protonish/protonish-native.log")" \
+   "$(grep '^plugins:' "$work/home/Library/Application Support/rosetta-ish/rosettaish-native.log")" \
    "plugins: $L/x86.dylib"
 
 mkdir -p "$work/cs"
@@ -148,7 +148,7 @@ echo "CodeDirectory v=20500 size=1 flags=0x10000(runtime) hashes=1+1 location=em
 [ -z "$NP_TEST_ENT" ] || printf '<plist><dict><key>%s</key><true/></dict></plist>' "$NP_TEST_ENT"
 CS
 chmod +x "$work/cs/codesign"
-nlog="$work/home/Library/Application Support/protonish/protonish-native.log"
+nlog="$work/home/Library/Application Support/rosetta-ish/rosettaish-native.log"
 hardened() {
   : > "$nlog"
   env -i PATH="$work/cs:$PATH" HOME="$work/home" NP_TEST_ENT="$1" \
@@ -202,7 +202,7 @@ mkdir -p "${lsp%/*}"
   -c "Add :Architectures(arm64):com.test.uni:1 string x86_64" "$lsp" >/dev/null
 ok "and so is Open using Rosetta" "$(picked "$work/Uni.app")" "-x86_64"
 
-own="$work/home/Library/Application Support/protonish/ownlaunch"
+own="$work/home/Library/Application Support/rosetta-ish/ownlaunch"
 cat > "$own" <<'OWN'
 #!/bin/sh
 printf '%s\n' "$*" > "$HOME/own-args"

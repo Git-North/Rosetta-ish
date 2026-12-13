@@ -229,16 +229,16 @@ struct SupportPathTests {
     @Test("Paths match what the dylib and the run script use")
     func pathsAreStable() {
         let support = SupportPaths.support.path(percentEncoded: false)
-        #expect(support.hasSuffix("/Library/Application Support/protonish"))
+        #expect(support.hasSuffix("/Library/Application Support/rosetta-ish"))
 
         #expect(SupportPaths.signatures.path(percentEncoded: false)
-            .hasSuffix("/protonish/signatures/macos.arm64"))
+            .hasSuffix("/rosetta-ish/signatures/macos.arm64"))
         #expect(SupportPaths.overlayShim.path(percentEncoded: false)
-            .hasSuffix("/protonish/overlay-shim.dylib"))
+            .hasSuffix("/rosetta-ish/overlay-shim.dylib"))
         #expect(SupportPaths.toolList.path(percentEncoded: false)
-            .hasSuffix("/protonish/tools"))
+            .hasSuffix("/rosetta-ish/tools"))
         #expect(SupportPaths.Steam.deployedDylib.path(percentEncoded: false)
-            == "/Applications/Steam.app/Contents/MacOS/protonish.dylib")
+            == "/Applications/Steam.app/Contents/MacOS/rosettaish.dylib")
         #expect(SupportPaths.Steam.infoPlist.path(percentEncoded: false)
             == "/Applications/Steam.app/Contents/Info.plist")
     }
