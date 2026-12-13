@@ -205,7 +205,13 @@ jobs:
           xattr -dr com.apple.quarantine /Applications/Rosetta-ish.app
           \`\`\`
 
-          If you have aria2c, \`aria2c -d ~/Downloads <the same address>\` can replace the curl line. If you already downloaded the .dmg, skip that line.
+          With aria2c (\`brew install aria2\`), download with this in place of the curl line:
+
+          \`\`\`ruby
+          aria2c -x 8 -s 8 --allow-overwrite=true -d ~/Downloads -o Rosetta-ish-$VERSION.dmg https://github.com/$GH_REPO/releases/download/v$VERSION/Rosetta-ish-$VERSION.dmg
+          \`\`\`
+
+          If you already downloaded the .dmg, skip the download line.
 
           **Method 3: The install script in the disk image**
 
@@ -231,7 +237,7 @@ jobs:
           https://github.com/$GH_REPO/releases/download/v$VERSION/Rosetta-ish-$VERSION.torrent
           \`\`\`
 
-          Then install it with Method 3 or 4, or with Method 2 without its curl line and with the path Harbor saved the .dmg to in place of \`~/Downloads/Rosetta-ish-$VERSION.dmg\`.
+          Then install it with Method 3 or 4, or with Method 2 without its download line and with the path Harbor saved the .dmg to in place of \`~/Downloads/Rosetta-ish-$VERSION.dmg\`.
 
           The magnet link for the same torrent works too, but it doesn't carry the file list, so Harbor needs at least one other person sharing to get it. With nobody sharing, use the torrent address.
 
