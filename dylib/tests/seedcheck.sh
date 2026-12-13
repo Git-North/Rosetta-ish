@@ -46,6 +46,7 @@ fixture() {
   STEAM_COMPAT_DATA_PATH="$case_root/game"
   WINEPREFIX="$STEAM_COMPAT_DATA_PATH/pfx"
   template_dir="$case_root/template"
+  # shellcheck disable=SC2034 # read by compat_run.sh's functions, which this file evals
   template_cache="$case_root/notproton-template" # fork: where seed_prefix_from_template puts it; a case that calls copy_template_into_prefix directly kept the last case's value, so linked-prefix masters landed outside this case [Claude Opus 5.5, 2026-12-13]
   log="$case_root/log"
   seed_scratch=""
