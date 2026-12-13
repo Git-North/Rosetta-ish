@@ -30,7 +30,10 @@ if [ -d "$app" ] && same_build; then
   echo "This Rosetta-ish is already in Applications; it can open now. You can eject the disk image."
   exit 0
 fi
-rm -rf "$app"
-ditto "$here/Rosetta-ish.app" "$app"
+# Copies with macOS's own rsync instead of rm -rf + ditto. Why: the user asked for it. -I rewrites every file,
+# each to a temp name then renamed, so no signed binary is overwritten in place (the kernel would keep the old
+# signature); --delete removes files the new build no longer has.
+# [Claude Opus 5.5, 2026-12-13]
+rsync -a -I --delete "$here/Rosetta-ish.app/" "$app/"
 xattr -dr com.apple.quarantine "$app"
 echo "Rosetta-ish is installed in Applications. You can eject the disk image now."
