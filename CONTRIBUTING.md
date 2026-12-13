@@ -14,7 +14,7 @@ Proton-ish changes or non-CrossOver issues to the upstream NotProton project, wh
   players (`scripts/sync/bump-release.sh "<entry>"` adds one with the bump). A sync PR's description,
   listing the upstream commits, follows them. Other PR descriptions are for reviewers.
 - A version with a suffix (`0.1.0-beta.3`) is published as a pre-release.
-- The release also bumps the `proton-ish` cask in [MagnusPladsen/homebrew-tap](https://github.com/MagnusPladsen/homebrew-tap) (needs the `TAP_TOKEN` secret).
+- The release also sets the `rosetta-ish` cask in [Git-North/homebrew-tap](https://github.com/Git-North/homebrew-tap) to the new prototype (needs the tap's GitHub App: variable `TAP_APP_CLIENT_ID` and secret `TAP_APP_PRIVATE_KEY`).
 
 ## Guidelines
 
