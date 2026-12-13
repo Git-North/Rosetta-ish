@@ -71,20 +71,40 @@ jobs:
           actual=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' release/extracted/Rosetta-ish.app/Contents/Info.plist)
           test "$actual" = "$BASE"
           make -s mincheck APP_BUNDLE=release/extracted/Rosetta-ish.app
-          mv release/Rosetta-ish.zip "release/Rosetta-ish-$VERSION.zip"
-          (cd release && shasum -a 256 "Rosetta-ish-$VERSION.zip" > "Rosetta-ish-$VERSION.zip.sha256")
 
-      # One torrent with every prototype: each release's zip and .sha256, in download/<tag>/. Its web seed (BEP 19,
-      # "url-list") is the repository's releases/ URL; for a multi-file torrent a client appends the torrent's name and
-      # each file's path, which gives releases/download/<tag>/<file>, GitHub's own download address. That is why the
-      # torrent is named "download". So it downloads with no peers. Not private, so DHT and peer exchange work.
-      # Why one torrent: the user wants all releases in one, not a torrent per file or per release; each new release
-      # carries the newest one. Trackers and checks as in Millennium's extra-inject-bundle.yml. [Claude Opus 5.5, 2026-12-13]
-      - name: Create the torrent of all prototypes
+      # The release ships a disk image, not the zip: the app beside an Applications link, README.md and install.sh,
+      # in a laid-out Finder window with the drag hint (packaging/dmg/make-dmg.sh, which also picks LZFSE or LZMA).
+      # The image is checked by mounting it and verifying the app's signature inside. [Claude Opus 5.5, 2026-12-13]
+      - name: Build the disk image
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          dmg="release/Rosetta-ish-$VERSION.dmg"
+          # hdiutil and Finder sometimes fail on hosted runners ("Resource busy"); a second try usually works.
+          packaging/dmg/make-dmg.sh release/extracted/Rosetta-ish.app README.md "$dmg" "$RUNNER_TEMP/dmg" \
+            || { sleep 10; packaging/dmg/make-dmg.sh release/extracted/Rosetta-ish.app README.md "$dmg" "$RUNNER_TEMP/dmg"; }
+          mnt="$RUNNER_TEMP/dmg-check"
+          mkdir -p "$mnt"
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$mnt" "$dmg"
+          codesign --verify --strict "$mnt/Rosetta-ish.app"
+          for f in README.md install.sh .DS_Store .background/background.tiff; do
+            [ -e "$mnt/$f" ] || { echo "::error::the disk image has no $f"; exit 1; }
+          done
+          hdiutil detach -quiet "$mnt"
+          (cd release && shasum -a 256 "Rosetta-ish-$VERSION.dmg" > "Rosetta-ish-$VERSION.dmg.sha256")
+
+      # One torrent per release with every file of that release (the disk image and its checksum), in a folder named
+      # after the tag. Its web seed (BEP 19, "url-list") is the repository's releases/download/ URL; for a multi-file
+      # torrent a client appends the torrent's name and each file's path, which gives GitHub's own download address,
+      # releases/download/<tag>/<file>. So it downloads with no peers. Not private, so DHT and peer exchange work.
+      # Why: the user wants one torrent per release holding all its files. Trackers and checks as in Millennium's
+      # extra-inject-bundle.yml. [Claude Opus 5.5, 2026-12-13]
+      - name: Create the torrent
         id: torrent
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
@@ -92,18 +112,11 @@ jobs:
           command -v mktorrent > /dev/null || brew install mktorrent
           command -v aria2c > /dev/null || brew install aria2
           command -v jq > /dev/null || brew install jq
-          seed="https://github.com/${GH_REPO}/releases/"
-          root="$RUNNER_TEMP/download"
-          rm -rf "$root"
-          mkdir -p "$root/v$VERSION"
-          cp "release/Rosetta-ish-$VERSION.zip" "release/Rosetta-ish-$VERSION.zip.sha256" "$root/v$VERSION/"
-          # The prototypes already published, as they are on GitHub. This one's tag is skipped: a rebuild replaces it.
-          gh release list --limit 1000 --json tagName,isDraft \
-            --jq '.[] | select(.isDraft | not) | .tagName | select(endswith("-prototype"))' > "$RUNNER_TEMP/tags"
-          while IFS= read -r tag; do
-            [ "$tag" != "v$VERSION" ] || continue
-            gh release download "$tag" -D "$root/$tag" -p 'Rosetta-ish-*.zip' -p 'Rosetta-ish-*.zip.sha256'
-          done < "$RUNNER_TEMP/tags"
+          seed="https://github.com/${GH_REPO}/releases/download/"
+          root="$RUNNER_TEMP/torrent/v$VERSION"
+          rm -rf "$RUNNER_TEMP/torrent"
+          mkdir -p "$root"
+          cp "release/Rosetta-ish-$VERSION.dmg" "release/Rosetta-ish-$VERSION.dmg.sha256" "$root/"
 
           trackers=(
             udp://tracker.opentrackr.org:1337/announce
@@ -112,19 +125,18 @@ jobs:
           )
           announce=()
           for t in "${trackers[@]}"; do announce+=(-a "$t"); done
-          torrent=release/Rosetta-ish-prototypes.torrent
+          torrent="release/Rosetta-ish-$VERSION.torrent"
           size=$(find "$root" -type f -exec stat -f %z {} + | awk '{ s += $1 } END { print s }')
           # About 1500 pieces or fewer: the smallest power of two from 16 (64 KiB) to 24 (16 MiB) that gets there.
           l=16
           while [ "$l" -lt 24 ] && [ $(( size / (1 << l) )) -gt 1500 ]; do l=$((l + 1)); done
-          mktorrent -l "$l" "${announce[@]}" -n download -w "$seed" -c "$GITHUB_SHA" -o "$torrent" "$root"
+          mktorrent -l "$l" "${announce[@]}" -n "v$VERSION" -w "$seed" -c "$GITHUB_SHA" -o "$torrent" "$root"
           info=$(aria2c -S "$torrent")
           printf '%s\n' "$info"
-          (cd "$RUNNER_TEMP" && find download -type f) > "$RUNNER_TEMP/files"
-          while IFS= read -r file; do
-            grep -qE "^ +[0-9]+\|\./$file\$" <<< "$info" ||
+          for file in "Rosetta-ish-$VERSION.dmg" "Rosetta-ish-$VERSION.dmg.sha256"; do
+            grep -qE "^ +[0-9]+\|\./v$VERSION/$file\$" <<< "$info" ||
               { echo "::error::the torrent does not list $file"; exit 1; }
-          done < "$RUNNER_TEMP/files"
+          done
           # Not one pipe ending in grep -q: with pipefail, grep -q exiting early can fail the pipe (SC2337).
           total=$(grep '^Total Length: ' <<< "$info" | tr -d ',')
           grep -qF "($size)" <<< "$total" ||
@@ -133,7 +145,7 @@ jobs:
 
           hash=$(sed -n 's/^Info Hash: //p' <<< "$info")
           [[ "$hash" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no info hash for the torrent"; exit 1; }
-          magnet="magnet:?xt=urn:btih:${hash}&dn=download"
+          magnet="magnet:?xt=urn:btih:${hash}&dn=v${VERSION}"
           for t in "${trackers[@]}"; do magnet+="&tr=$(jq -rn --arg v "$t" '$v | @uri')"; done
           magnet+="&ws=$(jq -rn --arg v "$seed" '$v | @uri')"
           echo "magnet=${magnet}" >> "$GITHUB_OUTPUT"
@@ -147,20 +159,42 @@ jobs:
           cat > release/notes.md <<NOTES
           **Prototype, not tested in Steam.** A build of Rosetta-ish, a fork of [Proton-ish](https://github.com/MagnusPladsen/Proton-ish) $BASE, from commit $GITHUB_SHA. Things may break; keep backups of your game prefixes.
 
-          The app is not notarized: the first time, open it from System Settings → Privacy & Security → Open Anyway. It has no automatic updates yet; download newer prototypes here.
+          **Install**
+
+          Download \`Rosetta-ish-$VERSION.dmg\` below into Downloads (or with Harbor, further down), then run this in Terminal. It replaces any installed Rosetta-ish with this one and removes macOS's quarantine flag, which would otherwise block the app because it is not notarized:
+
+          \`\`\`sh
+          hdiutil attach -nobrowse -mountpoint /tmp/rosetta-ish ~/Downloads/Rosetta-ish-$VERSION.dmg
+          rm -rf /Applications/Rosetta-ish.app
+          ditto /tmp/rosetta-ish/Rosetta-ish.app /Applications/Rosetta-ish.app
+          hdiutil detach /tmp/rosetta-ish
+          xattr -dr com.apple.quarantine /Applications/Rosetta-ish.app
+          \`\`\`
+
+          The disk image also has \`install.sh\`, which does the same: open the image and run \`sh /Volumes/Rosetta-ish/install.sh\` in Terminal. If you would rather drag Rosetta-ish onto Applications, macOS blocks it the first time; Apple shows how to open it anyway in [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+
+          Homebrew is coming: Git-North will publish one tap for all its projects, and this page will show the brew command then. Rosetta-ish has no automatic updates yet; download newer prototypes here.
 
           This fork's own changes are written with the help of Claude Code, Anthropic's AI coding tool.
 
-          **Download with BitTorrent**
+          **Download with Harbor**
 
-          The asset \`Rosetta-ish-prototypes.torrent\` has every prototype so far, each in its own folder; pick the ones you want in your client, for example [Harbor](https://github.com/thsnkhn/harbor), a native macOS download manager for torrents and magnet links. It uses GitHub as a web seed, so it works with no peers. With aria2c, list the files, then download one by its number:
+          The asset \`Rosetta-ish-$VERSION.torrent\` has every file of this release. It uses GitHub as a web seed, so it downloads even when nobody else is sharing. Install [Harbor](https://github.com/thsnkhn/harbor), a free macOS download manager for torrents and magnet links (it needs macOS 15.6 or later):
 
           \`\`\`sh
-          aria2c -S https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/Rosetta-ish-prototypes.torrent
-          aria2c --seed-time=0 --select-file=<number> https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/Rosetta-ish-prototypes.torrent
+          brew tap thsnkhn/harbor
+          brew install --cask harbor
           \`\`\`
 
-          Magnet link for the same torrent. It doesn't include the torrent's file details, so your client needs at least one peer to send them. If there may be no peers, use the .torrent file.
+          In Harbor, add this torrent address and download it:
+
+          \`\`\`text
+          https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/Rosetta-ish-$VERSION.torrent
+          \`\`\`
+
+          Then run the Install commands above with the path Harbor saved the .dmg to in place of \`~/Downloads/Rosetta-ish-$VERSION.dmg\`.
+
+          The magnet link for the same torrent works too, but it doesn't carry the file list, so Harbor needs at least one other person sharing to get it. With nobody sharing, use the torrent address.
 
           \`\`\`text
           $MAGNET
@@ -178,7 +212,7 @@ jobs:
           git tag -f -a "v$VERSION" -m "Prototype $VERSION"
           git push --force origin "v$VERSION"
           gh release delete "v$VERSION" --yes || true
-          gh release create "v$VERSION" "release/Rosetta-ish-$VERSION.zip" \
-            "release/Rosetta-ish-$VERSION.zip.sha256" \
-            release/Rosetta-ish-prototypes.torrent \
+          gh release create "v$VERSION" "release/Rosetta-ish-$VERSION.dmg" \
+            "release/Rosetta-ish-$VERSION.dmg.sha256" \
+            "release/Rosetta-ish-$VERSION.torrent" \
             --title "$VERSION" --notes-file release/notes.md --prerelease
