@@ -4,7 +4,7 @@ name: release
 # fork is built on (dylib/version.h) plus "-prototype", e.g. v1.0.80-prototype with Rosetta-ish-1.0.80-prototype.dmg.
 # A push to main whose prototype tag already exists publishes nothing; run the workflow by hand to rebuild it.
 # Why no Sparkle feed: the fork has no update-signing key of its own yet. [Claude Opus 5.5, 2026-12-13]
-# Homebrew: the last step sets the rosetta-ish cask in Git-North/homebrew-tap, the one tap for all Git-North projects
+# Homebrew: the last step sets the rosetta-ish cask in Git-North/homebrew-lavabo, the one tap for all Git-North projects
 # (Proton-ish's cask in MagnusPladsen/homebrew-tap is not this fork's). [Claude Opus 5.5, 2026-12-13]
 on:
   push:
@@ -186,13 +186,13 @@ jobs:
           Run this in Terminal. It adds Git-North's tap (one tap for all of Git-North's projects), installs Rosetta-ish and removes macOS's quarantine flag, which would otherwise block the app because it is not notarized:
 
           \`\`\`ruby
-          brew tap git-north/tap
-          brew trust --tap git-north/tap
-          brew install --cask git-north/tap/rosetta-ish
+          brew tap git-north/lavabo
+          brew trust --tap git-north/lavabo
+          brew install --cask git-north/lavabo/rosetta-ish
           xattr -dr com.apple.quarantine /Applications/Rosetta-ish.app
           \`\`\`
 
-          Update with \`brew upgrade --cask git-north/tap/rosetta-ish\`, then run the xattr line again. Rosetta-ish has no automatic updates of its own yet.
+          Update with \`brew upgrade --cask git-north/lavabo/rosetta-ish\`, then run the xattr line again. Rosetta-ish has no automatic updates of its own yet.
 
           **Method 2: Terminal, without Homebrew**
 
@@ -266,7 +266,7 @@ jobs:
             "release/Rosetta-ish-$VERSION.torrent" \
             --title "$VERSION" --notes-file release/notes.md --prerelease
 
-      # Makes an hour-long token for Git-North/homebrew-tap from the tap's GitHub App (variable TAP_APP_CLIENT_ID,
+      # Makes an hour-long token for Git-North/homebrew-lavabo from the tap's GitHub App (variable TAP_APP_CLIENT_ID,
       # secret TAP_APP_PRIVATE_KEY), limited to that repo's contents. Why an app, not a personal token: nothing
       # expires to renew, and the access is not tied to a person. Skipped when the app is not set up.
       # [Claude Opus 5.5, 2026-12-13]
@@ -278,10 +278,10 @@ jobs:
           client-id: ${{ vars.TAP_APP_CLIENT_ID }}
           private-key: ${{ secrets.TAP_APP_PRIVATE_KEY }}
           owner: Git-North
-          repositories: homebrew-tap
+          repositories: homebrew-lavabo
           permission-contents: write
 
-      # Sets the cask in Git-North/homebrew-tap, the one tap for all of Git-North's projects, to this build with the
+      # Sets the cask in Git-North/homebrew-lavabo, the one tap for all of Git-North's projects, to this build with the
       # tap's own bin/update-cask. Without the app's token the release still stands and the step only warns, so
       # a missing app never blocks a build. [Claude Opus 5.5, 2026-12-13]
       - name: Update the Homebrew tap
@@ -296,7 +296,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$TAP_TOKEN" ]; then
-            echo "::warning::the tap GitHub App is not set up (TAP_APP_CLIENT_ID, TAP_APP_PRIVATE_KEY), so git-north/tap still has the previous Rosetta-ish prototype"
+            echo "::warning::the tap GitHub App is not set up (TAP_APP_CLIENT_ID, TAP_APP_PRIVATE_KEY), so git-north/lavabo still has the previous Rosetta-ish prototype"
             exit 0
           fi
           sha=$(awk '{print $1}' "release/Rosetta-ish-$VERSION.dmg.sha256")
@@ -308,8 +308,8 @@ jobs:
             echo "::warning::${GITHUB_SHA} is no longer the head of ${DEFAULT_BRANCH} (${head}), so the tap is left alone"
             exit 0
           fi
-          tap="$RUNNER_TEMP/homebrew-tap"
+          tap="$RUNNER_TEMP/homebrew-lavabo"
           rm -rf "$tap"
           trap 'rm -rf "$tap"' EXIT
-          git clone -q --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/Git-North/homebrew-tap.git" "$tap"
+          git clone -q --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/Git-North/homebrew-lavabo.git" "$tap"
           "$tap/bin/update-cask" rosetta-ish "$VERSION" "$sha"
