@@ -194,6 +194,11 @@ SCRIPTS := $(shell git ls-files '*.sh' 2>/dev/null | grep -v '^dylib/feats/compa
 synccheck:
 	@sh scripts/sync/test-sync.sh
 
+# fork: the parts of the run script that rewrite a finished prefix [Claude Opus 5.6, 2026-12-22]
+prefixcheck:
+	@if [ ! -f dylib/tests/prefixcheck.sh ]; then echo "==> prefixcheck: dylib/tests/prefixcheck.sh not present, skipped"; exit 0; fi; \
+	sh dylib/tests/prefixcheck.sh dylib/feats/compat_run.sh
+
 # The release workflow's own scripts. [Claude Opus 5.6, 2026-12-22]
 releasecheck:
 	@sh scripts/release/test-release.sh

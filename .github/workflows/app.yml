@@ -187,5 +187,6 @@ jobs:
           make -s extdrivecheck
           make -s launchercheck
           make -s seedcheck
+          make -s prefixcheck
           make -s bundlecheck
           make -s ceg-check

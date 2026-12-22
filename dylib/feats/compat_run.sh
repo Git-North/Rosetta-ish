@@ -2514,6 +2514,8 @@ adopt_mac_user_profile() {
         echo "=== $rel: newer file from $old_rel kept, the steamuser one is in $old_rel BACKUP ===" \
           >> "$log" 2>&1 || true
       else
+        # Why: a failed second step left the game with no save at all. [Claude Opus 5.6, 2026-12-22]
+        [ -e "$landing" ] || mv "$file.steamuser" "$landing" 2>/dev/null || true
         echo "=== $rel could not move into steamuser ===" >> "$log" 2>&1 || true
       fi
     else
@@ -3276,14 +3278,22 @@ np_master_linked() {
 # Moves a linked prefix to this runner's master before Wine starts. Why: Wine's update rewrites its
 # program files in place, which the lock refuses, so the links must already point at files from the same
 # Wine. A file the new master lacks becomes the prefix's own copy. Each link is swapped by rename, so a
-# cut-short run leaves every file readable, and the marker changes last. [Claude Opus 5.5, 2026-12-12]
+# cut-short run leaves every file readable, and the marker changes last. Until then it names the old and the
+# new master, and a link to any other master moves too. Why: after a cut-short move and another Wine update, the
+# links already moved named a master no marker listed, so the sweep deleted it under them. [Claude Opus 5.6, 2026-12-22]
 np_master_relink() {
   np_ml_from=$(cat "$WINEPREFIX/$np_master_marker" 2>/dev/null) || return 0
   [ -n "$np_ml_from" ] && [ "$np_ml_from" != "$np_master_id" ] || return 0
+  grep -qxF "$np_master_id" "$WINEPREFIX/$np_master_marker" \
+    || printf '%s\n' "$np_master_id" >> "$WINEPREFIX/$np_master_marker" || return 1
   if ! (cd "$WINEPREFIX" && find ./drive_c -type l) | while IFS= read -r np_ml_file; do
       np_ml_rel=${np_ml_file#.}
       np_ml_at="$WINEPREFIX$np_ml_rel"
-      case "$(readlink "$np_ml_at")" in */notproton-template/masters/"$np_ml_from"/*) ;; *) continue ;; esac
+      case "$(readlink "$np_ml_at")" in
+        */notproton-template/masters/"$np_master_id"/*) continue ;;
+        */notproton-template/masters/*) ;;
+        *) continue ;;
+      esac
       rm -f "$np_ml_at.np-link.$$"
       if [ -f "$np_master_dir$np_ml_rel" ]; then
         ln -s "$(np_master_link "$np_ml_rel" "$np_master_id")" "$np_ml_at.np-link.$$" || exit 1
@@ -3299,7 +3309,7 @@ np_master_relink() {
     return 1
   fi
   printf '%s\n' "$np_master_id" > "$WINEPREFIX/$np_master_marker" || return 1
-  echo "=== moved this prefix's links from $np_ml_from to $np_master_id ===" >> "$log" 2>&1 || true
+  echo "=== moved this prefix's links from $(printf '%s' "$np_ml_from" | tr '\n' ' ') to $np_master_id ===" >> "$log" 2>&1 || true
 }
 
 # Deletes masters nothing points at any more: no prefix, old prefix, opened backup or .tar.xz backup of
