@@ -188,19 +188,44 @@ struct ForkAddonTests {
         _ = try run("prelaunch")
         #expect(read("game/bin/sl.interposer.dll") == "ours sl.interposer.dll")
         #expect(read("game/bin/sl.dlss.dll") == "ours sl.dlss.dll")
-        #expect(read("game/bin/sl.interposer.dll.orig") == "game interposer")
+        #expect(read("game/bin/sl.interposer.dll.rosettaish-orig") == "game interposer")
         #expect(read("game/bin/metalstream.ini") == "ours metalstream.ini")
         #expect(read("game/other/sl.interposer.dll") == nil)
         #expect(read("data/pfx/drive_c/rosettaish/ngx/_nvngx.dll") == "bridge")
         #expect(read("data/pfx/drive_c/rosettaish/ngx/nvngx.dll") == "bridge")
         // A second prelaunch (after a crash) keeps the game's backup, not ours
         _ = try run("prelaunch")
-        #expect(read("game/bin/sl.interposer.dll.orig") == "game interposer")
+        #expect(read("game/bin/sl.interposer.dll.rosettaish-orig") == "game interposer")
         _ = try run("postexit")
         #expect(read("game/bin/sl.interposer.dll") == "game interposer")
         #expect(read("game/bin/sl.dlss.dll") == "game dlss")
-        #expect(read("game/bin/sl.interposer.dll.orig") == nil)
+        #expect(read("game/bin/sl.interposer.dll.rosettaish-orig") == nil)
         #expect(read("game/bin/metalstream.ini") == nil)
         #expect(read("data/rosettaish-metalstream.list") == nil)
+
+        // Fails if an add-on update while the files are in leaves MetalStream in the game, if a crash followed by
+        // a Steam update puts the older game file back, or if another mod's .orig is used as our backup.
+        // [Claude Opus 5.6, 2026-12-22]
+        try write("another mod's backup", "game/bin/sl.interposer.dll.orig")
+        _ = try run("prelaunch")
+        for name in ["sl.interposer.dll", "sl.dlss.dll", "metalstream.ini"] { try write("newer \(name)", "addon/\(name)") }
+        _ = try run("postexit")
+        #expect(read("game/bin/sl.interposer.dll") == "game interposer")
+        #expect(read("game/bin/sl.dlss.dll") == "game dlss")
+        #expect(read("game/bin/metalstream.ini") == nil)
+        _ = try run("prelaunch")
+        try write("updated interposer", "game/bin/sl.interposer.dll")
+        _ = try run("prelaunch")
+        #expect(read("game/bin/sl.interposer.dll") == "newer sl.interposer.dll")
+        _ = try run("postexit")
+        #expect(read("game/bin/sl.interposer.dll") == "updated interposer")
+        #expect(read("game/bin/sl.interposer.dll.rosettaish-orig") == nil)
+        #expect(read("game/bin/sl.interposer.dll.orig") == "another mod's backup")
+        // A list from before the checksums still restores
+        try write("game dlss", "game/bin/sl.dlss.dll.orig")
+        try write("newer sl.dlss.dll", "game/bin/sl.dlss.dll")
+        try write("swap \(scratch.appending(path: "game/bin/sl.dlss.dll").path(percentEncoded: false))\n", "data/rosettaish-metalstream.list")
+        _ = try run("postexit")
+        #expect(read("game/bin/sl.dlss.dll") == "game dlss")
     }
 }
