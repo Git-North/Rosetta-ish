@@ -1,12 +1,12 @@
 # Rosetta-ish
 
-[![Latest prototype](https://img.shields.io/github/v/release/Git-North/Rosetta-ish?include_prereleases&label=prototype)](https://github.com/Git-North/Rosetta-ish/releases)
-[![Downloads](https://img.shields.io/github/downloads/Git-North/Rosetta-ish/total)](https://github.com/Git-North/Rosetta-ish/releases)
-[![App build](https://github.com/Git-North/Rosetta-ish/actions/workflows/app.yml/badge.svg?branch=main)](https://github.com/Git-North/Rosetta-ish/actions/workflows/app.yml)
+[![Latest prototype](https://shieldcn.dev/badge/dynamic/json.svg?url=https%3A%2F%2Fapi.github.com%2Frepos%2FGit-North%2FRosetta-ish%2Freleases%3Fper_page%3D1&query=%24%5B0%5D.tag_name&label=prototype&logo=github)](https://github.com/Git-North/Rosetta-ish/releases)
+[![Downloads](https://shieldcn.dev/github/downloads/Git-North/Rosetta-ish.svg)](https://github.com/Git-North/Rosetta-ish/releases)
+[![App build](https://shieldcn.dev/github/ci/Git-North/Rosetta-ish.svg?workflow=app.yml&branch=main)](https://github.com/Git-North/Rosetta-ish/actions/workflows/app.yml)
 [![Quality gate](https://sonarcloud.io/api/project_badges/measure?project=Git-North_Rosetta-ish&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Git-North_Rosetta-ish)
-[![macOS 15+ on Apple Silicon](https://img.shields.io/badge/macOS-15%2B%20Apple%20Silicon-blue?logo=apple)](#set-up)
-[![Fork of Proton-ish](https://img.shields.io/badge/fork%20of-Proton--ish-1a8787)](https://github.com/MagnusPladsen/Proton-ish)
-[![Licence: GPLv3](https://img.shields.io/github/license/Git-North/Rosetta-ish)](NOTICE)
+[![macOS 15+ on Apple Silicon](https://shieldcn.dev/badge/macOS-15%2B%20Apple%20Silicon-blue.svg?logo=apple)](#set-up)
+[![Fork of Proton-ish](https://shieldcn.dev/badge/fork%20of-Proton--ish-1a8787.svg?logo=github)](https://github.com/MagnusPladsen/Proton-ish)
+[![Licence: GPLv3](https://shieldcn.dev/github/license/Git-North/Rosetta-ish.svg)](NOTICE)
 
 ### Mandatory disclaimer per my own rules: This project is primarily coded with AI, no art assets are done with it, and I also decide on everything.
 
