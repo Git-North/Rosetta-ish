@@ -414,7 +414,11 @@ struct PrefixToolsTests {
 
         #expect(helper.upperBound == gate.lowerBound)
         #expect(gate.upperBound < alert.lowerBound)
-        #expect(source.ranges(of: "osascript").count == 6)
+        // fork: 7 with the D3DMetal notification, which has its own gate. [Claude Opus 5.6, 2026-12-22]
+        #expect(source.ranges(of: "osascript").count == 7)
+        let warning = try #require(source.range(of: "warn_without_d3dmetal() {"))
+        let notice = try #require(source.range(of: "display notification"))
+        #expect(source[warning.upperBound..<notice.lowerBound].contains(#"[ "$verb" = waitforexitandrun ] || return 0"#))
         let rebuild = try #require(source.range(of: "rebuild_prefix() {"))
         let prompt = try #require(source.range(of: "choice=$(osascript"))
         #expect(source[rebuild.upperBound..<prompt.lowerBound].contains(#"[ "$verb" != run ] || { [ -n "$3" ] && return 0; exit 1; }"#))

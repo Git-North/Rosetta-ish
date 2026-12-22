@@ -1976,9 +1976,8 @@ report_early_exit() {
     >> "$log" 2>&1 || true
   # fork: says so on screen too, unless a dialog already did, Steam stopped the game (128 and up) or this is a
   # helper. Why: a failed step closed the game with no word and left the reason in a log. [Claude Opus 5.6, 2026-12-22]
-  [ "${verb-}" = waitforexitandrun ] && [ -z "${np_alerted-}" ] && [ "$status" -lt 128 ] \
-    && command -v show_alert >/dev/null 2>&1 || return 0
-  show_alert "Couldn't start the game" "Rosetta-ish stopped at this step: $stage_step. Check that the drive isn't full, then launch the game again. If it happens again, open this prefix's rosettaish-run.log for details."
+  if [ "${verb-}" = waitforexitandrun ] && [ -z "${np_alerted-}" ] && [ "$status" -lt 128 ] \
+    && command -v show_alert >/dev/null 2>&1; then show_alert "Couldn't start the game" "Rosetta-ish stopped at this step: $stage_step. Check that the drive isn't full, then launch the game again. If it happens again, open this prefix's rosettaish-run.log for details."; fi
 }
 trap report_early_exit EXIT
 
@@ -2055,8 +2054,8 @@ running_name() {
 
 # Steam passes "run" for helpers such as install scripts, which get no dialog.
 show_alert() {
-  np_alerted=1 # fork: read by report_early_exit [Claude Opus 5.6, 2026-12-22]
   [ "$verb" != run ] || return 0
+  np_alerted=1 # fork: read by report_early_exit [Claude Opus 5.6, 2026-12-22]
   exec 8>&- 9>&-
   osascript >/dev/null 2>&1 <<APPLESCRIPT || true
 display alert "$1" message "$2" as critical
@@ -2071,8 +2070,8 @@ alert_safe() {
 
 # The log path reaches AppleScript as an argument, so a quote in it cannot end a string.
 show_rebuild_failure() {
-  np_alerted=1 # fork: read by report_early_exit [Claude Opus 5.6, 2026-12-22]
   [ "$verb" != run ] || return 0
+  np_alerted=1 # fork: read by report_early_exit [Claude Opus 5.6, 2026-12-22]
   exec 8>&- 9>&-
   answer=$(osascript - "$log" <<'APPLESCRIPT'
 on run argv
