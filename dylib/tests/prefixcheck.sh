@@ -3,6 +3,8 @@
 # files, and moving a profile into steamuser when a rename fails. A failure here means a game's Windows files or
 # saves can go missing. Runs the functions cut out of the script on scratch folders, no Wine.
 # [Claude Opus 5.6, 2026-12-22]
+# Why the lint rules below are off: the code under test is loaded with eval, so shellcheck cannot see it use these.
+# shellcheck disable=SC2034,SC2154,SC2329
 set -e
 SRC="${1:-$(dirname "$0")/../feats/compat_run.sh}"
 [ -f "$SRC" ] || { echo "prefixcheck: $SRC not present, skipped"; exit 0; }

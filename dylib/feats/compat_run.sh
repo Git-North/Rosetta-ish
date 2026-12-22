@@ -1926,6 +1926,16 @@ if [ "$np_runtime" = whisky ] && [ "${CX_GRAPHICS_BACKEND-}" = d3dmetal ] &&
   export DYLD_FALLBACK_FRAMEWORK_PATH="$np_d3dm${DYLD_FALLBACK_FRAMEWORK_PATH:+:$DYLD_FALLBACK_FRAMEWORK_PATH}"
   export DYLD_FALLBACK_LIBRARY_PATH="$np_d3dm${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}"
 fi
+# Whisky with Graphics set to D3DMetal but no imported copy: the game runs on Wine's own Direct3D. Says so in the log
+# and in a notification, which doesn't hold the game up. Why: that is slow and has no DirectX 12, and nothing
+# told the player why. Called after the runner checks. [Claude Opus 5.6, 2026-12-22]
+warn_without_d3dmetal() {
+  [ "$np_runtime" = whisky ] && [ "${CX_GRAPHICS_BACKEND-}" = d3dmetal ] \
+    && [ ! -f "$CX_ROOT/renderers/d3dmetal/external/libd3dshared.dylib" ] || return 0
+  echo "=== D3DMetal is chosen but not imported, using Wine's own Direct3D. Import it in Rosetta-ish under Add-ons ===" >> "$log" 2>&1 || true
+  [ "$verb" = waitforexitandrun ] || return 0
+  osascript -e 'display notification "This game is set to D3DMetal, which is not imported yet. It runs on slower graphics without DirectX 12. Import D3DMetal in Rosetta-ish under Add-ons." with title "Rosetta-ish"' >/dev/null 2>&1 || true
+}
 # end of fork block
 export WINELOADER WINESERVER
 
@@ -1964,6 +1974,11 @@ report_early_exit() {
   [ "$status" = 0 ] && return 0
   echo "=== aborted during $stage_step (exit $status) before launch ===" \
     >> "$log" 2>&1 || true
+  # fork: says so on screen too, unless a dialog already did, Steam stopped the game (128 and up) or this is a
+  # helper. Why: a failed step closed the game with no word and left the reason in a log. [Claude Opus 5.6, 2026-12-22]
+  [ "${verb-}" = waitforexitandrun ] && [ -z "${np_alerted-}" ] && [ "$status" -lt 128 ] \
+    && command -v show_alert >/dev/null 2>&1 || return 0
+  show_alert "Couldn't start the game" "Rosetta-ish stopped at this step: $stage_step. Check that the drive isn't full, then launch the game again. If it happens again, open this prefix's rosettaish-run.log for details."
 }
 trap report_early_exit EXIT
 
@@ -2040,6 +2055,7 @@ running_name() {
 
 # Steam passes "run" for helpers such as install scripts, which get no dialog.
 show_alert() {
+  np_alerted=1 # fork: read by report_early_exit [Claude Opus 5.6, 2026-12-22]
   [ "$verb" != run ] || return 0
   exec 8>&- 9>&-
   osascript >/dev/null 2>&1 <<APPLESCRIPT || true
@@ -2055,6 +2071,7 @@ alert_safe() {
 
 # The log path reaches AppleScript as an argument, so a quote in it cannot end a string.
 show_rebuild_failure() {
+  np_alerted=1 # fork: read by report_early_exit [Claude Opus 5.6, 2026-12-22]
   [ "$verb" != run ] || return 0
   exec 8>&- 9>&-
   answer=$(osascript - "$log" <<'APPLESCRIPT'
@@ -2128,7 +2145,7 @@ APPLESCRIPT
     'Backup & Rebuild Prefix') backup=keep-backup ;;
     'Rebuild Prefix') backup=discard-backup ;;
     *)
-      [ -n "$3" ] || exit 1
+      [ -n "$3" ] || { np_alerted=1; exit 1; } # fork: the player cancelled, no second dialog [Claude Opus 5.6, 2026-12-22]
       prepare_prefix_directory || exit 1
       return 0
       ;;
@@ -2873,7 +2890,11 @@ refuse_without_rosetta() {
 stage_step="runner check"
 if [ -z "$np_build" ] || [ ! -d "$CX_ROOT/lib/wine" ]; then
   echo "=== build ${np_build:-(none recorded)} behind this compatibility tool is not set up, set it up in Rosetta-ish ===" >> "$log" 2>&1 || true
-  show_alert "CrossOver is not set up" "The CrossOver build behind $(alert_safe "$np_display") is not set up. Set it up in Rosetta-ish, or pick another compatibility tool for this game."
+  # fork: only CrossOver tools name CrossOver. Why: Highball, Whisky and MetalSharp players may not have it. [Claude Opus 5.6, 2026-12-22]
+  case "$np_runtime" in
+    crossover) show_alert "CrossOver is not set up" "The CrossOver build behind $(alert_safe "$np_display") is not set up. Set it up in Rosetta-ish, or pick another compatibility tool for this game." ;;
+    *) show_alert "This game's Wine is not installed" "The Wine build behind $(alert_safe "$np_display") is missing. Open Rosetta-ish to install it again, or pick another compatibility tool for this game." ;;
+  esac
   exit 1
 fi
 echo "runner: build $np_build ($np_display) at $CX_ROOT" >> "$log" 2>&1 || true
@@ -2881,6 +2902,7 @@ stage_step="rosetta check"
 refuse_without_rosetta
 stage_step="aarchx check"; refuse_without_aarchx # fork: defined in the fork block [Claude Opus 5.5, 2026-12-11]
 stage_step="crossarch check"; refuse_without_crossarch # fork: defined in the fork block [Claude Opus 5.5, 2026-12-12]
+warn_without_d3dmetal # fork: defined in the fork block [Claude Opus 5.6, 2026-12-22]
 
 # wineserver refuses to start when its directory is open to other users, which happens when
 # another tool created it with the default umask
@@ -3409,6 +3431,7 @@ prepare_prefix_directory() {
   [ ! -L "$prefix_lock" ] && { [ ! -e "$prefix_lock" ] || [ -f "$prefix_lock" ]; } || return 1
   exec 8>> "$prefix_lock"
   if ! /usr/bin/lockf -s -t 0 8; then
+    np_prefix_busy=1 # fork: read where the launch takes the lock [Claude Opus 5.6, 2026-12-22]
     echo "=== another launch is preparing this prefix ===" >> "$log" 2>&1 || true
     /usr/sbin/lsof -- "$prefix_lock" >> "$log" 2>&1 || true
     return 1
@@ -3815,7 +3838,11 @@ native_vc_runtime() {
 if [ -n "$STEAM_COMPAT_DATA_PATH" ]; then
   export WINEPREFIX="$STEAM_COMPAT_DATA_PATH/pfx"
   stage_step="prefix lock"
-  prepare_prefix_directory
+  # fork: why: starting a game while the app rebuilt its prefix did nothing, with no reason given. [Claude Opus 5.6, 2026-12-22]
+  prepare_prefix_directory || {
+    [ -z "${np_prefix_busy-}" ] || show_alert "This game's prefix is in use" "Another launch, a backup or a rebuild is using this game's prefix. Wait for it to finish, then launch the game again."
+    exit 1
+  }
   msync_from=environment
   if np_from_defaults WINEMSYNC; then msync_from=${np_defaults_file##*/}; fi
   if [ -z "$WINEMSYNC" ] && [ "$verb" != waitforexitandrun ] \

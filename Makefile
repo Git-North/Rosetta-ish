@@ -194,6 +194,11 @@ SCRIPTS := $(shell git ls-files '*.sh' 2>/dev/null | grep -v '^dylib/feats/compa
 synccheck:
 	@sh scripts/sync/test-sync.sh
 
+# fork: what the player is told when a launch stops [Claude Opus 5.6, 2026-12-22]
+alertcheck:
+	@if [ ! -f dylib/tests/alertcheck.sh ]; then echo "==> alertcheck: dylib/tests/alertcheck.sh not present, skipped"; exit 0; fi; \
+	sh dylib/tests/alertcheck.sh dylib/feats/compat_run.sh
+
 # fork: the parts of the run script that rewrite a finished prefix [Claude Opus 5.6, 2026-12-22]
 prefixcheck:
 	@if [ ! -f dylib/tests/prefixcheck.sh ]; then echo "==> prefixcheck: dylib/tests/prefixcheck.sh not present, skipped"; exit 0; fi; \
