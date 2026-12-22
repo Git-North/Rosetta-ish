@@ -194,6 +194,10 @@ SCRIPTS := $(shell git ls-files '*.sh' 2>/dev/null | grep -v '^dylib/feats/compa
 synccheck:
 	@sh scripts/sync/test-sync.sh
 
+# The release workflow's own scripts. [Claude Opus 5.6, 2026-12-22]
+releasecheck:
+	@sh scripts/release/test-release.sh
+
 scriptcheck:
 	@if ! command -v shellcheck >/dev/null 2>&1; then \
 		$(call SKIP,scriptcheck,shellcheck); exit 0; fi; \
