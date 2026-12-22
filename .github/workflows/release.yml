@@ -11,10 +11,6 @@ on:
     branches: [main]
   workflow_dispatch:
 
-concurrency:
-  group: release
-  cancel-in-progress: false
-
 permissions:
   contents: write
 
@@ -48,11 +44,21 @@ jobs:
   build:
     needs: version
     if: needs.version.outputs.release == 'true'
+    # One build and one publish at a time, in order. Why here and not for the whole workflow: GitHub keeps one waiting
+    # run per group, so a push with nothing to release cancelled a manual run that was waiting. Such a push gets a
+    # group of its own. Not tried on GitHub yet. [Claude Opus 5.6, 2026-12-22]
+    concurrency:
+      group: ${{ needs.version.outputs.release == 'true' && 'release-build' || github.run_id }}
+      cancel-in-progress: false
     uses: ./.github/workflows/app.yml
 
   release:
     name: publish prototype
     needs: [version, build]
+    # As for the build above [Claude Opus 5.6, 2026-12-22]
+    concurrency:
+      group: ${{ needs.version.outputs.release == 'true' && 'release-publish' || github.run_id }}
+      cancel-in-progress: false
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
@@ -270,11 +276,9 @@ jobs:
           git config user.email "72702125+Git-North@users.noreply.github.com"
           git tag -f -a "v$VERSION" -m "Prototype $VERSION"
           git push --force origin "v$VERSION"
-          gh release delete "v$VERSION" --yes || true
-          gh release create "v$VERSION" "release/Rosetta-ish-$VERSION.dmg" \
-            "release/Rosetta-ish-$VERSION.dmg.sha256" \
-            "release/Rosetta-ish-$VERSION.torrent" \
-            --title "$VERSION" --notes-file release/notes.md --prerelease
+          # A rebuild replaces the files of the release instead of deleting it first [Claude Opus 5.6, 2026-12-22]
+          scripts/release/publish.sh "v$VERSION" "$VERSION" release/notes.md "release/Rosetta-ish-$VERSION.dmg" \
+            "release/Rosetta-ish-$VERSION.dmg.sha256" "release/Rosetta-ish-$VERSION.torrent"
 
       # Makes an hour-long token for Git-North/homebrew-lavabo from the tap's GitHub App (variable TAP_APP_CLIENT_ID,
       # secret TAP_APP_PRIVATE_KEY), limited to that repo's contents. Why an app, not a personal token: nothing
