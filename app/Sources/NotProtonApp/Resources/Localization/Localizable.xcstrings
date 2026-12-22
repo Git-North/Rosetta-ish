@@ -13361,6 +13361,34 @@
         }
       }
     },
+    "Releases on GitHub" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Releases on GitHub"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Releases on GitHub"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Releases on GitHub"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Releases on GitHub"
+          }
+        }
+      }
+    },
     "Remove" : {
       "localizations" : {
         "de" : {
