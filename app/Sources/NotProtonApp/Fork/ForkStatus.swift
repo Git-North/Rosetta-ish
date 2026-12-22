@@ -149,7 +149,8 @@ extension SystemStatus {
         await perform(from: addon.step) { progress in
             let got = try await addon.install { progress($0.label) }
             ForkPlugins.write()
-            return String(localized: "\(addon.name) is installed from \(got.source) (\(got.version)).")
+            let done = String(localized: "\(addon.name) is installed from \(got.source) (\(got.version)).")
+            return addon.isBackup(got) ? "\(done) \(ForkAddonsSection.backupNote)" : done // [Claude Opus 5.6, 2026-12-22]
         }
     }
 }
@@ -174,9 +175,14 @@ struct ForkAddonsSection: View {
         case "x87sidecar": String(localized: "Speeds up x87 maths in older 32-bit games on the Highball runner under Rosetta 2.")
         case "moltenvk": String(localized: "The newest MoltenVK from Khronos, for games that use DXVK or Vulkan. Mostly helps CrossOver; Highball's own is already patched 1.4.2.")
         case "kosmickrisp": String(localized: "Experimental. Mesa's Vulkan driver for the Highball runner, used with upstream DXVK. Needs DXVK below.")
-        default: String(localized: "Upstream DXVK, used only with KosmicKrisp.")
+        // MetalStream had DXVK's text, the old default. [Claude Opus 5.6, 2026-12-22]
+        case "metalstream": String(localized: "Lets games with NVIDIA Streamline use DLSS Frame Generation through D3DMetal. For the frame generation switch on Whisky.")
+        case "dxvk": String(localized: "Upstream DXVK, used only with KosmicKrisp.")
+        default: ""
         }
     }
+
+    static let backupNote = String(localized: "This is an older backup copy, because the newest could not be downloaded. Try Update later.")
 
     var body: some View {
         let _ = revision
@@ -186,7 +192,8 @@ struct ForkAddonsSection: View {
                 StatusRow(
                     title: addon.name,
                     value: (installed.map { String(localized: "Installed from \($0.source) (\($0.version)). ") } ?? "")
-                        + Self.about(addon),
+                        + Self.about(addon)
+                        + (installed.map(addon.isBackup) == true ? " " + Self.backupNote : ""),
                     tone: installed == nil ? .info : .ok,
                     action: StatusAction(
                         label: installed == nil ? String(localized: "Download") : String(localized: "Update"),

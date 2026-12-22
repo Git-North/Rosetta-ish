@@ -54,8 +54,11 @@ struct ForkAddon: Sendable {
     /// Lays out extra files in the staged folder before it is swapped in (the trees variants copy from).
     var arrange: (@Sendable (URL) throws -> Void)? = nil
 
+    /// The folder all add-ons live in; tests use one of their own. [Claude Opus 5.6, 2026-12-22]
+    var root = SupportPaths.support.appending(path: "addons")
+
     var step: String { String(localized: "Download \(name)") }
-    var directory: URL { SupportPaths.support.appending(path: "addons/\(folder)") }
+    var directory: URL { root.appending(path: folder) }
     var sourceRecord: URL { directory.appending(path: "source.json") }
     var enabledFlag: URL { directory.appending(path: "enabled") }
     func path(_ file: String) -> URL { directory.appending(path: file) }
@@ -67,6 +70,16 @@ struct ForkAddon: Sendable {
     var installed: Installed? {
         guard isInstalled, let data = try? Data(contentsOf: sourceRecord) else { return nil }
         return try? JSONDecoder().decode(Installed.self, from: data)
+    }
+
+    /// Whether a copy came from a backup source, because the first one failed. Why: KosmicKrisp's backup is an old
+    /// driver, and the app said only "installed". [Claude Opus 5.6, 2026-12-22]
+    func isBackup(_ copy: Installed) -> Bool {
+        guard sources.count > 1, let first = sources.first else { return false }
+        switch first {
+        case let .latestRelease(repo, _), let .taggedRelease(repo, _, _): return copy.source != repo
+        case let .pinnedArchive(label, _, _, _, _), let .gitBlobs(label, _, _): return copy.source != label
+        }
     }
 
     var isEnabled: Bool { FileManager.default.fileExists(atPath: enabledFlag.path(percentEncoded: false)) }

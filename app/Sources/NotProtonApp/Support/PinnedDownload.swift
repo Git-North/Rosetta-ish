@@ -18,6 +18,10 @@ enum PinnedDownload {
 
     static let session = session(deadline: 30 * 60)
 
+    /// fork: for the Wine downloads. Why: 1.5 GB in 30 minutes needs about 7 Mbit/s, so slower lines always failed.
+    /// A stalled download still ends after a minute without data. [Claude Opus 5.6, 2026-12-22]
+    static let longSession = session(deadline: 6 * 60 * 60)
+
     static func session(deadline: TimeInterval, protocols: [AnyClass] = []) -> URLSession {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForResource = deadline
@@ -33,7 +37,9 @@ enum PinnedDownload {
         step: String,
         from source: String = "Valve",
         session: URLSession = PinnedDownload.session,
-        report: @Sendable (Progress) -> Void = { _ in }
+        report: @Sendable (Progress) -> Void = { _ in },
+        // fork: replaced in tests. Last, because callers pass `report` as a trailing closure. [Claude Opus 5.6, 2026-12-22]
+        freeSpace: (URL) -> Int64? = DiskSpace.free(at:)
     ) async throws -> URL {
         let archive = downloads.appending(path: file)
         if Digest.sha256IfPresent(archive) == sha256 {
@@ -50,6 +56,11 @@ enum PinnedDownload {
             do {
                 (body, response) = try await session.download(from: base.appending(path: file))
             } catch {
+                // fork: a full disk is not a bad connection [Claude Opus 5.6, 2026-12-22]
+                if DiskSpace.isFull(error) || (freeSpace(FileManager.default.temporaryDirectory) ?? .max) < DiskSpace.nearlyFull {
+                    AppLog.note("\(file) stopped, disk full: \(error.localizedDescription)")
+                    throw StepFailure(step: step, detail: DiskSpace.fullMessage)
+                }
                 refusals.append("\(host): \(error.localizedDescription)")
                 kinds.insert(.unreachable)
                 continue

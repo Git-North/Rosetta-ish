@@ -228,4 +228,72 @@ struct ForkAddonTests {
         _ = try run("postexit")
         #expect(read("game/bin/sl.dlss.dll") == "game dlss")
     }
+
+    // Answers every request to *.invalid from a table, so an install runs without the network.
+    // [Claude Opus 5.6, 2026-12-22]
+    private final class Canned: URLProtocol, @unchecked Sendable {
+        override class func canInit(with request: URLRequest) -> Bool { request.url?.host()?.hasSuffix(".invalid") == true }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+        override func startLoading() {
+            let up = request.url!.host() == "up.invalid"
+            client?.urlProtocol(self, didReceive: HTTPURLResponse(
+                url: request.url!, statusCode: up ? 200 : 404, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(up ? request.url!.lastPathComponent.utf8 : "".utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+        override func stopLoading() {}
+    }
+
+    // A one-file source: "up" serves the file's own name as its content, "down" answers 404.
+    private func source(_ label: String, _ host: String, _ content: String) -> ForkAddon.Source {
+        .gitBlobs(label: label, version: "1", files: [.init(
+            file: "tool", gitBlob: ForkAddon.gitBlobID(of: Data(content.utf8)), url: URL(string: "https://\(host).invalid/\(content)")!)])
+    }
+
+    // Fails if an update loses the user's switch, keeps files of the old version, leaves a broken add-on behind when
+    // a download or its layout step fails, or does not say that a backup copy was used. [Claude Opus 5.6, 2026-12-22]
+    @Test("An update swaps the whole folder, keeps the switch, and a failed one changes nothing")
+    func install() async throws {
+        let work = try scratchDirectory("forkaddon-install")
+        defer { try? FileManager.default.removeItem(at: work) }
+        let session = PinnedDownload.session(deadline: 10, protocols: [Canned.self])
+        func addon(_ sources: [ForkAddon.Source], arrange: (@Sendable (URL) throws -> Void)? = nil) -> ForkAddon {
+            ForkAddon(name: "t", folder: "t", files: ["tool"], sources: sources, arrange: arrange, root: work.appending(path: "addons"))
+        }
+        func contents() -> [String] {
+            ((try? FileManager.default.contentsOfDirectory(atPath: work.appending(path: "addons/t").path(percentEncoded: false))) ?? []).sorted()
+        }
+        func tool() -> String? { try? String(contentsOf: work.appending(path: "addons/t/tool"), encoding: .utf8) }
+
+        let first = addon([source("new", "up", "one"), source("backup", "up", "old")])
+        let got = try await first.install(session: session)
+        #expect(tool() == "one" && first.installed == got && !first.isBackup(got))
+        #expect(contents() == ["source.json", "tool"])
+
+        try first.setEnabled(true)
+        try writeText("stale", to: first.path("left-over"))
+        _ = try await addon([source("new", "up", "two")]).install(session: session)
+        #expect(tool() == "two" && first.isEnabled)
+        #expect(contents() == ["enabled", "source.json", "tool"])
+
+        for broken in [addon([source("new", "down", "three")]),
+                       addon([source("new", "up", "three")], arrange: { _ in throw StepFailure(step: "t", detail: "layout") })] {
+            await #expect(throws: StepFailure.self) { try await broken.install(session: session) }
+            #expect(tool() == "two" && first.isEnabled)
+            #expect(contents() == ["enabled", "source.json", "tool"])
+        }
+
+        let fallback = addon([source("new", "down", "three"), source("backup", "up", "old")])
+        let backup = try await fallback.install(session: session)
+        #expect(tool() == "old" && fallback.isBackup(backup) && first.isEnabled)
+    }
+
+    // Fails if an add-on is listed without a description, or with another one's, as MetalStream had DXVK's.
+    // [Claude Opus 5.6, 2026-12-22]
+    @Test("Every add-on has its own description")
+    @MainActor func descriptions() {
+        let texts = ForkAddons.all.map(ForkAddonsSection.about)
+        #expect(!texts.contains(""))
+        #expect(Set(texts).count == texts.count)
+    }
 }
