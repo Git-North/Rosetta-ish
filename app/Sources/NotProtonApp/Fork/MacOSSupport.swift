@@ -3,7 +3,8 @@
 // the numbers need their source and date next to them, and one pure function makes them testable. Every number
 // below was read from the project's own words (README, release notes, requirements table, the Mach-O minimum
 // OS of an installed copy) on the date in `checked`; where nothing says, the field is nil, never a guess.
-// The warning never blocks anything. [Claude Sonnet 5.5, 2026-12-13]
+// The warning never blocks anything; `loads` keeps an arm64 tool off Steam's list below its minimum.
+// [Claude Opus 5.6, 2026-12-23]
 
 import Foundation
 
@@ -147,11 +148,23 @@ enum MacOSSupport {
         MacOSRequirement.merging(keys(for: tool, build: build).map { table[$0]?.requirement ?? MacOSRequirement() })
     }
 
-    // The tools the app lists for a build on this Mac (FEX and CrossArchitecture only where they would load
-    // and exist), or the build's own when none is listed. Why: a warning about a tool the user cannot pick
-    // would be noise. [Claude Sonnet 5.5, 2026-12-13]
+    // Whether a tool goes on Steam's list: an arm64 one (FEX, CrossArchitecture) only from its own minimum on.
+    // Why hide it and not just warn: below that macOS its translator lacks a system function it can't start without
+    // (FEX) or was built by Apple for a newer system (CrossArchitecture), and the build's Rosetta tool works. Other
+    // tools stay with a warning, as nothing shows that they fail. Why not one gate at 26.0, as before: it listed both
+    // too early and hid MetalSharp, which runs from macOS 15. [Claude Opus 5.6, 2026-12-23]
+    static func loads(_ tool: InstalledTool, on running: MacOSVersion) -> Bool {
+        guard tool.tool.flavor.runsArm64Wine, let build = SupportedRunners.build(id: tool.build),
+              let minimum = requirement(for: tool.tool, build: build).minimum
+        else { return true }
+        return running >= minimum
+    }
+
+    // The tools whose macOS range the app shows for a build: all it can serve, or the build's own when there is none.
+    // Hidden ones are in too, so the Details row says why FEX or CrossArchitecture is missing from Steam.
+    // CrossArchitecture still needs a clone that has it. [Claude Opus 5.6, 2026-12-23]
     static func shownTools(of build: RunnerBuild) -> [CompatTool] {
-        let shown = SupportedRunners.tools(for: [build]).map(\.tool)
+        let shown = SupportedRunners.tools(for: [build], macOS: MacOSVersion(.max)).map(\.tool)
         return shown.isEmpty ? build.tools : shown
     }
 
@@ -222,12 +235,12 @@ enum MacOSSupport {
             checked: "2026-12-13")),
         ("crossover-fex", MacOSSupportEntry(
             name: "CrossOver FEX tool", minimum: MacOSVersion(26, 4), supportedThrough: nil,
-            notes: "Needs no Rosetta. Its translator libwow64fex.so is built for macOS 26.4. The app's own gate (CompatTool.Flavor.fexAvailable) says 26.0, so on macOS 26.0 to 26.3 the tool is listed but will not load.",
-            source: "LC_BUILD_VERSION minos 26.4 of lib/wine/aarch64-unix/libwow64fex.so, read with vtool from CrossOver Preview 41428 and the 41073 clone (2026-12-13)",
+            notes: "Needs no Rosetta. Its translator libraries libwow64fex.so and libarm64ecfex.so are built for macOS 26.4. Both FEX libraries need the system function thread_set_x86_64_compat, so before that no Windows program runs with them and the tool is not listed. Previews 40921, 41069 and 41303 were not checked.",
+            source: "LC_BUILD_VERSION minos 26.4 of lib/wine/aarch64-unix/libwow64fex.so, read with vtool from CrossOver Preview 41428 and the 41073 clone (2026-12-13); thread_set_x86_64_compat is a strong import of both libraries, read with nm from the 41428 clone (2026-12-23)",
             checked: "2026-12-13")),
         ("crossarch", MacOSSupportEntry(
             name: "CrossArchitecture tool", minimum: MacOSVersion(27), supportedThrough: nil,
-            notes: "Apple's x86-to-arm64 translator, shipped inside CrossOver Preview 41428 and later only. Needs no Rosetta. The app's gate says 26.0, so on macOS 26 the tool is listed but will not load.",
+            notes: "Apple's x86-to-arm64 translator, shipped inside CrossOver Preview 41428 and later only. Needs no Rosetta. Before macOS 27 the tool is not listed.",
             source: "LC_BUILD_VERSION minos 27.0 of CrossArchitecture.framework in CrossOver Preview 41428 (2026-12-13)",
             checked: "2026-12-13")),
 

@@ -127,6 +127,42 @@ struct MacOSSupportTests {
         ])
     }
 
+    // Fails if Steam gets a FEX or CrossArchitecture tool on a macOS where its translator can't start, or loses one
+    // where it can. Before 26.4 (FEX) and 27 (CrossArchitecture) only the build's Rosetta tool is listed.
+    // [Claude Opus 5.6, 2026-12-23]
+    @Test("each arm64 tool is listed from its own macOS on", arguments: [
+        (MacOSVersion(15, 7), [CompatTool.Flavor.rosetta]),
+        (MacOSVersion(26, 0), [.rosetta]),
+        (MacOSVersion(26, 3), [.rosetta]),
+        (MacOSVersion(26, 4), [.fex, .rosetta]),
+        (MacOSVersion(26, 5), [.fex, .rosetta]),
+        (MacOSVersion(27, 0), [.fex, .rosetta, .crossarch]),
+    ])
+    func listedFromMinimum(running: MacOSVersion, flavors: [CompatTool.Flavor]) throws {
+        let preview = try #require(SupportedRunners.build(id: "27.0.0.41428-fex"))
+        let tools = SupportedRunners.tools(for: [preview], macOS: running, crossArch: [preview.id])
+        #expect(tools.map(\.tool.flavor) == flavors)
+    }
+
+    // Fails if MetalSharp's only tool is hidden on macOS 15 again, which left an installed MetalSharp with no tool in
+    // Steam although its README supports macOS 15. [Claude Opus 5.6, 2026-12-23]
+    @Test("MetalSharp is listed from macOS 15 on")
+    func metalSharpListed() throws {
+        let build = try #require(SupportedRunners.all.first { $0.runtime == .metalsharp })
+        #expect(SupportedRunners.tools(for: [build], macOS: MacOSVersion(15, 0)).count == 1)
+        #expect(SupportedRunners.tools(for: [build], macOS: MacOSVersion(14, 6)).isEmpty)
+    }
+
+    // Fails if the listing gate starts hiding Rosetta or AArchX tools, which only get a warning, or if the Details row
+    // stops explaining a hidden FEX tool. [Claude Opus 5.6, 2026-12-23]
+    @Test("other tools are never hidden, and a hidden one still has its warning")
+    func hiddenStillExplained() throws {
+        let highball = try #require(SupportedRunners.build(id: "x64-crossover26.3-r26"))
+        #expect(SupportedRunners.tools(for: [highball], macOS: MacOSVersion(15)).map(\.tool.flavor) == [.rosetta, .aarchx])
+        let preview = try #require(SupportedRunners.build(id: "27.0.0.41428-fex"))
+        #expect(MacOSSupport.shownTools(of: preview).contains { $0.flavor == .fex })
+    }
+
     // MARK: The table covers everything the app installs or sets up
 
     // Fails when a CrossOver, Highball, Whisky or MetalSharp build is pinned without a table row, the

@@ -34,7 +34,7 @@ struct CrossArchTests {
     @Test("An ARM64 CrossOver build with CrossArchitecture serves it after its FEX and Rosetta tools")
     func servesCrossArch() throws {
         let tools = SupportedRunners.tools(
-            for: [Self.arm41428], fexAvailable: true, crossArch: [Self.arm41428.id])
+            for: [Self.arm41428], macOS: MacOSVersion(27), crossArch: [Self.arm41428.id])
         #expect(tools.map(\.tool.flavor) == [.fex, .rosetta, .crossarch])
         let tool = try #require(tools.last)
         #expect(tool.name == "protonish-crossarch-41428")
@@ -48,17 +48,18 @@ struct CrossArchTests {
     // to another emulator under a CrossArchitecture label.
     @Test("Without CrossArchitecture in the clone the tool is not offered")
     func hiddenWithoutTranslator() {
-        let tools = SupportedRunners.tools(for: [Self.arm41428], fexAvailable: true, crossArch: [])
+        let tools = SupportedRunners.tools(for: [Self.arm41428], macOS: MacOSVersion(27), crossArch: [])
         #expect(tools.map(\.tool.flavor) == [.fex, .rosetta])
     }
 
-    // Fails if CrossArchitecture is offered on Sequoia, where CrossOver's arm64 Wine (FEX too) is not.
-    @Test("Before Tahoe it is hidden like the FEX tool, unless an earlier list kept it")
-    func needsTahoe() {
-        let hidden = SupportedRunners.tools(for: [Self.arm41428], fexAvailable: false, crossArch: [Self.arm41428.id])
+    // Fails if CrossArchitecture is offered where Apple's translator can't load (before macOS 27).
+    // [Claude Opus 5.6, 2026-12-23]
+    @Test("Before macOS 27 it is hidden like the FEX tool, unless an earlier list kept it")
+    func needsMacOS27() {
+        let hidden = SupportedRunners.tools(for: [Self.arm41428], macOS: MacOSVersion(15), crossArch: [Self.arm41428.id])
         #expect(hidden.map(\.tool.flavor) == [.rosetta])
         let kept = SupportedRunners.tools(
-            for: [Self.arm41428], fexAvailable: false, keeping: ["protonish-crossarch-41428"],
+            for: [Self.arm41428], macOS: MacOSVersion(15), keeping: ["protonish-crossarch-41428"],
             crossArch: [Self.arm41428.id])
         #expect(kept.map(\.tool.flavor) == [.rosetta, .crossarch])
     }
@@ -69,7 +70,7 @@ struct CrossArchTests {
     func onlyArmCrossOver() {
         let all = Set(SupportedRunners.all.map(\.id))
         let tools = SupportedRunners.tools(
-            for: [Self.rosetta40921, Self.highball], fexAvailable: true, crossArch: all)
+            for: [Self.rosetta40921, Self.highball], macOS: MacOSVersion(27), crossArch: all)
         #expect(!tools.contains { $0.tool.flavor == .crossarch })
     }
 
@@ -92,7 +93,7 @@ struct CrossArchTests {
         let file = runners.appending(path: "tools.tsv")
         let tools = CompatToolList.installed(runners: runners, file: file)
         let line = CompatToolList.contents(tools.filter { $0.tool.flavor == .crossarch })
-        if CompatTool.Flavor.fexAvailable {
+        if MacOSVersion.running >= MacOSVersion(27) {
             #expect(line == "protonish-crossarch-41428\t27.0.0.41428-fex\tcrossarch\tcrossover\tCrossOver 2026 12 11-ARM64 - CrossArchitecture\n")
         } else {
             #expect(line.isEmpty)

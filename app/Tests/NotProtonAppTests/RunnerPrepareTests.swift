@@ -251,7 +251,7 @@ struct RunnerPrepareTests {
         let sync = {
             try CompatToolList.sync(
                 runners: runners, bridge: runners.appending(path: "bridge"), file: runners.appending(path: "tools"),
-                compatTools: runners.appending(path: "compatibilitytools.d"), fexAvailable: false
+                compatTools: runners.appending(path: "compatibilitytools.d"), macOS: MacOSVersion(15)
             )
         }
 

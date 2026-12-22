@@ -68,11 +68,6 @@ struct CompatTool: Sendable, Hashable, Identifiable {
 
         var name: String { self == .fex ? "FEX" : self == .aarchx ? "AArchX" : self == .crossarch ? "CrossArchitecture" : "Rosetta" } // fork: crossarch [Claude Opus 5.5, 2026-12-12]
         var unixDir: String { runsArm64Wine ? "aarch64-unix" : "x86_64-unix" } // fork: crossarch is arm64 Wine too [Claude Opus 5.5, 2026-12-12]
-
-        // CrossOver's FEX build needs Tahoe. Its Rosetta tool runs on Sequoia.
-        static let fexAvailable = ProcessInfo.processInfo.isOperatingSystemAtLeast(
-            OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
-        )
     }
 
     let name: String
@@ -116,7 +111,7 @@ enum SupportedRunners {
 
     static func tools(
         for builds: [RunnerBuild], legacy: LegacyHolder = .nobody,
-        fexAvailable: Bool = CompatTool.Flavor.fexAvailable, keeping kept: Set<String> = [],
+        macOS: MacOSVersion = .running, keeping kept: Set<String> = [],
         crossArch: Set<String>? = nil // fork: builds whose clone has CrossArchitecture, nil reads the runners folder [Claude Opus 5.5, 2026-12-12]
     ) -> [InstalledTool] {
         let installed = Set(builds.map(\.id))
@@ -132,7 +127,7 @@ enum SupportedRunners {
                     tool: CompatTool(name: name, flavor: tool.flavor, display: tool.display), build: build.id
                 )
             }
-        }.filter { !$0.tool.flavor.runsArm64Wine || fexAvailable || kept.contains($0.name) } // fork: crossarch needs Tahoe like FEX [Claude Opus 5.5, 2026-12-12]
+        }.filter { MacOSSupport.loads($0, on: macOS) || kept.contains($0.name) } // fork: each arm64 tool's own minimum, not one gate at 26.0 for all [Claude Opus 5.6, 2026-12-23]
             .filter { $0.tool.flavor != .crossarch || crossArch.contains($0.build) } // fork [Claude Opus 5.5, 2026-12-12]
         func rank(_ tool: InstalledTool) -> Int {
             toolPreference.firstIndex(of: tool.name) ?? toolPreference.count

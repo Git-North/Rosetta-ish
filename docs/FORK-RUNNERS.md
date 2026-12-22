@@ -50,7 +50,8 @@ Written by the **app**, read by the **dylib** inside Steam.
 - `sync` is called after a runner is set up (`RunnerSetup.prepare`, `app/Sources/NotProtonApp/Model/RunnerSetup.swift:93`),
   on install/repair (`SteamInstaller.swift:142`) and when a clone is removed (`RunnerInstaller.swift:122`).
 - Tools are ordered by `SupportedRunners.toolPreference` (`SupportedRunner.swift:97`). FEX tools are hidden before
-  macOS 26 (`CompatTool.Flavor.fexAvailable`, `:71`).
+  their own minimum (`MacOSSupport.loads`: FEX 26.4, CrossArchitecture 27, MetalSharp 15). Before 2026-12-23 one gate
+  at 26.0 covered all three. [Claude Opus 5.6, 2026-12-23]
 - **Read:** `load_tool_list` → `np_compat_load_tool_list` (`dylib/feats/compat.c:619` and `:486`), once per Steam
   start. Each line goes through `parse_tool_line` (`compat.c:458`), which **rejects** any flavor other than
   `fex`/`rosetta` and any runtime other than `crossover`/`highball` (`is_runtime`, `compat.c:452`). A rejected line is
@@ -554,14 +555,15 @@ facts needed to switch it are recorded:
   `lib/apple_crossarchitecture/wine/aarch64-windows/libcrossarchitecture.dll` in place of `xtajit64.dll`. An arm64
   bottle's registry names `xtajit64.dll` (amd64) and `xtajit.dll` (x86) under `Software\Microsoft\Wow64`.
 - Guessed, not checked: what Auto picks; whether 32-bit x86 code also goes to CrossArchitecture (only the 64-bit
-  DLL is redirected, as far as the names show); its minimum macOS (it is offered with the FEX tools, so Tahoe on).
+  DLL is redirected, as far as the names show); its minimum macOS (its framework is
+  built for macOS 27, so it is listed from there on).
 - The 41073 runner's Wine doesn't know the variable, so older builds ignore it.
 
 How Rosetta-ish runs it:
 - Every CrossOver build with a FEX tool also serves a twin (`CompatTool.crossArchTool` in `ForkRunners.swift`):
   `protonish-crossarch-41428`, "CrossOver 2026 12 11-ARM64 - CrossArchitecture", flavor `crossarch`, same build,
   arm64 Wine and arm64 prefix as FEX, sharing FEX's `aarch64-unix` prefix template. `SupportedRunners.tools(...)`
-  shows it only when the clone holds `libcrossarchitecture.dll` (`CrossArch.builds`), and only on Tahoe like FEX.
+  shows it only when the clone holds `libcrossarchitecture.dll` (`CrossArch.builds`), and only from macOS 27 on.
 - The run script (fork block) exports `CX_X86_EMULATOR=crossarch` for the crossarch tool and `fex` for the FEX tool
   on a CrossOver runner that has the translator, so "Auto" can't swap emulators under a tool's name; the tool wins
   over a launch option. A crossarch tool whose runner has no translator stops with an alert.
