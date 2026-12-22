@@ -155,6 +155,10 @@ jobs:
       # The notes follow the user's exact template (2026-12-13); only the version, commit, magnet link and previous
       # tag are filled in. One change from it: the torrent address is github.com/.../releases/download/, because
       # raw.githubusercontent.com does not serve release assets (it answered 404). [Claude Opus 5.5, 2026-12-13]
+      # Updated to the user's edit of the v1.0.82 notes (2026-12-22): three methods, aria2c inside Method 2, each
+      # method in its own <details>. Their "#" notes in the code blocks are written ": #", because stock zsh, without
+      # interactivecomments, runs a pasted "# ..." line as a command and passes a trailing "# ..." on as arguments;
+      # ":" is a no-op in zsh and bash, so both lines do nothing (checked in zsh -f -i). [Claude Opus 5.5, 2026-12-22]
       - name: Write the notes
         shell: bash
         env:
@@ -179,9 +183,10 @@ jobs:
 
           **Install**
 
-          There are four ways to install. Pick one.
+          There are three ways to install. Pick one, and click its name to open it.
 
-          **Method 1: Homebrew**
+          <details>
+          <summary><b>Method 1: Homebrew</b></summary>
 
           Run this in Terminal. It adds Git-North's tap (one tap for all of Git-North's projects), installs Rosetta-ish and removes macOS's quarantine flag, which would otherwise block the app because it is not notarized:
 
@@ -189,45 +194,48 @@ jobs:
           brew tap git-north/lavabo
           brew trust --tap git-north/lavabo
           brew install --cask git-north/lavabo/rosetta-ish
+          : # will not be needed soon
           xattr -dr com.apple.quarantine /Applications/Rosetta-ish.app
           \`\`\`
 
           Update with \`brew upgrade --cask git-north/lavabo/rosetta-ish\`, then run the xattr line again. Rosetta-ish has no automatic updates of its own yet.
 
-          **Method 2: Terminal, without Homebrew**
+          </details>
+
+          <details>
+          <summary><b>Method 2: Terminal, without Homebrew</b></summary>
 
           Run this in Terminal. It downloads the disk image into Downloads, replaces any installed Rosetta-ish with this one and removes macOS's quarantine flag, which would otherwise block the app because it is not notarized:
 
           \`\`\`ruby
           d=~/Downloads/Rosetta-ish-$VERSION.dmg
           curl -fL -o \$d https://github.com/$GH_REPO/releases/download/v$VERSION/Rosetta-ish-$VERSION.dmg
+          : # if you have aria2, you can use this instead of curl: brew install aria2
+          : # aria2c -x 8 -s 8 --allow-overwrite=true -d ~/Downloads -o Rosetta-ish-$VERSION.dmg https://github.com/$GH_REPO/releases/download/v$VERSION/Rosetta-ish-$VERSION.dmg
           diskutil image attach --nobrowse --mountPoint /tmp/rosetta-ish \$d 2>/dev/null || hdiutil attach -nobrowse -mountpoint /tmp/rosetta-ish \$d
           rsync -a -I --delete /tmp/rosetta-ish/Rosetta-ish.app/ /Applications/Rosetta-ish.app/
           diskutil eject /tmp/rosetta-ish
           xattr -dr com.apple.quarantine /Applications/Rosetta-ish.app
           \`\`\`
 
-          With aria2c (\`brew install aria2\`), download with this in place of the curl line:
-
-          \`\`\`ruby
-          aria2c -x 8 -s 8 --allow-overwrite=true -d ~/Downloads -o Rosetta-ish-$VERSION.dmg https://github.com/$GH_REPO/releases/download/v$VERSION/Rosetta-ish-$VERSION.dmg
-          \`\`\`
-
           If you already downloaded the .dmg, skip the download line (keep the \`d=\` line), and eject the disk image first if it is open. The mount line uses \`diskutil image\` on macOS 26 and later and \`hdiutil\` on macOS 15, which has no \`diskutil image\`.
 
-          **Method 3: The install script in the disk image**
+          </details>
 
-          Download \`Rosetta-ish-$VERSION.dmg\` below, open it and double-click [\`install.command\`](https://github.com/$GH_REPO/blob/v$VERSION/packaging/dmg/install.command). It does the same as Method 2. macOS blocks it the first time, because it is not notarized; right-click and Open no longer gets past this since macOS 15. Please follow
-          Apple's guide [Safely open apps on your Mac](https://support.apple.com/en-us/102445#openanyway), then double-click it again. To skip that step, run \`sh /Volumes/Rosetta-ish/install.command\` in Terminal instead.
+          <details>
+          <summary><b>Method 3: Drag and drop</b></summary>
 
-          **Method 4: Drag and drop**
-
-          Download \`Rosetta-ish-$VERSION.dmg\` below, open it and drag Rosetta-ish onto Applications. macOS blocks it the first time, because it is not notarized. please follow
+          Download \`Rosetta-ish-$VERSION.dmg\` below, open it and drag Rosetta-ish onto Applications. macOS blocks it the first time, because it is not notarized. Please follow
           Apple's guide [Safely open apps on your Mac](https://support.apple.com/en-us/102445#openanyway). The website should jump to the tutorial.
+
+          Alternatively, you can open the terminal, drag and drop the \`install.command\` there and press Enter.
+
+          </details>
 
           This fork's own changes are written with the help of Claude Code, Anthropic's AI coding tool.
 
-          **Download via Bittorrent (Harbor as an Example)**
+          <details>
+          <summary><b>Download via BitTorrent (Harbor as an example)</b></summary>
 
           The asset \`Rosetta-ish-$VERSION.torrent\` has every file of this release. It uses GitHub as a web seed, so it downloads even when nobody else is sharing. Install [Harbor](https://thsnkhn.github.io/harbor/), a free macOS download manager for torrents and magnet links (it needs macOS 15.6 or later):
 
@@ -239,13 +247,15 @@ jobs:
           https://github.com/$GH_REPO/releases/download/v$VERSION/Rosetta-ish-$VERSION.torrent
           \`\`\`
 
-          Then install it with Method 3 or 4, or with Method 2 without its download line and with the path Harbor saved the .dmg to after \`d=\`.
+          Then install it with Method 3, or with Method 2 without its download line and with the path Harbor saved the .dmg to after \`d=\`.
 
           The magnet link for the same torrent works too, but it doesn't carry the file list, so Harbor needs at least one other person sharing to get it. With nobody sharing, use the torrent address.
 
           \`\`\`http
           $MAGNET
           \`\`\`
+
+          </details>
 
           **Full Changelog**: $changelog
           NOTES
