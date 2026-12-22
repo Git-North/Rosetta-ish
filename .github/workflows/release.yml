@@ -159,6 +159,8 @@ jobs:
       # method in its own <details>. Their "#" notes in the code blocks are written ": #", because stock zsh, without
       # interactivecomments, runs a pasted "# ..." line as a command and passes a trailing "# ..." on as arguments;
       # ":" is a no-op in zsh and bash, so both lines do nothing (checked in zsh -f -i). [Claude Opus 5.5, 2026-12-22]
+      # Method 1 has no xattr line: the cask clears the quarantine flag in its postflight since homebrew-lavabo
+      # 1c4b671, so the extra step would be a no-op. Not yet checked with a real brew install. [Claude Opus 5.5, 2026-12-22]
       - name: Write the notes
         shell: bash
         env:
@@ -188,17 +190,15 @@ jobs:
           <details>
           <summary><b>Method 1: Homebrew</b></summary>
 
-          Run this in Terminal. It adds Git-North's tap (one tap for all of Git-North's projects), installs Rosetta-ish and removes macOS's quarantine flag, which would otherwise block the app because it is not notarized:
+          Run this in Terminal. It adds Git-North's tap (one tap for all of Git-North's projects) and installs Rosetta-ish. The cask removes macOS's quarantine flag itself, which would otherwise block the app because it is not notarized:
 
           \`\`\`ruby
           brew tap git-north/lavabo
           brew trust --tap git-north/lavabo
           brew install --cask git-north/lavabo/rosetta-ish
-          : # will not be needed soon
-          xattr -dr com.apple.quarantine /Applications/Rosetta-ish.app
           \`\`\`
 
-          Update with \`brew upgrade --cask git-north/lavabo/rosetta-ish\`, then run the xattr line again. Rosetta-ish has no automatic updates of its own yet.
+          Update with \`brew upgrade --cask git-north/lavabo/rosetta-ish\`. Rosetta-ish has no automatic updates of its own yet.
 
           </details>
 
