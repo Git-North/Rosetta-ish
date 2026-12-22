@@ -107,6 +107,40 @@ struct CompactBackupTests {
     }
 
     // Breaks if the list needs git to read packed tags, so snapshots vanish once the tools are removed.
+    // Fails if a snapshot changes or leaves out files because of a mod's .gitattributes, also in a store made before
+    // that was handled, or if a prefix with a cloned mod gets a snapshot that lacks it. [Claude Opus 5.6, 2026-12-22]
+    @Test("Backups keep every byte of mods that come from git", .enabled(if: CompactBackup.gitTool() != nil))
+    func gitMods() throws {
+        let scratch = try scratchDirectory("compact-gitmods")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let git = try #require(CompactBackup.gitTool())
+        let fm = FileManager.default
+        let prefix = try scratchPrefix(in: scratch)
+        let mod = prefix.pfx.appending(path: "drive_c/mod")
+        try fm.createDirectory(at: mod, withIntermediateDirectories: true)
+        try Data("* text=auto\nsecret.txt export-ignore\n".utf8).write(to: mod.appending(path: ".gitattributes"))
+        let config = Data("a\r\nb\r\n".utf8)
+        try config.write(to: mod.appending(path: "save.cfg"))
+        try Data("s".utf8).write(to: mod.appending(path: "secret.txt"))
+        let first = Date(timeIntervalSince1970: 1_780_000_000)
+        _ = try #require(try CompactBackup.backUp(prefix, now: first, method: .git(git)))
+        // As a store from before: no attributes, and an index that holds the changed copy
+        let repo = CompactBackup.repo(of: prefix)
+        try fm.removeItem(at: repo.appending(path: "info/attributes"))
+        try fm.removeItem(at: repo.appending(path: "index"))
+        try CompactBackup.runGit(git, ["--git-dir=\(repo.path(percentEncoded: false))",
+                                       "--work-tree=\(prefix.pfx.path(percentEncoded: false))", "add", "-A", "-f", "."])
+        let backup = try #require(try CompactBackup.backUp(prefix, now: first.addingTimeInterval(60), method: .git(git)))
+        #expect(CompactBackup.isSnapshot(backup))
+        let folder = try CompactBackup.extract(backup)
+        #expect(try Data(contentsOf: folder.appending(path: "drive_c/mod/save.cfg")) == config)
+        #expect(fm.fileExists(atPath: folder.appending(path: "drive_c/mod/secret.txt").path(percentEncoded: false)))
+
+        try fm.createDirectory(at: mod.appending(path: ".git"), withIntermediateDirectories: true)
+        let whole = try #require(try CompactBackup.backUp(prefix, now: first.addingTimeInterval(120), method: .git(git)))
+        #expect(CompactBackup.isArchive(whole))
+    }
+
     @Test("Tags are read from loose and packed refs without git")
     func tagsWithoutGit() throws {
         let dir = try scratchDirectory("compact-tags")
