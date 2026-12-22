@@ -120,6 +120,8 @@ Proton-ish; [NOTICE](NOTICE) describes the parts under Valve's licences.
 
 The AI I used was Claude and its harness, Claude Code.
 
+<p align="center"><img src="https://count.getloli.com/@rosettaish?theme=shimeji&padding=2&offset=0&align=top&scale=1.0&pixelated=1&darkmode=auto" alt="Visitor counter"></p>
+
 <details>
 <summary>The old README (Proton-ish's, with the fork's first notes)</summary>
 
