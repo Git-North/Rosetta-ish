@@ -9,7 +9,9 @@ import Testing
 
 @testable import NotProtonApp
 
-@Suite("D3DMetal import")
+// One at a time. Why: the inspect test looks for any mounted import image, and saw those of the tests beside it.
+// [Claude Opus 5.6, 2026-12-22]
+@Suite("D3DMetal import", .serialized)
 struct D3DMetalTests {
 
     // Lays out what a Game Porting Toolkit image holds: redist/lib/{external,wine/x86_64-windows} and a licence.
