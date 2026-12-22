@@ -4276,6 +4276,15 @@ fi
 if [ -n "\$NOTPROTON_FEATURE_DYLIBS" ]; then
   export DYLD_INSERT_LIBRARIES="\${DYLD_INSERT_LIBRARIES:+\$DYLD_INSERT_LIBRARIES:}\$NOTPROTON_FEATURE_DYLIBS"
 fi
+# fork: AArchX gets no insert list. macOS loads one into the arm64 translator instead of the game: an x86_64-only
+# library stops the launch there, a universal one runs in the wrong program, and with protection on /bin/sh drops the
+# list. The Steam bridge opens the same libraries inside the game, so the plugins join the overlay's list for it.
+# Checked with ocerz and small x86_64 programs, not in a game. [Claude Opus 5.6, 2026-12-23]
+if [ -n "${np_aarchx_ready-}" ]; then
+  [ -z "\$NOTPROTON_FEATURE_DYLIBS" ] || export STEAM_DYLD_INSERT_LIBRARIES="\${STEAM_DYLD_INSERT_LIBRARIES:+\$STEAM_DYLD_INSERT_LIBRARIES:}\$NOTPROTON_FEATURE_DYLIBS"
+  [ -z "\$DYLD_INSERT_LIBRARIES" ] || echo "AArchX: nothing is inserted at start (\$DYLD_INSERT_LIBRARIES), the Steam bridge loads the overlay and plugins"
+  unset -v DYLD_INSERT_LIBRARIES
+fi
 [ -n "\$NOTPROTON_GAME_CWD" ] && cd "\$NOTPROTON_GAME_CWD"
 exec "$WINELOADER" "\$@"
 LAUNCHER
@@ -4790,6 +4799,16 @@ $np_feat_envs"
     [ -z "$np_fex_overlay" ] || np_feat_log "no overlay for this shortcut, the plugin loader isn't staged"
   fi
   np_feat_dylibs=""
+fi
+
+# fork: says when a plugin or the overlay can't load under AArchX. Why: only the Steam bridge can load them there (see
+# the launcher), and a non-Steam game never starts it. [Claude Opus 5.6, 2026-12-23]
+if [ -n "${np_aarchx_ready-}" ] && [ -n "$np_feat_dylibs${STEAM_DYLD_INSERT_LIBRARIES-}" ]; then
+  if shortcut_game_id "${SteamGameId-}"; then
+    np_feat_log "the overlay and plugin dylibs, patches and Windows DLLs are not loaded, AArchX can't load them in a non-Steam game"
+  else
+    np_feat_log "under AArchX the overlay and plugin dylibs load when the game starts Steam's API, not before"
+  fi
 fi
 
 np_hook_target="$1"

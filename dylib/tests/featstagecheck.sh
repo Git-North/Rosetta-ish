@@ -653,6 +653,23 @@ dyld=$(env -i HOME="$work" NOTPROTON_FEATURE_DYLIBS=/f.dylib \
   sh -c 'eval "$1"; printf "%s|%s" "$DYLD_INSERT_LIBRARIES" "${NOTPROTON_OVERLAY_SHIM:+shim}"' sh "$inject")
 ok "plugin dylibs load without the overlay shim" "$dyld" "/f.dylib|"
 
+# Fails if an AArchX launch gets an insert list again: macOS loads it into the arm64 translator, where an x86_64-only
+# library stops the launch. The Steam bridge must get the plugins instead, after the overlay.
+# [Claude Opus 5.6, 2026-12-23]
+# shellcheck disable=SC2016 # expanded by the inner shell
+inject_aarchx=$(np_aarchx_ready=1 loader_macos="$work" WINELOADER=x loader_root="$work" HOME="$work" \
+  sh -c 'eval "$1"; sed -n "/^shim=/,/NOTPROTON_GAME_CWD/p" "$loader_macos/launcher"' sh "$launcher")
+aarchx_env() {
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  env -i HOME="$work" "$@" sh -c 'eval "$0" > /dev/null
+    printf "%s|%s|%s" "${DYLD_INSERT_LIBRARIES-unset}" "${STEAM_DYLD_INSERT_LIBRARIES-unset}" "${NOTPROTON_OVERLAY_SHIM:+shim}"' "$inject_aarchx"
+}
+ok "AArchX: the Steam bridge gets the overlay, then the plugins" \
+  "$(aarchx_env STEAM_DYLD_INSERT_LIBRARIES=/o.dylib NOTPROTON_FEATURE_DYLIBS=/f.dylib)" "unset|/o.dylib:/f.dylib|shim"
+ok "AArchX: plugins alone reach it too" "$(aarchx_env NOTPROTON_FEATURE_DYLIBS=/f.dylib)" "unset|/f.dylib|"
+ok "AArchX: the overlay alone stays as Steam gave it" "$(aarchx_env STEAM_DYLD_INSERT_LIBRARIES=/o.dylib)" "unset|/o.dylib|shim"
+ok "AArchX: nothing to load sets nothing" "$(aarchx_env)" "unset|unset|"
+
 host="$work/Library/Application Support/rosetta-ish/plugin-host.dylib"
 reset
 conf 10-patch.conf <<EOF
@@ -957,6 +974,18 @@ out=$(game_exe="/games/G/a,b.exe" run_game NOTPROTON_DLL=1)
 ok "but the processes the plugin names still get it" \
    "$(printf '%s\n' "$out" | grep '^NOTPROTON_PLUGIN_DLLS=' | cut -f2)" "Real Game.exe,other.exe"
 rm -f "$host"
+
+# Fails if the log stops saying that a non-Steam game under AArchX gets no overlay or plugins, or says it for other
+# launches. [Claude Opus 5.6, 2026-12-23]
+reset
+aarchx_log() {
+  : > "$work/log"
+  run STEAM_DYLD_INSERT_LIBRARIES="$work/a.dylib" "$@" > /dev/null
+  printf '%s|%s' "$(grep -c "AArchX can't load them in a non-Steam game" "$work/log")" "$(grep -c "under AArchX" "$work/log")"
+}
+ok "AArchX shortcut: the log says nothing loads" "$(aarchx_log np_aarchx_ready=1 SteamGameId=11221654761612771328)" "1|0"
+ok "AArchX Steam game: the log says when they load" "$(aarchx_log np_aarchx_ready=1 SteamGameId=730)" "0|1"
+ok "another tool: neither line" "$(aarchx_log SteamGameId=730)" "0|0"
 
 [ "$fail" -eq 0 ] || exit 1
 echo "==> featstagecheck: plugins stage into the prefix and extend the overrides"
