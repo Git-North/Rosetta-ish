@@ -1617,8 +1617,10 @@ np_variant_asked=$np_variant
 case "$np_variant" in *[!A-Za-z0-9._+-]*) np_variant="" ;; esac
 # Wine's arch
 wine_unix="$np_support/runners/$np_runtime-$np_build/root/lib/wine/aarch64-unix"
+# fork: MetalSharp's arm64 server is plain bin/wineserver. Why: looking for wineserver-arm64 took it for Rosetta Wine here, so FEX settings were dropped and Rosetta's applied. [Claude Opus 5.6, 2026-12-22]
+np_arm_server=wineserver-arm64; [ "$np_runtime" != metalsharp ] || np_arm_server=wineserver
 if [ "$np_flavor" = rosetta ] || [ ! -x "$wine_unix/wine.app/Contents/MacOS/wine" ] ||
-  [ ! -x "${wine_unix%/lib/wine/*}/bin/wineserver-arm64" ]; then
+  [ ! -x "${wine_unix%/lib/wine/*}/bin/$np_arm_server" ]; then
   wine_unix="${wine_unix%/*}/x86_64-unix"
 fi
 
@@ -1832,9 +1834,18 @@ if [ "$np_flavor" = aarchx ] && [ "$np_runtime" = highball ] && [ -n "$np_tool_d
     /Applications/AArchX.app/Contents/Resources/aarchx/ocerz; do
     if [ -x "$np_c" ]; then np_ocerz=$np_c; break; fi
   done
+  # The wrapper takes the engine's library paths from ROSETTAISH_* copies. Why: with System Integrity Protection on,
+  # macOS drops DYLD_* when a script starts /bin/sh, so ocerz never saw them; Wine's children start here too.
+  # Checked with ocerz and a small x86_64 program that opens a library by name, not in a game. [Claude Opus 5.6, 2026-12-22]
   np_aarchx_wrap() {
-    printf '#!/bin/sh\nexec "%s" -native "%s" "$@"\n' "$np_ocerz" "$2" > "$1.tmp" \
-      && chmod 755 "$1.tmp" && mv -f "$1.tmp" "$1"
+    {
+      echo '#!/bin/sh'
+      for np_dyld in DYLD_FALLBACK_LIBRARY_PATH DYLD_FALLBACK_FRAMEWORK_PATH; do
+        # shellcheck disable=SC2016 # the wrapper expands these
+        printf '[ -z "${ROSETTAISH_%s-}" ] || export %s="$ROSETTAISH_%s"\n' "$np_dyld" "$np_dyld" "$np_dyld"
+      done
+      printf 'exec "%s" -native "%s" "$@"\n' "$np_ocerz" "$2"
+    } > "$1.tmp" && chmod 755 "$1.tmp" && mv -f "$1.tmp" "$1"
   }
   if [ -n "$np_ocerz" ] && mkdir -p "$np_tool_dir/aarchx" \
     && np_aarchx_wrap "$np_tool_dir/aarchx/wine" "$wine_unix/wine" \
@@ -1842,6 +1853,8 @@ if [ "$np_flavor" = aarchx ] && [ "$np_runtime" = highball ] && [ -n "$np_tool_d
     WINELOADER="$np_tool_dir/aarchx/wine"
     WINESERVER="$np_tool_dir/aarchx/wineserver"
     np_aarchx_ready=1
+    export ROSETTAISH_DYLD_FALLBACK_LIBRARY_PATH="${DYLD_FALLBACK_LIBRARY_PATH-}"
+    export ROSETTAISH_DYLD_FALLBACK_FRAMEWORK_PATH="${DYLD_FALLBACK_FRAMEWORK_PATH-}"
   fi
 fi
 # Stops an AArchX tool when no ocerz was found, saying how to install it. Why: AArchX is installed
@@ -4219,6 +4232,10 @@ if [ -n "$np_hb_env_file" ] && [ -r "$np_hb_env_file" ]; then
       DYLD_INSERT_LIBRARIES=*) export DYLD_INSERT_LIBRARIES="\${DYLD_INSERT_LIBRARIES:+\$DYLD_INSERT_LIBRARIES:}\${line#DYLD_INSERT_LIBRARIES=}" ;;
     esac
   done < "$np_hb_env_file"
+fi
+if [ -n "${np_aarchx_ready-}" ]; then
+  export ROSETTAISH_DYLD_FALLBACK_LIBRARY_PATH="\${DYLD_FALLBACK_LIBRARY_PATH-}"
+  export ROSETTAISH_DYLD_FALLBACK_FRAMEWORK_PATH="\${DYLD_FALLBACK_FRAMEWORK_PATH-}"
 fi
 if [ -n "\$NOTPROTON_FEATURE_DYLIBS" ]; then
   export DYLD_INSERT_LIBRARIES="\${DYLD_INSERT_LIBRARIES:+\$DYLD_INSERT_LIBRARIES:}\$NOTPROTON_FEATURE_DYLIBS"
