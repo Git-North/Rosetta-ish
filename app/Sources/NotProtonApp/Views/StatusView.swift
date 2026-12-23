@@ -543,12 +543,10 @@ struct StatusView: View {
                     tone: .ok,
                     // fork: the Reinstall button where Install normally sits; it asks first, see Fork/ReinstallConfirm.swift
                     // [Claude Sonnet 5.5, 2026-12-23]
-                    action: StatusAction(
-                        label: String(localized: "Reinstall"),
-                        isProminent: false,
-                        help: String(localized: "Install Rosetta-ish into Steam."),
-                        isEnabled: status.canInstall
-                    ) { reinstall.ask(ReinstallText.rosettaish()) { Task { await status.requestInstall() } } }
+                    action: reinstall.action(label: String(localized: "Reinstall"), help: String(localized: "Install Rosetta-ish into Steam."),
+                                             isEnabled: status.canInstall, asks: true, prompt: ReinstallText.rosettaish) {
+                        Task { await status.requestInstall() }
+                    }
                 )
             } else {
                 StatusRow(
@@ -784,19 +782,10 @@ struct StatusView: View {
             tone: tone,
             detail: engine.id,
             trailing: copy == .notSetUp ? nil : buildSize(build.id),
-            action: StatusAction(
-                label: label,
-                isProminent: copy != .ready,
-                isEnabled: status.canInstall
-            ) {
-                // fork: a Reinstall asks first; Set Up and Repair start at once as before [Claude Sonnet 5.5, 2026-12-23]
-                if copy == .ready {
-                    reinstall.ask(ReinstallText.highball(name: engine.displayName)) {
-                        Task { await status.setUpHighball(engine, replacingExisting: true) }
-                    }
-                } else {
-                    Task { await status.setUpHighball(engine, replacingExisting: false) }
-                }
+            // fork: a Reinstall asks first; Set Up and Repair start at once as before, Fork/ReinstallConfirm.swift [Claude Sonnet 5.5, 2026-12-23]
+            action: reinstall.action(label: label, isProminent: copy != .ready, isEnabled: status.canInstall, asks: copy == .ready,
+                                     prompt: { ReinstallText.highball(name: engine.displayName) }) {
+                Task { await status.setUpHighball(engine, replacingExisting: copy == .ready) }
             },
             menu: (engine.d3dmetalAccepted ? [] : [StatusAction(
                 label: String(localized: "Enable D3DMetal\u{2026}"),
@@ -890,14 +879,11 @@ struct StatusView: View {
         var items: [StatusAction] = []
         let install = row.install
         if row.copy == .ready {
-            items.append(StatusAction(
-                label: String(localized: "Reinstall"),
-                help: String(localized: "Copy \(row.title) again."),
-                isEnabled: status.canInstall && row.canSetUp
-            ) { // fork: asks first [Claude Sonnet 5.5, 2026-12-23]
-                reinstall.ask(ReinstallText.crossOver(name: row.title)) {
-                    Task { await status.requestCompatibilityTool(from: install, replacingExisting: true) }
-                }
+            // fork: asks first, Fork/ReinstallConfirm.swift [Claude Sonnet 5.5, 2026-12-23]
+            items.append(reinstall.action(label: String(localized: "Reinstall"), help: String(localized: "Copy \(row.title) again."),
+                                          isEnabled: status.canInstall && row.canSetUp, asks: true,
+                                          prompt: { ReinstallText.crossOver(name: row.title) }) {
+                Task { await status.requestCompatibilityTool(from: install, replacingExisting: true) }
             })
         }
         let shown = install?.bundle

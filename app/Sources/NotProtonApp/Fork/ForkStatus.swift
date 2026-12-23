@@ -54,21 +54,12 @@ struct MetalSharpSection: View {
                     tone: copy == .ready ? .ok : (copy == .notSetUp ? .info : .warning),
                     detail: build.id,
                     trailing: copy == .notSetUp ? nil : buildSize(build.id),
-                    action: StatusAction(
+                    // A Reinstall downloads again, so it asks first; the first Download does not. [Claude Sonnet 5.5, 2026-12-23]
+                    action: reinstall.action(
                         label: copy == .notSetUp ? String(localized: "Download") : String(localized: "Reinstall"),
-                        isProminent: copy != .ready,
-                        isEnabled: status.canInstall
-                    ) {
-                        // A Reinstall downloads again, so it asks first; the first Download does not. [Claude Sonnet 5.5, 2026-12-23]
-                        if copy == .notSetUp {
-                            Task { await status.downloadMetalSharp() }
-                        } else {
-                            reinstall.ask(ReinstallText.download(
-                                name: String(localized: "MetalSharp Wine \(build.releaseVersion)"),
-                                bytes: MetalSharpInstaller.release.bytes, needs: MetalSharpInstaller.diskNeeded)
-                            ) { Task { await status.downloadMetalSharp(replacingExisting: true) } }
-                        }
-                    }
+                        isProminent: copy != .ready, isEnabled: status.canInstall, asks: copy != .notSetUp,
+                        prompt: { ReinstallText.metalSharp(version: build.releaseVersion) }
+                    ) { Task { await status.downloadMetalSharp(replacingExisting: copy != .notSetUp) } }
                 )
                 MacOSWarningRow(build: build) // [Claude Sonnet 5.5, 2026-12-13]
             }
@@ -141,21 +132,12 @@ struct WhiskySection: View {
                     tone: copy == .ready ? .ok : (copy == .notSetUp ? .info : .warning),
                     detail: build.id,
                     trailing: copy == .notSetUp ? nil : forkBuildSize(build.id, status: status),
-                    action: StatusAction(
+                    // Same as the MetalSharp row. [Claude Sonnet 5.5, 2026-12-23]
+                    action: reinstall.action(
                         label: copy == .notSetUp ? String(localized: "Download") : String(localized: "Reinstall"),
-                        isProminent: copy != .ready,
-                        isEnabled: status.canInstall
-                    ) {
-                        // Same as the MetalSharp row. [Claude Sonnet 5.5, 2026-12-23]
-                        if copy == .notSetUp {
-                            Task { await status.downloadWhisky() }
-                        } else {
-                            reinstall.ask(ReinstallText.download(
-                                name: String(localized: "Whisky Wine \(build.releaseVersion)"),
-                                bytes: WhiskyInstaller.release.bytes, needs: WhiskyInstaller.diskNeeded)
-                            ) { Task { await status.downloadWhisky(replacingExisting: true) } }
-                        }
-                    }
+                        isProminent: copy != .ready, isEnabled: status.canInstall, asks: copy != .notSetUp,
+                        prompt: { ReinstallText.whisky(version: build.releaseVersion) }
+                    ) { Task { await status.downloadWhisky(replacingExisting: copy != .notSetUp) } }
                 )
                 MacOSWarningRow(build: build) // [Claude Sonnet 5.5, 2026-12-13]
             }

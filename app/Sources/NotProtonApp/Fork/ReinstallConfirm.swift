@@ -47,6 +47,18 @@ enum ReinstallText {
             button: String(localized: "Reinstall"))
     }
 
+    /// The two pinned downloads, so the views pass a version only and a test can read the words.
+    /// [Claude Sonnet 5.5, 2026-12-23]
+    static func metalSharp(version: String) -> ReinstallPrompt {
+        download(name: String(localized: "MetalSharp Wine \(version)"),
+                 bytes: MetalSharpInstaller.release.bytes, needs: MetalSharpInstaller.diskNeeded)
+    }
+
+    static func whisky(version: String) -> ReinstallPrompt {
+        download(name: String(localized: "Whisky Wine \(version)"),
+                 bytes: WhiskyInstaller.release.bytes, needs: WhiskyInstaller.diskNeeded)
+    }
+
     /// `bytes` is the pinned release's size, `needs` the free space the unpacking asks for (the same number
     /// the installer checks before it starts).
     static func download(name: String, bytes: Int64, needs: Int64) -> ReinstallPrompt {
@@ -85,6 +97,22 @@ final class ReinstallGate {
     }
 
     func cancel() { pending = nil }
+
+    /// The one entry every button goes through: a Reinstall (`asks`) opens the question and starts nothing; the
+    /// first Set Up, Download or Repair starts at once as before. `prompt` is built only when it is asked. Why
+    /// here and not in each view's closure: the choice is the rule the tests guard. [Claude Sonnet 5.5, 2026-12-23]
+    func press(asks: Bool, prompt: @autoclosure () -> ReinstallPrompt, start: @escaping @MainActor () -> Void) {
+        if asks { ask(prompt(), start: start) } else { start() }
+    }
+
+    /// A status row's button that goes through `press`. Why: the views then hold one call instead of a closure
+    /// that decides. [Claude Sonnet 5.5, 2026-12-23]
+    func action(label: String, isProminent: Bool = false, help: String? = nil, isEnabled: Bool, asks: Bool,
+                prompt: @escaping () -> ReinstallPrompt, start: @escaping @MainActor () -> Void) -> StatusAction {
+        StatusAction(label: label, isProminent: isProminent, help: help, isEnabled: isEnabled) { [self] in
+            press(asks: asks, prompt: prompt(), start: start)
+        }
+    }
 }
 
 extension View {

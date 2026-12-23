@@ -2,7 +2,9 @@
 // user said yes, Cancel can start it, or the words promise something the button does not do.
 // [Claude Sonnet 5.5, 2026-12-23]
 
+import AppKit
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import NotProtonApp
@@ -72,5 +74,69 @@ struct ReinstallConfirmTests {
     func sizes() {
         #expect(MetalSharpInstaller.release.bytes > 0 && MetalSharpInstaller.diskNeeded > MetalSharpInstaller.release.bytes)
         #expect(WhiskyInstaller.release.bytes > 0 && WhiskyInstaller.diskNeeded > WhiskyInstaller.release.bytes)
+    }
+
+    // The rule the views rely on: a Reinstall asks and starts nothing, everything else starts at once.
+    @Test("press starts at once when it need not ask, and only asks when it must")
+    func press() {
+        let gate = ReinstallGate()
+        var started = 0
+        gate.press(asks: false, prompt: ReinstallText.rosettaish()) { started += 1 }
+        #expect(started == 1 && gate.pending == nil)
+        gate.press(asks: true, prompt: ReinstallText.rosettaish()) { started += 1 }
+        #expect(started == 1 && gate.pending != nil)
+        gate.confirm()
+        #expect(started == 2)
+        // The question's words are built only when it is asked
+        var built = 0
+        gate.press(asks: false, prompt: { built += 1; return ReinstallText.rosettaish() }()) { }
+        #expect(built == 0)
+    }
+
+    @Test("A row's button: the first Download, Set Up and Repair start at once, a Reinstall asks and starts nothing")
+    func rowActions() {
+        let gate = ReinstallGate()
+        var started = 0
+        let first = gate.action(label: "Download", isProminent: true, isEnabled: true, asks: false,
+                                prompt: { ReinstallText.whisky(version: "1") }) { started += 1 }
+        #expect(first.label == "Download" && first.isProminent && first.isEnabled)
+        first.perform()
+        #expect(started == 1 && gate.pending == nil)
+
+        let again = gate.action(label: "Reinstall", help: "h", isEnabled: false, asks: true,
+                                prompt: { ReinstallText.metalSharp(version: "11.12") }) { started += 1 }
+        #expect(again.help == "h" && !again.isEnabled && !again.isProminent)
+        again.perform()
+        #expect(started == 1)
+        #expect(gate.pending?.prompt.title.contains("11.12") == true)
+        gate.cancel()
+        again.perform()
+        gate.confirm()
+        #expect(started == 2)
+    }
+
+    @Test("The two download questions name their own release, size and space")
+    func releases() {
+        let metal = ReinstallText.metalSharp(version: "11.12")
+        let whisky = ReinstallText.whisky(version: "11.19")
+        #expect(metal.title.contains("MetalSharp") && metal.title.contains("11.12"))
+        #expect(whisky.title.contains("Whisky") && whisky.title.contains("11.19"))
+        #expect(metal.message.contains(MetalSharpInstaller.release.bytes.formatted(.byteCount(style: .file))))
+        #expect(whisky.message.contains(WhiskyInstaller.diskNeeded.formatted(.byteCount(style: .file))))
+        #expect(metal.button == whisky.button)
+    }
+
+    // Builds the modifier's view with no window, so its body runs and nothing can appear on screen. What only runs
+    // on a real click (the alert's buttons) is not covered. [Claude Sonnet 5.5, 2026-12-23]
+    @Test("The question's view builds with and without a pending question")
+    func modifierBuilds() {
+        let gate = ReinstallGate()
+        let idle = NSHostingView(rootView: Text("row").reinstallConfirmation(gate))
+        #expect(idle.fittingSize.width > 0)
+        gate.ask(ReinstallText.rosettaish()) { }
+        let asking = NSHostingView(rootView: Text("row").reinstallConfirmation(gate))
+        #expect(asking.fittingSize.width > 0)
+        #expect(asking.window == nil)
+        #expect(gate.pending != nil)
     }
 }
