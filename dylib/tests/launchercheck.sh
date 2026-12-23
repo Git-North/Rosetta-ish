@@ -415,6 +415,13 @@ np_sealed_loader() { [ "$1" = /cx/lib/wine/aarch64-unix/wine.app ]; }
 game_name_xml=Game
 pick /cx/lib/wine/aarch64-unix ""
 is "sealed loader picked" "1|Game|" "$np_keep_seal|$display_name_xml|$localized_arg"
+# CrossOver's loader fits both rules and must keep the game's name; MetalSharp's fits only the second. [Claude Opus 5.6, 2026-12-23]
+real_whole=$(sed -n '/^np_whole_loader() {$/,/^}$/p' "$SRC")
+np_whole_loader() { return 0; }
+pick /cx/lib/wine/aarch64-unix ""
+is "a loader that fits both rules keeps the game's name" "1|Game" "$np_keep_seal|$display_name_xml"
+pick /ms/lib/wine/aarch64-unix ""
+is "a loader that fits only the second stays whole" "whole|" "$np_keep_seal|$localized_arg"
 np_keep_seal=""
 eval "$real_sealed"
 mkdir -p "$T/adhoc/wine.app/Contents/MacOS"
@@ -424,6 +431,16 @@ printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CF
 /usr/bin/codesign -f -s - "$T/adhoc/wine.app" 2> /dev/null
 is "ad-hoc loader is not sealed" no "$(np_sealed_loader "$T/adhoc/wine.app" && echo yes || echo no)"
 is "missing loader is not sealed" no "$(np_sealed_loader "$T/none/wine.app" && echo yes || echo no)"
+# np_whole_loader takes only a validly signed app that carries a provisioning profile. Breaks if a loader whose
+# signature covers Info.plist is changed per game again, which macOS answers by killing it. [Claude Opus 5.6, 2026-12-23]
+eval "$real_whole"
+is "ad-hoc loader without a profile is not kept whole" no "$(np_whole_loader "$T/adhoc/wine.app" && echo yes || echo no)"
+cp -R "$T/adhoc" "$T/profile"
+: > "$T/profile/wine.app/Contents/embedded.provisionprofile"
+/usr/bin/codesign -f -s - "$T/profile/wine.app" 2> /dev/null
+is "signed loader with a profile is kept whole" yes "$(np_whole_loader "$T/profile/wine.app" && echo yes || echo no)"
+printf ' ' >> "$T/profile/wine.app/Contents/Info.plist"
+is "but not once its signature is broken" no "$(np_whole_loader "$T/profile/wine.app" && echo yes || echo no)"
 cx_loader="/Applications/CrossOver Preview.app/Contents/SharedSupport/CrossOver/lib/wine/aarch64-unix/wine.app"
 if [ -d "$cx_loader" ]; then
   is "CrossOver's arm64 loader is sealed" yes "$(np_sealed_loader "$cx_loader" && echo yes || echo no)"
@@ -512,6 +529,15 @@ rm -rf "$game_app/Contents/_CodeSignature"
 runner_build sealed
 is "old unsigned copy made again" "cloned $CX_ROOT for this game|yes" \
   "$(head -1 "$log")|$([ -d "$game_app/Contents/_CodeSignature" ] && echo yes || echo no)"
+# A loader kept whole gets neither our Info.plist nor our Resources, also when reused. [Claude Opus 5.6, 2026-12-23]
+np_keep_seal=whole
+printf 'maker' > "$wine_unix/wine.app/Contents/Info.plist"
+rm -rf "$game_runner"
+runner_build ours
+is "whole first clone" "cloned $CX_ROOT for this game|game's wine.app stays as its maker signed it" "$(paste -sd '|' "$log")"
+runner_build ours
+is "whole copy is untouched" "maker|yes|no" "$(cat "$game_app/Contents/Info.plist")|$([ -d "$game_app/Contents/_CodeSignature" ] && echo yes || echo no)|$([ -e "$game_app/Contents/Resources" ] && echo yes || echo no)"
+rm -f "$wine_unix/wine.app/Contents/Info.plist"
 np_keep_seal=""
 echo "== runner then tile =="
 loader_work=$(mktemp -d "$loader_root/.build.XXXXXX")
