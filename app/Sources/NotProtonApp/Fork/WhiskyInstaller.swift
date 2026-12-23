@@ -29,15 +29,19 @@ enum WhiskyInstaller {
 
     static var build: RunnerBuild? { SupportedRunners.build(id: release.build) }
 
+    // The peak named at fetch(into:): the tarball and the unpacked folder together. [Claude Opus 5.6, 2026-12-22]
+    static let diskNeeded: Int64 = 1_800_000_000
+
     /// Downloads the tarball into `work`, unpacks it there with tar and returns the `Libraries` folder.
     /// The tarball is deleted once unpacked, so the peak is near 1.8 GB rather than 3. The caller removes
     /// `work`.
     static func fetch(
         into work: URL,
-        session: URLSession = PinnedDownload.session,
+        session: URLSession = PinnedDownload.longSession,
         report: @Sendable (PinnedDownload.Progress) -> Void = { _ in }
     ) async throws -> URL {
         let fm = FileManager.default
+        try DiskSpace.require(diskNeeded, at: work, step: step) // [Claude Opus 5.6, 2026-12-22]
         let archive = try await PinnedDownload.obtain(
             file: release.file, sha256: release.sha256, bases: [release.base], into: work,
             step: step, from: "GitHub", session: session, report: report)

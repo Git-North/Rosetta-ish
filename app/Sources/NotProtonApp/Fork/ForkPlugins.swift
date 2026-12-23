@@ -215,9 +215,11 @@ enum ForkPlugins {
     // prelaunch: puts Apple's signed DLSS bridge where NGX looks for its core, logs whether frame generation can
     // work (macOS, D3DMetal version, nvngx_dlssg.dll), looks for anti-cheat (the game folder, AreWeAntiCheatYet's
     // list, Steam's VAC category) and warns with a notification, then swaps MetalStream into every folder that
-    // has Streamline, keeping the game's files as .orig. postexit: puts the game's files back. A list in the
-    // prefix's folder records what was swapped, so a crash is undone at the next launch. Not run in a game yet.
-    // The folders are parameters so a test can run the hook on scratch folders. [Claude Opus 5.5, 2026-12-13]
+    // has Streamline, keeping the game's files as .rosettaish-orig. postexit: puts the game's files back. A list in
+    // the prefix's folder records what was swapped, so a crash is undone at the next launch. Not run in a game yet.
+    // The list holds checksums and is written before a file moves. Why: comparing with the add-on's current copy
+    // left MetalStream in the game once the add-on changed, and an old backup replaced a file Steam had updated.
+    // The folders are parameters so a test can run the hook on scratch folders. [Claude Opus 5.6, 2026-12-22]
     static func frameGenHookText(
         addon addonFolder: URL = ForkAddons.metalStream.path("sl.interposer.dll").deletingLastPathComponent(),
         renderer: URL = whiskyRenderer("d3dmetal")
@@ -239,15 +241,30 @@ enum ForkPlugins {
         cache="$HOME/Library/Caches/Rosetta-ish"
         say() { printf 'framegen: %s\\n' "$*"; }
 
+        sum() { /usr/bin/shasum -a 256 < "$1" 2>/dev/null | cut -c1-64; }
+
+        # Lines are "<swap|add> <checksum of what went in> <path>". Older versions wrote no checksum and kept
+        # the game's file as .orig. A game file that is neither ours nor missing came from an update: it stays,
+        # and the old backup goes.
         restore() {
           [ -f "$list" ] || return 0
-          while IFS=' ' read -r kind file; do
-            [ -n "$file" ] || continue
-            ours="$addon/${file##*/}"
-            cmp -s "$file" "$ours" || continue
-            case $kind in
-              (swap) [ -f "$file.orig" ] && mv -f "$file.orig" "$file" && say "put back ${file#"$game"/}" ;;
-              (add) rm -f "$file" && say "removed ${file#"$game"/}" ;;
+          while read -r kind rest; do
+            case $rest in
+              (/*) file=$rest; kept="$file.orig"; was=""
+                [ ! -f "$addon/${file##*/}" ] || was=$(sum "$addon/${file##*/}") ;;
+              (*" /"*) was=${rest%% *}; file=${rest#* }; kept="$file.rosettaish-orig" ;;
+              (*) continue ;;
+            esac
+            if [ ! -f "$file" ]; then state=missing
+            elif [ -z "$was" ]; then state=unknown
+            elif [ "$(sum "$file")" = "$was" ]; then state=ours
+            else state=game; fi
+            case $kind-$state in
+              (swap-ours|swap-missing)
+                [ -f "$kept" ] && mv -f "$kept" "$file" && say "put back ${file#"$game"/}" ;;
+              (add-ours) rm -f "$file" && say "removed ${file#"$game"/}" ;;
+              (swap-game)
+                case $kept in (*.rosettaish-orig) [ ! -f "$kept" ] || { rm -f "$kept"; say "kept the game's newer ${file#"$game"/}"; } ;; esac ;;
             esac
           done < "$list"
           rm -f "$list"
@@ -255,11 +272,11 @@ enum ForkPlugins {
 
         put() {
           if [ -f "$2" ]; then
-            cmp -s "$2" "$1" && { echo "swap $2" >> "$list"; return 0; }
-            [ -e "$2.orig" ] || mv "$2" "$2.orig" || return 1
-            echo "swap $2" >> "$list"
+            cmp -s "$2" "$1" && return 0
+            echo "swap $(sum "$1") $2" >> "$list" || return 1
+            [ -e "$2.rosettaish-orig" ] || mv "$2" "$2.rosettaish-orig" || return 1
           else
-            echo "add $2" >> "$list"
+            echo "add $(sum "$1") $2" >> "$list" || return 1
           fi
           cp "$1" "$2.rosettaish-new" && mv -f "$2.rosettaish-new" "$2"
         }

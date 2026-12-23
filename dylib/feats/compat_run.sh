@@ -1617,8 +1617,10 @@ np_variant_asked=$np_variant
 case "$np_variant" in *[!A-Za-z0-9._+-]*) np_variant="" ;; esac
 # Wine's arch
 wine_unix="$np_support/runners/$np_runtime-$np_build/root/lib/wine/aarch64-unix"
+# fork: MetalSharp's arm64 server is plain bin/wineserver. Why: looking for wineserver-arm64 took it for Rosetta Wine here, so FEX settings were dropped and Rosetta's applied. [Claude Opus 5.6, 2026-12-22]
+np_arm_server=wineserver-arm64; [ "$np_runtime" != metalsharp ] || np_arm_server=wineserver
 if [ "$np_flavor" = rosetta ] || [ ! -x "$wine_unix/wine.app/Contents/MacOS/wine" ] ||
-  [ ! -x "${wine_unix%/lib/wine/*}/bin/wineserver-arm64" ]; then
+  [ ! -x "${wine_unix%/lib/wine/*}/bin/$np_arm_server" ]; then
   wine_unix="${wine_unix%/*}/x86_64-unix"
 fi
 
@@ -1832,9 +1834,18 @@ if [ "$np_flavor" = aarchx ] && [ "$np_runtime" = highball ] && [ -n "$np_tool_d
     /Applications/AArchX.app/Contents/Resources/aarchx/ocerz; do
     if [ -x "$np_c" ]; then np_ocerz=$np_c; break; fi
   done
+  # The wrapper takes the engine's library paths from ROSETTAISH_* copies. Why: with System Integrity Protection on,
+  # macOS drops DYLD_* when a script starts /bin/sh, so ocerz never saw them; Wine's children start here too.
+  # Checked with ocerz and a small x86_64 program that opens a library by name, not in a game. [Claude Opus 5.6, 2026-12-22]
   np_aarchx_wrap() {
-    printf '#!/bin/sh\nexec "%s" -native "%s" "$@"\n' "$np_ocerz" "$2" > "$1.tmp" \
-      && chmod 755 "$1.tmp" && mv -f "$1.tmp" "$1"
+    {
+      echo '#!/bin/sh'
+      for np_dyld in DYLD_FALLBACK_LIBRARY_PATH DYLD_FALLBACK_FRAMEWORK_PATH; do
+        # shellcheck disable=SC2016 # the wrapper expands these
+        printf '[ -z "${ROSETTAISH_%s-}" ] || export %s="$ROSETTAISH_%s"\n' "$np_dyld" "$np_dyld" "$np_dyld"
+      done
+      printf 'exec "%s" -native "%s" "$@"\n' "$np_ocerz" "$2"
+    } > "$1.tmp" && chmod 755 "$1.tmp" && mv -f "$1.tmp" "$1"
   }
   if [ -n "$np_ocerz" ] && mkdir -p "$np_tool_dir/aarchx" \
     && np_aarchx_wrap "$np_tool_dir/aarchx/wine" "$wine_unix/wine" \
@@ -1842,6 +1853,8 @@ if [ "$np_flavor" = aarchx ] && [ "$np_runtime" = highball ] && [ -n "$np_tool_d
     WINELOADER="$np_tool_dir/aarchx/wine"
     WINESERVER="$np_tool_dir/aarchx/wineserver"
     np_aarchx_ready=1
+    export ROSETTAISH_DYLD_FALLBACK_LIBRARY_PATH="${DYLD_FALLBACK_LIBRARY_PATH-}"
+    export ROSETTAISH_DYLD_FALLBACK_FRAMEWORK_PATH="${DYLD_FALLBACK_FRAMEWORK_PATH-}"
   fi
 fi
 # Stops an AArchX tool when no ocerz was found, saying how to install it. Why: AArchX is installed
@@ -1913,6 +1926,16 @@ if [ "$np_runtime" = whisky ] && [ "${CX_GRAPHICS_BACKEND-}" = d3dmetal ] &&
   export DYLD_FALLBACK_FRAMEWORK_PATH="$np_d3dm${DYLD_FALLBACK_FRAMEWORK_PATH:+:$DYLD_FALLBACK_FRAMEWORK_PATH}"
   export DYLD_FALLBACK_LIBRARY_PATH="$np_d3dm${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}"
 fi
+# Whisky with Graphics set to D3DMetal but no imported copy: the game runs on Wine's own Direct3D. Says so in the log
+# and in a notification, which doesn't hold the game up. Why: that is slow and has no DirectX 12, and nothing
+# told the player why. Called after the runner checks. [Claude Opus 5.6, 2026-12-22]
+warn_without_d3dmetal() {
+  [ "$np_runtime" = whisky ] && [ "${CX_GRAPHICS_BACKEND-}" = d3dmetal ] \
+    && [ ! -f "$CX_ROOT/renderers/d3dmetal/external/libd3dshared.dylib" ] || return 0
+  echo "=== D3DMetal is chosen but not imported, using Wine's own Direct3D. Import it in Rosetta-ish under Add-ons ===" >> "$log" 2>&1 || true
+  [ "$verb" = waitforexitandrun ] || return 0
+  osascript -e 'display notification "This game is set to D3DMetal, which is not imported yet. It runs on slower graphics without DirectX 12. Import D3DMetal in Rosetta-ish under Add-ons." with title "Rosetta-ish"' >/dev/null 2>&1 || true
+}
 # end of fork block
 export WINELOADER WINESERVER
 
@@ -1951,6 +1974,10 @@ report_early_exit() {
   [ "$status" = 0 ] && return 0
   echo "=== aborted during $stage_step (exit $status) before launch ===" \
     >> "$log" 2>&1 || true
+  # fork: says so on screen too, unless a dialog already did, Steam stopped the game (128 and up) or this is a
+  # helper. Why: a failed step closed the game with no word and left the reason in a log. [Claude Opus 5.6, 2026-12-22]
+  if [ "${verb-}" = waitforexitandrun ] && [ -z "${np_alerted-}" ] && [ "$status" -lt 128 ] \
+    && command -v show_alert >/dev/null 2>&1; then show_alert "Couldn't start the game" "Rosetta-ish stopped at this step: $stage_step. Check that the drive isn't full, then launch the game again. If it happens again, open this prefix's rosettaish-run.log for details."; fi
 }
 trap report_early_exit EXIT
 
@@ -2028,6 +2055,7 @@ running_name() {
 # Steam passes "run" for helpers such as install scripts, which get no dialog.
 show_alert() {
   [ "$verb" != run ] || return 0
+  np_alerted=1 # fork: read by report_early_exit [Claude Opus 5.6, 2026-12-22]
   exec 8>&- 9>&-
   osascript >/dev/null 2>&1 <<APPLESCRIPT || true
 display alert "$1" message "$2" as critical
@@ -2043,6 +2071,7 @@ alert_safe() {
 # The log path reaches AppleScript as an argument, so a quote in it cannot end a string.
 show_rebuild_failure() {
   [ "$verb" != run ] || return 0
+  np_alerted=1 # fork: read by report_early_exit [Claude Opus 5.6, 2026-12-22]
   exec 8>&- 9>&-
   answer=$(osascript - "$log" <<'APPLESCRIPT'
 on run argv
@@ -2115,7 +2144,7 @@ APPLESCRIPT
     'Backup & Rebuild Prefix') backup=keep-backup ;;
     'Rebuild Prefix') backup=discard-backup ;;
     *)
-      [ -n "$3" ] || exit 1
+      [ -n "$3" ] || { np_alerted=1; exit 1; } # fork: the player cancelled, no second dialog [Claude Opus 5.6, 2026-12-22]
       prepare_prefix_directory || exit 1
       return 0
       ;;
@@ -2501,6 +2530,8 @@ adopt_mac_user_profile() {
         echo "=== $rel: newer file from $old_rel kept, the steamuser one is in $old_rel BACKUP ===" \
           >> "$log" 2>&1 || true
       else
+        # Why: a failed second step left the game with no save at all. [Claude Opus 5.6, 2026-12-22]
+        [ -e "$landing" ] || mv "$file.steamuser" "$landing" 2>/dev/null || true
         echo "=== $rel could not move into steamuser ===" >> "$log" 2>&1 || true
       fi
     else
@@ -2858,7 +2889,11 @@ refuse_without_rosetta() {
 stage_step="runner check"
 if [ -z "$np_build" ] || [ ! -d "$CX_ROOT/lib/wine" ]; then
   echo "=== build ${np_build:-(none recorded)} behind this compatibility tool is not set up, set it up in Rosetta-ish ===" >> "$log" 2>&1 || true
-  show_alert "CrossOver is not set up" "The CrossOver build behind $(alert_safe "$np_display") is not set up. Set it up in Rosetta-ish, or pick another compatibility tool for this game."
+  # fork: only CrossOver tools name CrossOver. Why: Highball, Whisky and MetalSharp players may not have it. [Claude Opus 5.6, 2026-12-22]
+  case "$np_runtime" in
+    crossover) show_alert "CrossOver is not set up" "The CrossOver build behind $(alert_safe "$np_display") is not set up. Set it up in Rosetta-ish, or pick another compatibility tool for this game." ;;
+    *) show_alert "This game's Wine is not installed" "The Wine build behind $(alert_safe "$np_display") is missing. Open Rosetta-ish to install it again, or pick another compatibility tool for this game." ;;
+  esac
   exit 1
 fi
 echo "runner: build $np_build ($np_display) at $CX_ROOT" >> "$log" 2>&1 || true
@@ -2866,6 +2901,7 @@ stage_step="rosetta check"
 refuse_without_rosetta
 stage_step="aarchx check"; refuse_without_aarchx # fork: defined in the fork block [Claude Opus 5.5, 2026-12-11]
 stage_step="crossarch check"; refuse_without_crossarch # fork: defined in the fork block [Claude Opus 5.5, 2026-12-12]
+warn_without_d3dmetal # fork: defined in the fork block [Claude Opus 5.6, 2026-12-22]
 
 # wineserver refuses to start when its directory is open to other users, which happens when
 # another tool created it with the default umask
@@ -3263,14 +3299,22 @@ np_master_linked() {
 # Moves a linked prefix to this runner's master before Wine starts. Why: Wine's update rewrites its
 # program files in place, which the lock refuses, so the links must already point at files from the same
 # Wine. A file the new master lacks becomes the prefix's own copy. Each link is swapped by rename, so a
-# cut-short run leaves every file readable, and the marker changes last. [Claude Opus 5.5, 2026-12-12]
+# cut-short run leaves every file readable, and the marker changes last. Until then it names the old and the
+# new master, and a link to any other master moves too. Why: after a cut-short move and another Wine update, the
+# links already moved named a master no marker listed, so the sweep deleted it under them. [Claude Opus 5.6, 2026-12-22]
 np_master_relink() {
   np_ml_from=$(cat "$WINEPREFIX/$np_master_marker" 2>/dev/null) || return 0
   [ -n "$np_ml_from" ] && [ "$np_ml_from" != "$np_master_id" ] || return 0
+  grep -qxF "$np_master_id" "$WINEPREFIX/$np_master_marker" \
+    || printf '%s\n' "$np_master_id" >> "$WINEPREFIX/$np_master_marker" || return 1
   if ! (cd "$WINEPREFIX" && find ./drive_c -type l) | while IFS= read -r np_ml_file; do
       np_ml_rel=${np_ml_file#.}
       np_ml_at="$WINEPREFIX$np_ml_rel"
-      case "$(readlink "$np_ml_at")" in */notproton-template/masters/"$np_ml_from"/*) ;; *) continue ;; esac
+      case "$(readlink "$np_ml_at")" in
+        */notproton-template/masters/"$np_master_id"/*) continue ;;
+        */notproton-template/masters/*) ;;
+        *) continue ;;
+      esac
       rm -f "$np_ml_at.np-link.$$"
       if [ -f "$np_master_dir$np_ml_rel" ]; then
         ln -s "$(np_master_link "$np_ml_rel" "$np_master_id")" "$np_ml_at.np-link.$$" || exit 1
@@ -3286,7 +3330,7 @@ np_master_relink() {
     return 1
   fi
   printf '%s\n' "$np_master_id" > "$WINEPREFIX/$np_master_marker" || return 1
-  echo "=== moved this prefix's links from $np_ml_from to $np_master_id ===" >> "$log" 2>&1 || true
+  echo "=== moved this prefix's links from $(printf '%s' "$np_ml_from" | tr '\n' ' ') to $np_master_id ===" >> "$log" 2>&1 || true
 }
 
 # Deletes masters nothing points at any more: no prefix, old prefix, opened backup or .tar.xz backup of
@@ -3386,6 +3430,7 @@ prepare_prefix_directory() {
   [ ! -L "$prefix_lock" ] && { [ ! -e "$prefix_lock" ] || [ -f "$prefix_lock" ]; } || return 1
   exec 8>> "$prefix_lock"
   if ! /usr/bin/lockf -s -t 0 8; then
+    np_prefix_busy=1 # fork: read where the launch takes the lock [Claude Opus 5.6, 2026-12-22]
     echo "=== another launch is preparing this prefix ===" >> "$log" 2>&1 || true
     /usr/sbin/lsof -- "$prefix_lock" >> "$log" 2>&1 || true
     return 1
@@ -3792,7 +3837,11 @@ native_vc_runtime() {
 if [ -n "$STEAM_COMPAT_DATA_PATH" ]; then
   export WINEPREFIX="$STEAM_COMPAT_DATA_PATH/pfx"
   stage_step="prefix lock"
-  prepare_prefix_directory
+  # fork: why: starting a game while the app rebuilt its prefix did nothing, with no reason given. [Claude Opus 5.6, 2026-12-22]
+  prepare_prefix_directory || {
+    [ -z "${np_prefix_busy-}" ] || show_alert "This game's prefix is in use" "Another launch, a backup or a rebuild is using this game's prefix. Wait for it to finish, then launch the game again."
+    exit 1
+  }
   msync_from=environment
   if np_from_defaults WINEMSYNC; then msync_from=${np_defaults_file##*/}; fi
   if [ -z "$WINEMSYNC" ] && [ "$verb" != waitforexitandrun ] \
@@ -4219,6 +4268,10 @@ if [ -n "$np_hb_env_file" ] && [ -r "$np_hb_env_file" ]; then
       DYLD_INSERT_LIBRARIES=*) export DYLD_INSERT_LIBRARIES="\${DYLD_INSERT_LIBRARIES:+\$DYLD_INSERT_LIBRARIES:}\${line#DYLD_INSERT_LIBRARIES=}" ;;
     esac
   done < "$np_hb_env_file"
+fi
+if [ -n "${np_aarchx_ready-}" ]; then
+  export ROSETTAISH_DYLD_FALLBACK_LIBRARY_PATH="\${DYLD_FALLBACK_LIBRARY_PATH-}"
+  export ROSETTAISH_DYLD_FALLBACK_FRAMEWORK_PATH="\${DYLD_FALLBACK_FRAMEWORK_PATH-}"
 fi
 if [ -n "\$NOTPROTON_FEATURE_DYLIBS" ]; then
   export DYLD_INSERT_LIBRARIES="\${DYLD_INSERT_LIBRARIES:+\$DYLD_INSERT_LIBRARIES:}\$NOTPROTON_FEATURE_DYLIBS"

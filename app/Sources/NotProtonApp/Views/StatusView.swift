@@ -523,7 +523,9 @@ struct StatusView: View {
     private func deploymentRow(_ deployment: SteamDeployment, payload: PayloadState) -> some View {
         switch deployment {
         case .steamMissing:
-            StatusRow(title: "Rosetta-ish", value: String(localized: "Steam not found."), tone: .bad)
+            StatusRow(title: "Rosetta-ish", value: String(localized: "Steam not found."), tone: .bad,
+                      // fork: says what to do next [Claude Opus 5.6, 2026-12-22]
+                      detail: String(localized: "Install Steam for Mac from store.steampowered.com and open it once. If Steam is in another folder, choose it above."))
         case .notInstalled:
             StatusRow(
                 title: "Rosetta-ish",

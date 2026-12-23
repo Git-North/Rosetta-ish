@@ -700,6 +700,65 @@ is "and the FEX tool sets nothing an older CrossOver wouldn't know" "unset 0 non
 rm -rf "$xa_work"
 unset -v CX_ROOT np_runtime np_flavor wine_unix CX_X86_EMULATOR xa xa_work
 
+# Fails if MetalSharp's arm64 Wine is taken for Rosetta Wine again, which drops FEX settings and applies Rosetta's.
+# [Claude Opus 5.6, 2026-12-22]
+echo "== Wine's architecture follows the runner's own server name =="
+# shellcheck disable=SC2016 # Match the literal script line.
+arch_block=$(sed -n '/^wine_unix="$np_support\/runners/,/^fi$/p' "$SRC")
+[ -n "$arch_block" ] || { echo "FAIL: architecture block not found"; exit 1; }
+arch_line=$(grep '^np_arm_server=' "$SRC")
+arch_work=$(mktemp -d)
+# arch_run <runtime> <flavor> <server name in bin>
+arch_run() (
+  np_support="$arch_work" np_runtime=$1 np_build=b np_flavor=$2
+  root="$np_support/runners/$1-b/root"
+  rm -rf "$root"
+  mkdir -p "$root/bin" "$root/lib/wine/aarch64-unix/wine.app/Contents/MacOS"
+  : > "$root/lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine"
+  : > "$root/bin/$3"
+  chmod +x "$root/lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine" "$root/bin/$3"
+  eval "$arch_line"
+  eval "$arch_block"
+  printf '%s' "${wine_unix##*/}"
+)
+is "MetalSharp runs arm64 Wine" aarch64-unix "$(arch_run metalsharp fex wineserver)"
+is "CrossOver's FEX tool runs arm64 Wine" aarch64-unix "$(arch_run crossover fex wineserver-arm64)"
+is "CrossOver without the arm64 server runs x86_64 Wine" x86_64-unix "$(arch_run crossover fex wineserver)"
+is "the Rosetta tool runs x86_64 Wine" x86_64-unix "$(arch_run crossover rosetta wineserver-arm64)"
+rm -rf "$arch_work"
+
+# Fails if the AArchX wrapper loses the engine's library paths, which macOS drops at every /bin/sh when System
+# Integrity Protection is on. The wrapper is started without DYLD_*, as macOS leaves it. [Claude Opus 5.6, 2026-12-22]
+echo "== AArchX wrapper gives ocerz the engine's library paths =="
+wrap_fn=$(sed -n '/^  np_aarchx_wrap() {$/,/^  }$/p' "$SRC")
+[ -n "$wrap_fn" ] || { echo "FAIL: np_aarchx_wrap not found"; exit 1; }
+ax_work=$(mktemp -d)
+np_ocerz="$ax_work/ocerz"
+# shellcheck disable=SC2016 # the stand-in expands these
+printf '#!/bin/bash\nprintf "%%s|" "$@" "${DYLD_FALLBACK_LIBRARY_PATH-unset}" "${DYLD_FALLBACK_FRAMEWORK_PATH-unset}" > "%s/ran"\n' "$ax_work" > "$np_ocerz"
+chmod +x "$np_ocerz"
+eval "$wrap_fn"
+np_aarchx_wrap "$ax_work/wine" "/R R/wine"
+env -u DYLD_FALLBACK_LIBRARY_PATH -u DYLD_FALLBACK_FRAMEWORK_PATH ROSETTAISH_DYLD_FALLBACK_LIBRARY_PATH="/L 1" \
+  ROSETTAISH_DYLD_FALLBACK_FRAMEWORK_PATH=/F "$ax_work/wine" "a b"
+# With protection on, the stand-in ocerz is itself a script, so only the wrapper's own lines can be checked there.
+case "$(cat "$ax_work/ran")" in
+  '-native|/R R/wine|a b|unset|unset|')
+    # shellcheck disable=SC2016 # Match the literal wrapper lines.
+    has_dyld=$(grep -c '^\[ -z "${ROSETTAISH_DYLD_FALLBACK_[A-Z]*_PATH-}" \] || export DYLD_FALLBACK_' "$ax_work/wine") || true
+    is "the wrapper sets both paths" 2 "$has_dyld" ;;
+  *) is "the wrapper sets both paths and passes the arguments" '-native|/R R/wine|a b|/L 1|/F|' "$(cat "$ax_work/ran")" ;;
+esac
+env -u DYLD_FALLBACK_LIBRARY_PATH -u DYLD_FALLBACK_FRAMEWORK_PATH -u ROSETTAISH_DYLD_FALLBACK_LIBRARY_PATH \
+  -u ROSETTAISH_DYLD_FALLBACK_FRAMEWORK_PATH "$ax_work/wine" x
+is "and sets nothing the engine has not" '-native|/R R/wine|x|unset|unset|' "$(cat "$ax_work/ran")"
+# shellcheck disable=SC2016 # Match the literal script lines.
+case "$launcher_text" in
+  *'if [ -n "${np_aarchx_ready-}" ]; then'*'export ROSETTAISH_DYLD_FALLBACK_LIBRARY_PATH='*) ok "the launcher passes the game's own paths on" ;;
+  *) bad "the launcher passes the game's own paths on" "a ROSETTAISH_DYLD block" "none" ;;
+esac
+rm -rf "$ax_work"
+
 if [ "$fails" -eq 0 ]; then
 	echo "==> envcheck: all assertions hold"
 else

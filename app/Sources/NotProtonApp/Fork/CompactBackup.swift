@@ -85,7 +85,8 @@ enum CompactBackup {
         }
         switch chosen {
         case .clone: return nil
-        case .git(let git): return try snapshot(prefix, now: now, git: git)
+        case .git(let git):
+            return try holdsGitFolder(prefix.pfx) ? archive(prefix, now: now) : snapshot(prefix, now: now, git: git)
         case .archive: return try archive(prefix, now: now)
         }
     }
@@ -276,6 +277,32 @@ enum CompactBackup {
 
     static func repo(of prefix: WinePrefix) -> URL { prefix.root.appending(path: repoName) }
 
+    // True when something in the prefix is named .git, such as a mod folder cloned with git. Such a prefix gets an
+    // archive. Why: git stores a repository inside another as a bare link, so a snapshot silently lacked the
+    // whole folder. [Claude Opus 5.6, 2026-12-22]
+    static func holdsGitFolder(_ root: URL) -> Bool {
+        guard let walker = FileManager.default.enumerator(atPath: root.path(percentEncoded: false)) else { return false }
+        while let relative = walker.nextObject() as? String {
+            if (relative as NSString).lastPathComponent.lowercased() == ".git" { return true }
+        }
+        return false
+    }
+
+    static let plainAttributes = "* -text -ident -filter !working-tree-encoding -export-ignore -export-subst\n"
+
+    // Makes a store keep every file byte for byte, whatever a .gitattributes in the prefix says; info/attributes
+    // outranks those. Why: mods downloaded from GitHub bring one, and snapshots then changed line endings and left
+    // out export-ignore files. A store from before this drops its index, so files stored changed are read again;
+    // its old snapshots stay as they are. [Claude Opus 5.6, 2026-12-22]
+    static func keepBytes(in repo: URL) throws {
+        let fm = FileManager.default
+        let info = repo.appending(path: "info"), attributes = info.appending(path: "attributes")
+        if (try? String(contentsOf: attributes, encoding: .utf8)) == plainAttributes { return }
+        try fm.createDirectory(at: info, withIntermediateDirectories: true)
+        try? fm.removeItem(at: repo.appending(path: "index"))
+        try Data(plainAttributes.utf8).write(to: attributes, options: .atomic)
+    }
+
     // Each snapshot is a commit with no parent, named by a tag. Why no parent: deleting one tag then frees what
     // only that snapshot held; a chain would keep every older one alive. Empty folders, which git does not
     // keep, go in a list file added to the snapshot without touching the prefix. [Claude Opus 5.5, 2026-12-12]
@@ -285,6 +312,7 @@ enum CompactBackup {
         if !fm.fileExists(atPath: repo.path(percentEncoded: false)) {
             try runGit(git, ["init", "-q", "--bare", repo.path(percentEncoded: false)])
         }
+        try keepBytes(in: repo)
         let dir = "--git-dir=\(repo.path(percentEncoded: false))"
         let tree = "--work-tree=\(prefix.pfx.path(percentEncoded: false))"
         try runGit(git, [dir, tree, "add", "-A", "-f", "."])
@@ -537,6 +565,7 @@ enum CompactBackup {
         let folder = root.appending(path: folderName)
         let tarball = fm.temporaryDirectory.appending(path: "rosetta-ish-snapshot-\(UUID().uuidString).tar")
         defer { try? fm.removeItem(at: tarball) }
+        try keepBytes(in: repo)
         try runGit(git, ["--git-dir=\(repo.path(percentEncoded: false))", "archive", "--format=tar",
                          "-o", tarball.path(percentEncoded: false), name])
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
