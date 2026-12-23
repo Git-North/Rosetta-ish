@@ -213,6 +213,14 @@ np_sealed_loader() {
   case "$np_sig" in *"Info.plist=not bound"*) ;; *) return 1 ;; esac
   /usr/bin/codesign -v "$1" 2>/dev/null
 }
+# fork: True for a wine.app that must stay exactly as its maker signed it: the signature covers Info.plist, and macOS
+# grants its entitlements only through the profile inside (MetalSharp's loader). Why: the per-game copy got our
+# Info.plist and lost _CodeSignature, and macOS killed it at start ("bailing out because of restricted entitlements" in
+# the kernel log, status 137). The game's name and Game Mode are missing with such a loader. [Claude Opus 5.6, 2026-12-23]
+np_whole_loader() {
+  [ -d "$1/Contents/_CodeSignature" ] && [ -f "$1/Contents/embedded.provisionprofile" ] || return 1
+  /usr/bin/codesign -v --strict "$1" 2>/dev/null
+}
 # fork: Puts only the Info.plist into a sealed copy ($1 is its Contents) and logs whether the signature still checks.
 # Why: Resources (icon, InfoPlist.strings) are sealed files and would break it; Wine sets the Dock icon from the exe. [Claude Opus 5.5, 2026-12-12]
 np_seal_plist() {
@@ -4195,7 +4203,9 @@ if [ -z "$user_dllpath" ] && [ "$np_runtime" != highball ]; then
   localized_arg="  <key>LSHasLocalizedDisplayName</key><true/>
   <key>CFBundleDevelopmentRegion</key><string>en</string>"
   # fork: A sealed loader takes no InfoPlist.strings (Resources would break its signature); a plain CFBundleDisplayName names the running app too, checked with lsappinfo. [Claude Opus 5.5, 2026-12-12]
-  if np_sealed_loader "$wine_unix/wine.app"; then np_keep_seal=1; display_name_xml=$game_name_xml; localized_arg=""; fi
+  if np_sealed_loader "$wine_unix/wine.app"; then np_keep_seal=1; display_name_xml=$game_name_xml; localized_arg=""
+  # fork: second, as CrossOver's loader fits both and can carry the game's name. [Claude Opus 5.6, 2026-12-23]
+  elif np_whole_loader "$wine_unix/wine.app"; then np_keep_seal=whole; localized_arg=""; fi
 elif [ "${NOTPROTON_HIDE_LAUNCHER_TILE:-0}" = "1" ]; then
   uielement_arg="  <key>LSUIElement</key><true/>"
   echo "launcher tile hidden by NOTPROTON_HIDE_LAUNCHER_TILE" >> "$log" 2>&1 || true
@@ -4414,7 +4424,9 @@ install_game_runner() (
     echo "cloned $CX_ROOT for this game" >> "$log" 2>&1 || true
   fi
   contents="$game_app/Contents"
-  if [ -n "$np_keep_seal" ]; then # fork: only the Info.plist, see np_sealed_loader [Claude Opus 5.5, 2026-12-12]
+  if [ "$np_keep_seal" = whole ]; then # fork: nothing is changed, see np_whole_loader [Claude Opus 5.6, 2026-12-23]
+    echo "game's wine.app stays as its maker signed it" >> "$log" 2>&1 || true
+  elif [ -n "$np_keep_seal" ]; then # fork: only the Info.plist, see np_sealed_loader [Claude Opus 5.5, 2026-12-12]
     np_seal_plist "$contents" || exit 1
   elif cmp -s "$runner_plist" "$contents/Info.plist" &&
      [ "$(bundle_listing "$loader_res")" = "$(bundle_listing "$contents/Resources")" ]; then
