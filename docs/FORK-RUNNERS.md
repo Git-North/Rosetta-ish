@@ -332,6 +332,14 @@ Hooks in upstream's files (what to re-check after each upstream merge):
 - `StatusView.swift`: three lines, `MetalSharpSection(snapshot: snapshot)`, `WhiskySection(snapshot: snapshot)` and
   `ForkAddonsSection()` after the Highball section.
   One more line, `CloneDedupSection()`, after `componentsSection` in the troubleshooting part.
+- `compat_run.sh`, per-game `wine.app`: MetalSharp's loader is copied unchanged (`np_whole_loader`). Its signature covers
+  Info.plist and its cross-architecture entitlement needs the profile inside; with our Info.plist macOS
+  killed it at start (kernel log 2026-12-23: "code signature validation failed fatally", status 137). So its games show MetalSharp's name in the Dock and have no Game Mode key. CrossOver's arm64 loader
+  binds no Info.plist and keeps the game's name (`np_sealed_loader`). More limits of the unchanged loader, read in the
+  script and not seen in a game: `np_game_running` and `game-tile` look for `com.protonish.launcher.<id>`, which it
+  doesn't have, so a running MetalSharp game counts as not running there and its tile is only made at launch, never
+  refreshed by `game-tile`; and hiding the launcher tile (`LSUIElement`) has no effect on it.
+  [Claude Opus 5.6, 2026-12-23]
 - `RunnerPatcher.swift`: the `bringsSteamBridge` guard in `builtins(in:)`, and `shipsUnsignedLoader` where only
   Highball's loader used to get a fresh signature (`grantLoaderEntitlement`).
 - `NtdllPatcher.swift`: `patches(for:)` falls back to `ForkRunners.ntdllPatches` (CrossOver Preview 41428, which
