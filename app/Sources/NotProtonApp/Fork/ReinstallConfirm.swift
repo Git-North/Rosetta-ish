@@ -1,0 +1,113 @@
+// The question every Reinstall button asks before it does anything: what happens, how big a download it is
+// (if any), and that games and saves stay. Why a file of its own: StatusView and the fork's sections get one
+// hook each (a gate, a modifier and an ask), and the texts and the "nothing starts before Yes" rule stay
+// testable without SwiftUI. [Claude Sonnet 5.5, 2026-12-23]
+
+import SwiftUI
+
+/// One question's words. Plain strings, so a test can read them. [Claude Sonnet 5.5, 2026-12-23]
+struct ReinstallPrompt: Equatable {
+    let title: String
+    let message: String
+    let button: String
+}
+
+/// The words for each Reinstall. Each one says what the button really does, checked against the code that
+/// runs: Rosetta-ish into Steam and the Highball and CrossOver rows copy files that are already on this Mac
+/// (SteamInstaller, RunnerInstaller.clone from an engine or an install); only MetalSharp and Whisky download
+/// (downloadMetalSharp, downloadWhisky). Every case replaces nothing but Rosetta-ish's own copy: game
+/// prefixes live in Steam's compatdata and the saves in the game's own folders, and none of these steps
+/// touches them. Add-ons have no Reinstall button (only Download and Update), so they are not here.
+/// [Claude Sonnet 5.5, 2026-12-23]
+enum ReinstallText {
+    // Shared tail. Why a function and not a constant: String(localized:) must see a literal to extract it.
+    private static var staysLine: String { String(localized: "Your games and saves stay.") }
+
+    static func rosettaish() -> ReinstallPrompt {
+        ReinstallPrompt(
+            title: String(localized: "Reinstall Rosetta-ish into Steam?"),
+            message: String(localized: "It already looks installed. This puts the files from this app back into Steam and closes Steam if it is running. Nothing is downloaded.")
+                + " " + staysLine,
+            button: String(localized: "Reinstall"))
+    }
+
+    static func highball(name: String) -> ReinstallPrompt {
+        ReinstallPrompt(
+            title: String(localized: "Reinstall \(name)?"),
+            message: String(localized: "This copies the engine again from Highball's folder on this Mac and replaces Rosetta-ish's copy. Nothing is downloaded.")
+                + " " + staysLine,
+            button: String(localized: "Reinstall"))
+    }
+
+    static func crossOver(name: String) -> ReinstallPrompt {
+        ReinstallPrompt(
+            title: String(localized: "Reinstall \(name)?"),
+            message: String(localized: "This copies CrossOver again from its app on this Mac and replaces Rosetta-ish's copy. Nothing is downloaded.")
+                + " " + staysLine,
+            button: String(localized: "Reinstall"))
+    }
+
+    /// `bytes` is the pinned release's size, `needs` the free space the unpacking asks for (the same number
+    /// the installer checks before it starts).
+    static func download(name: String, bytes: Int64, needs: Int64) -> ReinstallPrompt {
+        let size = bytes.formatted(.byteCount(style: .file))
+        let space = needs.formatted(.byteCount(style: .file))
+        return ReinstallPrompt(
+            title: String(localized: "Reinstall \(name)?"),
+            message: String(localized: "This downloads \(name) from GitHub (\(size)) again and replaces Rosetta-ish's copy. It needs about \(space) of free space while it unpacks.")
+                + " " + staysLine,
+            button: String(localized: "Download and Reinstall"))
+    }
+}
+
+/// Holds the one pending question. `ask` only remembers the action; nothing runs until `confirm`. Why this
+/// shape: the rule "nothing starts before the user says yes" is then one object a test can drive without a
+/// window. [Claude Sonnet 5.5, 2026-12-23]
+@MainActor @Observable
+final class ReinstallGate {
+    struct Request: Identifiable {
+        let id = UUID()
+        let prompt: ReinstallPrompt
+        let start: @MainActor () -> Void
+    }
+
+    private(set) var pending: Request?
+
+    func ask(_ prompt: ReinstallPrompt, start: @escaping @MainActor () -> Void) {
+        pending = Request(prompt: prompt, start: start)
+    }
+
+    /// Clears the question first, then starts: a second click on Yes cannot start it twice.
+    func confirm() {
+        guard let request = pending else { return }
+        pending = nil
+        request.start()
+    }
+
+    func cancel() { pending = nil }
+}
+
+extension View {
+    /// Shows the gate's question as a sheet-style alert. Cancel carries Return and Escape; the Reinstall button
+    /// has no shortcut, so a stray Return cannot start a download. Why .alert and not .confirmationDialog: the
+    /// message stays visible and Cancel can be the default. Untested on screen, by the no-sound rule of the
+    /// night it was written. [Claude Sonnet 5.5, 2026-12-23]
+    func reinstallConfirmation(_ gate: ReinstallGate) -> some View {
+        alert(
+            gate.pending?.prompt.title ?? "",
+            isPresented: Binding(
+                get: { gate.pending != nil },
+                // A no-op on purpose: the buttons clear the question themselves. Why: if SwiftUI set this to false
+                // before the Reinstall button's action ran, cancelling here would swallow the click.
+                set: { _ in }
+            ),
+            presenting: gate.pending
+        ) { request in
+            Button(String(localized: "Cancel"), role: .cancel) { gate.cancel() }
+                .keyboardShortcut(.defaultAction)
+            Button(request.prompt.button) { gate.confirm() }
+        } message: { request in
+            Text(request.prompt.message)
+        }
+    }
+}

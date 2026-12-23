@@ -36,6 +36,7 @@ extension SystemStatus {
 struct MetalSharpSection: View {
     let snapshot: StatusSnapshot
     @Environment(SystemStatus.self) private var status
+    @State private var reinstall = ReinstallGate() // [Claude Sonnet 5.5, 2026-12-23]
 
     var body: some View {
         Section {
@@ -57,13 +58,24 @@ struct MetalSharpSection: View {
                         label: copy == .notSetUp ? String(localized: "Download") : String(localized: "Reinstall"),
                         isProminent: copy != .ready,
                         isEnabled: status.canInstall
-                    ) { Task { await status.downloadMetalSharp(replacingExisting: copy != .notSetUp) } }
+                    ) {
+                        // A Reinstall downloads again, so it asks first; the first Download does not. [Claude Sonnet 5.5, 2026-12-23]
+                        if copy == .notSetUp {
+                            Task { await status.downloadMetalSharp() }
+                        } else {
+                            reinstall.ask(ReinstallText.download(
+                                name: String(localized: "MetalSharp Wine \(build.releaseVersion)"),
+                                bytes: MetalSharpInstaller.release.bytes, needs: MetalSharpInstaller.diskNeeded)
+                            ) { Task { await status.downloadMetalSharp(replacingExisting: true) } }
+                        }
+                    }
                 )
                 MacOSWarningRow(build: build) // [Claude Sonnet 5.5, 2026-12-13]
             }
         } header: {
             Text("MetalSharp Wine (free, no Rosetta)")
         }
+        .reinstallConfirmation(reinstall)
     }
 
     private func buildSize(_ build: String) -> String? { forkBuildSize(build, status: status) }
@@ -111,6 +123,7 @@ extension SystemStatus {
 struct WhiskySection: View {
     let snapshot: StatusSnapshot
     @Environment(SystemStatus.self) private var status
+    @State private var reinstall = ReinstallGate() // [Claude Sonnet 5.5, 2026-12-23]
 
     var body: some View {
         Section {
@@ -132,13 +145,24 @@ struct WhiskySection: View {
                         label: copy == .notSetUp ? String(localized: "Download") : String(localized: "Reinstall"),
                         isProminent: copy != .ready,
                         isEnabled: status.canInstall
-                    ) { Task { await status.downloadWhisky(replacingExisting: copy != .notSetUp) } }
+                    ) {
+                        // Same as the MetalSharp row. [Claude Sonnet 5.5, 2026-12-23]
+                        if copy == .notSetUp {
+                            Task { await status.downloadWhisky() }
+                        } else {
+                            reinstall.ask(ReinstallText.download(
+                                name: String(localized: "Whisky Wine \(build.releaseVersion)"),
+                                bytes: WhiskyInstaller.release.bytes, needs: WhiskyInstaller.diskNeeded)
+                            ) { Task { await status.downloadWhisky(replacingExisting: true) } }
+                        }
+                    }
                 )
                 MacOSWarningRow(build: build) // [Claude Sonnet 5.5, 2026-12-13]
             }
         } header: {
             Text("Whisky Wine (free, needs Rosetta)")
         }
+        .reinstallConfirmation(reinstall)
     }
 }
 
