@@ -135,7 +135,11 @@ static int writes_final(const pass_rec *r)
 static void take_pre_hud(id<MTLCommandBuffer> buffer, id<MTLTexture> tex)
 {
 	int slot = ts_peek_slot();
+	if (slot < 0)
+		return;
+	os_unfair_lock_lock(&pass_lock);
 	id<MTLTexture> dst = pre_slots[slot];
+	os_unfair_lock_unlock(&pass_lock);
 	if (dst == nil || dst.width != tex.width || dst.height != tex.height || dst.pixelFormat != tex.pixelFormat ||
 	    dst.device != buffer.device) {
 		MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:tex.pixelFormat
@@ -145,7 +149,11 @@ static void take_pre_hud(id<MTLCommandBuffer> buffer, id<MTLTexture> tex)
 		d.usage = MTLTextureUsageShaderRead;
 		d.storageMode = MTLStorageModePrivate;
 		dst = [buffer.device newTextureWithDescriptor:d];
+		// Under the lock: another game thread may be reading the slot in ts_passes_pre_texture().
+		// [Claude Opus 5.6, 2026-12-23]
+		os_unfair_lock_lock(&pass_lock);
 		pre_slots[slot] = dst;
+		os_unfair_lock_unlock(&pass_lock);
 	}
 	if (dst == nil)
 		return;
@@ -648,7 +656,10 @@ ts_pre_info ts_passes_frame_end(id<MTLTexture> presented)
 // The pre-HUD copy in a slot, and whether a usable plan is armed. [Claude Opus 5.5, 2026-12-22]
 id<MTLTexture> ts_passes_pre_texture(int slot)
 {
-	return pre_slots[slot];
+	os_unfair_lock_lock(&pass_lock);
+	id<MTLTexture> tex = pre_slots[slot];
+	os_unfair_lock_unlock(&pass_lock);
+	return tex;
 }
 
 int ts_passes_armed(void)

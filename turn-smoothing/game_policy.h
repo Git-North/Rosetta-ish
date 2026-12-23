@@ -31,6 +31,7 @@ typedef struct {
 	unsigned entries;
 	int depth;             // folders below the game folder
 	double seconds;
+	int names_only;        // look at the names in this one folder and nothing below it
 } ts_scan_limits;
 
 extern const ts_scan_limits ts_scan_default_limits;
@@ -43,6 +44,16 @@ typedef struct {
 	int anticheat_override;
 	const char *folder;    // the game folder, NULL when not known
 } ts_policy_settings;
+
+// What is known about the running process, to find the folder of the program in it.
+// [Claude Opus 5.6, 2026-12-23]
+typedef struct {
+	int argc;
+	const char *const *argv;
+	const char *cwd;           // NULL when not known
+	const char *prefix;        // WINEPREFIX, NULL when not set
+	const char *executable;    // the native executable; under Wine that is Wine's loader
+} ts_process;
 
 // Why the answer is what it is. The order is not part of the format; the names from
 // ts_policy_code() are. [Claude Opus 5.6, 2026-12-23]
@@ -61,6 +72,8 @@ const char *ts_policy_code(ts_policy_reason reason);
 
 ts_policy_settings ts_policy_settings_from(const char *(*get)(const char *name));
 ts_scan_result ts_scan_game_folder(const char *path, ts_scan_limits limits);
+int ts_program_folder(const ts_process *process, char *folder, char *drive);
+ts_scan_result ts_scan_game(const char *game, const ts_process *process, ts_scan_limits limits);
 ts_policy_reason ts_policy_decide(const ts_policy_settings *settings, const ts_scan_result *scan);
 void ts_policy_describe(const ts_policy_settings *settings, const ts_scan_result *scan, char *out, size_t size);
 

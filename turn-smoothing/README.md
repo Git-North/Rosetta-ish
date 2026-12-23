@@ -23,6 +23,11 @@ Not wired into Rosetta-ish yet: nothing loads it unless you inject it yourself.
   and the input-to-present latency from how the picture moves. Nothing has to be typed in.
 - When the mouse moves but the picture does not (a cursor menu, a map), it stops warping
   for 300 ms.
+- When no new game frame has come for half a second, its layer hides and the game's own
+  picture shows. It comes back with the next frames.
+- Learning, history and the HUD mask work on one frame at a time. Frames that come meanwhile
+  are shown, but skipped for that work, so the HUD mask can be a few frames old in a very
+  fast game.
 
 Edges the turn reveals:
 
@@ -39,15 +44,25 @@ Edges the turn reveals:
 is hooked, no layer is added and the mouse is not watched. In this order:
 
 1. The game's own setting, by Steam app id, else the global default, which is off.
-2. The game folder is searched for Easy Anti-Cheat and BattlEye files. If any are found,
-   turn smoothing stays off.
-3. If part of the folder could not be seen, the answer is "unknown" and turn smoothing stays off.
+2. The game folder from Steam, and the running program's folder when that is somewhere else,
+   are searched for Easy Anti-Cheat and BattlEye files. If any are found, turn smoothing
+   stays off.
+3. If part of either could not be seen, the answer is "unknown" and turn smoothing stays off.
 4. An override, set per game, lifts 2 and 3. It does not switch turn smoothing on by itself.
 
 The check only turns our own feature off. It hides nothing from an anti-cheat and changes
-nothing in the game. **"No Easy Anti-Cheat or BattlEye files" does not mean "allowed
-online"**: other anti-cheats (VAC, for example) are not looked for, and a game's rules may
-forbid tools like this. Turn smoothing, and above all the override, is for single-player games.
+nothing in the game.
+
+**This is for single-player games. In online games it can get you banned:**
+
+- **The library is in the game's process before the answer is there.** It is loaded when the
+  process starts, checks the folders, and hooks nothing until the answer is yes. After a no
+  it stays loaded and does nothing. An anti-cheat could still notice that it is loaded.
+- **"No Easy Anti-Cheat or BattlEye files" does not mean "allowed online".** Other
+  anti-cheats are not looked for, and VAC, Valve's own, is one of them: do not turn this on
+  by hand for a VAC game that you play online.
+- **The override risks a ban.** It loads hooks into a game whose anti-cheat was found, or
+  could not be ruled out. The ban may cover the account and other games on it.
 
 ### Settings format
 
@@ -88,7 +103,15 @@ Only paths inside the game folder are logged.
   `*_EAC_EOS.exe`; `BEService*.exe`, `BEClient*.dll`, `BELauncher.*`, `BEDaisy.sys`,
   `*_BE.exe`.
 - It goes folder by folder from the top and stops at the first match.
-- "Unknown": the folder or a part of it can't be read, a link leads to a folder outside it,
+- A game started through another launcher can sit outside the folder Steam names. So the
+  running program's folder is searched the same way, unless it is inside the game folder. Of
+  the folders above it, only the names are read: 4 levels up at most, and never above the
+  program's drive.
+- Under Wine the program comes from the command line that Wine starts the process with, and
+  the drive letters from `WINEPREFIX`. If no `.exe` can be found that way, the answer is
+  "unknown". A launcher that starts a program under a made-up command line, naming another
+  real `.exe`, would mislead this.
+- "Unknown": a folder or a part of it can't be read, a link leads to a folder outside it,
   more than 200,000 entries, more than 24 folders deep, or longer than 20 seconds.
 - Links are never followed. Links to places inside the game folder, broken links and link
   loops are harmless.
@@ -148,7 +171,7 @@ scenery, and edge pixels as the fallback.
 | `ROSETTAISH_TURNSMOOTHING_GAIN_X`, `_GAIN_Y` | learned | fixed degrees per mouse count |
 | `ROSETTAISH_TURNSMOOTHING_LATENCY_MS` | learned | fixed input-to-present latency |
 | `ROSETTAISH_TURNSMOOTHING_LOG` | 1 | stats on stderr every 2 s |
-| `ROSETTAISH_TURNSMOOTHING_DEBUG` | none | file path for learning data |
+| `ROSETTAISH_TURNSMOOTHING_DEBUG` | none | start of a file path for learning data; each process creates its own new `<path>.<pid>` |
 | `ROSETTAISH_TURNSMOOTHING_HUD` | auto | `auto` (pre-HUD copy, else Vision), `vision` (Vision only), `off` |
 | `ROSETTAISH_TURNSMOOTHING_LOG_PASSES` | 0 | `1` logs the render passes, `only` does so without the warp |
 | `ROSETTAISH_TURNSMOOTHING_VISION_COMPARE` | 0 | `1` runs Vision even where the pre-HUD copy works, and compares the masks |
@@ -190,7 +213,8 @@ so it also works with the display asleep. It makes stand-in game folders (clean,
 Anti-Cheat, BattlEye, odd upper and lower case, unreadable, link loop, too many files). It
 then starts copies of the test app with the library loaded, draws 30 frames and looks for
 hooked methods, warp layers and mouse monitors: none may exist for an "off" game, and all
-three must for an "on" game.
+three must for an "on" game. One copy also goes through slow processing, size changes, a game
+that stops presenting, and new layers in place of freed ones.
 
 Run by hand, the test app needs `STEAM_COMPAT_INSTALL_PATH` set to a folder without
 anti-cheat files, or turn smoothing stays off. `--fps`, `--hfov`, `--gain` and `--latency` set the
@@ -263,8 +287,13 @@ the network. Neural Engine time, if any, is not counted anywhere.
 - Absolute pitch starts at 0 when the warp starts. A game that starts looking far up or
   down skews the history panorama and the pitch correction.
 - Learning needs a few seconds of turning, during which nothing is warped.
+- **Condition for wiring it into the app:** the launch script must not load the library at
+  all into a game that is refused, nor into Wine's helper processes. So the same rules
+  (`game_policy.c`) have to be answered before the launch. The check inside the library then
+  stays as a second barrier.
 - Not wired into Rosetta-ish: no settings page, and the launch script does not load it. The
   per-game switch was only tested with stand-in folders and the test app. Neither the
-  variables nor the app id have been seen arriving in a real Wine process.
+  variables, the app id nor the program's command line have been seen in a real Wine process;
+  the form of the command line was read from Wine 11.15's source.
 - Apart from BattlEye's service and Easy Anti-Cheat's setup and server files, the names in
   the folder check are from memory and were not compared with a real protected game.

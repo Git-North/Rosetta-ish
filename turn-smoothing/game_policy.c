@@ -181,7 +181,7 @@ ts_scan_result ts_scan_game_folder(const char *path, ts_scan_limits limits)
 	char root[PATH_MAX];
 	int root_fd = path && *path && realpath(path, root) ? open(root, O_RDONLY | O_DIRECTORY | O_CLOEXEC) : -1;
 	if (root_fd < 0) {
-		note_unknown(&r, path && *path ? "the game folder can't be read" : "the game folder is not known", "");
+		note_unknown(&r, path && *path ? "the folder can't be read" : "the game folder is not known", "");
 		return r;
 	}
 	pending *first = calloc(1, sizeof *first + 2), *last = first;
@@ -241,6 +241,8 @@ ts_scan_result ts_scan_game_folder(const char *path, ts_scan_limits limits)
 				else
 					note_unknown(&r, "a file can't be read", item->path);
 			}
+			if (limits.names_only)
+				type = DT_REG;
 			if (type == DT_LNK && link_leads_out(root_fd, root, item->path))
 				note_unknown(&r, "a link leads out of the game folder", item->path);
 			if (type == DT_DIR && item->depth > limits.depth)
@@ -259,6 +261,139 @@ ts_scan_result ts_scan_game_folder(const char *path, ts_scan_limits limits)
 	}
 	close(root_fd);
 	r.seconds = seconds_now() - start;
+	return r;
+}
+
+#pragma mark - The running program
+
+static int is_file(const char *path)
+{
+	struct stat st;
+	return stat(path, &st) == 0 && S_ISREG(st.st_mode);
+}
+
+static int is_exe(const char *path)
+{
+	size_t n = strlen(path);
+	return n > 4 && strcasecmp(path + n - 4, ".exe") == 0;
+}
+
+// Turns a program name from Wine's command line into a Mac path, through the prefix's drive
+// links. drive gets the Mac folder the drive letter stands for, "/" for other paths. 0 when
+// it can't be told, such as "C:game.exe" or a network path. [Claude Opus 5.6, 2026-12-23]
+static int unix_path(const ts_process *p, const char *name, char *out, char *drive)
+{
+	char base[PATH_MAX];
+	int n;
+	strcpy(drive, "/");
+	if (!strncmp(name, "\\\\?\\", 4) || !strncmp(name, "\\??\\", 4))
+		name += 4;
+	if (lower(name[0]) >= 'a' && lower(name[0]) <= 'z' && name[1] == ':') {
+		if ((name[2] != '\\' && name[2] != '/') || !p->prefix)
+			return 0;
+		n = snprintf(base, sizeof base, "%s/dosdevices/%c:", p->prefix, lower(name[0]));
+		if (n >= (int)sizeof base || !realpath(base, drive))
+			return 0;
+		n = snprintf(out, PATH_MAX, "%s/%s", drive, name + 3);
+	} else if (name[0] == '/') {
+		n = snprintf(out, PATH_MAX, "%s", name);
+	} else if (name[0] == '\\' || !p->cwd) {
+		return 0;
+	} else {
+		n = snprintf(out, PATH_MAX, "%s/%s", p->cwd, name);
+	}
+	if (n < 0 || n >= PATH_MAX)
+		return 0;
+	for (char *c = out; *c; c++)
+		if (*c == '\\')
+			*c = '/';
+	return 1;
+}
+
+// Finds the folder of the running program; both results are PATH_MAX buffers with resolved
+// paths. Under Wine the native executable is only the loader, so the program is taken from
+// the arguments: Wine starts a process as "loader program arguments", with one more loader
+// path in front when it uses a preloader (ntdll/unix/loader.c in Wine 11.15). A path with
+// spaces that was not quoted arrives in pieces, so the pieces are joined until a file is
+// found, as Windows does. Only an .exe counts: the loader itself would lead to Wine's own
+// folder, which is always clean. Returns 0 when the program can't be found.
+// [Claude Opus 5.6, 2026-12-23]
+int ts_program_folder(const ts_process *p, char *folder, char *drive)
+{
+	char name[PATH_MAX] = "", path[PATH_MAX], real[PATH_MAX];
+	const char *slash = p->executable ? strrchr(p->executable, '/') : NULL;
+	int wine = p->prefix != NULL || (slash && strstr(slash, "wine"));
+	int first = p->argc > 2 && p->argv[1][0] == '/' && !is_exe(p->argv[1]) ? 2 : 1;
+	int found = 0;
+	if (!wine) {
+		strcpy(drive, "/");
+		found = p->executable && realpath(p->executable, real) != NULL;
+	}
+	for (int i = first; wine && !found && i < p->argc; i++) {
+		size_t n = strlen(name);
+		if (snprintf(name + n, sizeof name - n, "%s%s", n ? " " : "", p->argv[i]) >= (int)(sizeof name - n) ||
+		    !unix_path(p, name, path, drive))
+			return 0;
+		if (!is_exe(path))
+			strlcat(path, ".exe", sizeof path);
+		found = is_file(path) && realpath(path, real) != NULL;
+	}
+	if (!found)
+		return 0;
+	*strrchr(real, '/') = 0;
+	strcpy(folder, *real ? real : "/");
+	return 1;
+}
+
+static int is_inside(const char *path, const char *folder)
+{
+	size_t n = strlen(folder);
+	return !strncmp(path, folder, n) && (path[n] == '/' || path[n] == 0);
+}
+
+// Adds a second folder's result: a find beats "unknown", and "unknown" beats clean. where
+// says which folder it was, without naming its path. [Claude Opus 5.6, 2026-12-23]
+static void add_result(ts_scan_result *r, const ts_scan_result *more, const char *where)
+{
+	int first_unknown = r->state == TS_SCAN_CLEAN && more->state == TS_SCAN_UNKNOWN;
+	if (first_unknown || more->state == TS_SCAN_EASYANTICHEAT || more->state == TS_SCAN_BATTLEYE) {
+		r->state = more->state;
+		snprintf(r->detail, sizeof r->detail, "%s: %s", where, more->detail);
+	}
+	r->entries += more->entries;
+	r->seconds += more->seconds;
+}
+
+// Searches the game folder from Steam and, when the running program is somewhere else, its
+// folder too. Why: a game started through another launcher lives outside Steam's folder,
+// which then looks clean. Of the folders above the program only the names are read, 4
+// levels up at most and never above its drive: Unreal games keep the program 3 folders
+// below EasyAntiCheat, and a full search up there would run through other games.
+// [Claude Opus 5.6, 2026-12-23]
+ts_scan_result ts_scan_game(const char *game, const ts_process *process, ts_scan_limits limits)
+{
+	char folder[PATH_MAX], drive[PATH_MAX], root[PATH_MAX];
+	ts_scan_result r = ts_scan_game_folder(game, limits), more = {.state = TS_SCAN_UNKNOWN};
+	if (r.state == TS_SCAN_EASYANTICHEAT || r.state == TS_SCAN_BATTLEYE)
+		return r;
+	if (!ts_program_folder(process, folder, drive)) {
+		snprintf(more.detail, sizeof more.detail, "its folder can't be told");
+		add_result(&r, &more, "the running program");
+		return r;
+	}
+	if (game && realpath(game, root) && is_inside(folder, root))
+		return r;
+	more = ts_scan_game_folder(folder, limits);
+	add_result(&r, &more, "the running program's folder");
+	limits.names_only = 1;
+	for (int up = 0; up < 4 && strcmp(folder, drive) && strcmp(folder, "/"); up++) {
+		if (r.state == TS_SCAN_EASYANTICHEAT || r.state == TS_SCAN_BATTLEYE)
+			break;
+		char *slash = strrchr(folder, '/');
+		slash[slash == folder] = 0;
+		more = ts_scan_game_folder(folder, limits);
+		add_result(&r, &more, "above the running program");
+	}
 	return r;
 }
 

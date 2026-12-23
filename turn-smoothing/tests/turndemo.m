@@ -12,7 +12,7 @@
 // HUD masks score the warp's two HUD masks. --draws N adds N empty draws per frame to time
 // the warp's draw-call hooks. [Claude Opus 5.5, 2026-12-22]
 // --check-policy [dylib] runs the windowless checks of the per-game switch instead, and
-// --check-hooks on|off|log is the second process they start (policy_check.m). The warp now
+// <program> --check-hooks on|off|log|frames is the second process they start (policy_check.m). The warp now
 // needs a game folder without anti-cheat files: set STEAM_COMPAT_INSTALL_PATH to one.
 // [Claude Opus 5.6, 2026-12-23]
 
@@ -745,8 +745,8 @@ int main(int argc, char **argv)
 	@autoreleasepool {
 		if (argc >= 2 && !strcmp(argv[1], "--check-policy"))
 			return policy_check(argv[0], argc >= 3 ? argv[2] : NULL);
-		if (argc >= 3 && !strcmp(argv[1], "--check-hooks"))
-			return hooks_check(argv[2]);
+		if (argc >= 4 && !strcmp(argv[2], "--check-hooks"))   // argv[1] is a stand-in program
+			return hooks_check(argv[3]);
 		count_mouse_monitors();
 		opt_fps = arg_num(argc, argv, "--fps", opt_fps);
 		opt_hfov = arg_num(argc, argv, "--hfov", opt_hfov);

@@ -21,6 +21,10 @@
 #import <QuartzCore/QuartzCore.h>
 #import <simd/simd.h>
 
+#import <crt_externs.h>
+#import <errno.h>
+#import <fcntl.h>
+#import <mach-o/dyld.h>
 #import <math.h>
 #import <objc/runtime.h>
 #import <os/lock.h>
@@ -38,9 +42,8 @@
 
 // Tunables. Why these numbers: latency in 0.5 ms steps up to 60 ms, because mouse moves
 // reach the main thread in bursts (120 Hz in the test app) and a coarser step lands on the
-// wrong side of a burst; 4 slots keep the slot being warped safe for two more game
-// frames; 256x144 luminance is enough for sub-pixel picture motion and costs ~1 ms of CPU;
-// 6 px/degree history is about a quarter of a 1080p frame's density, the
+// wrong side of a burst; 256x144 luminance is enough for sub-pixel picture motion and costs
+// ~1 ms of CPU; 6 px/degree history is about a quarter of a 1080p frame's density, the
 // same choice as the project credited in README.md. [Claude Opus 5.5, 2026-12-22]
 #define LW 256
 #define LH 144
@@ -101,7 +104,7 @@ static uint64_t mouse_count;
 static os_unfair_lock model_lock = OS_UNFAIR_LOCK_INIT;
 static ts_model model = {0, 0, M_PI / 2, 0.008, 0};
 static double hold_until;
-void *ts_game_queue;
+_Atomic(void *) ts_game_queue;
 static atomic_int gpu_measuring;
 static os_unfair_lock gpu_measure_lock = OS_UNFAIR_LOCK_INIT;
 static double gpu_measured;
@@ -205,7 +208,6 @@ id<MTLDevice> ts_device;
 id<MTLCommandQueue> ts_queue;
 static dispatch_queue_t proc_queue;
 static atomic_uintptr_t warp_layer_id;
-static atomic_uintptr_t game_layer_id;
 
 // Stats, reset every second by the display tick. [Claude Opus 5.5, 2026-12-22]
 static os_unfair_lock stats_lock = OS_UNFAIR_LOCK_INIT;
@@ -217,20 +219,54 @@ static double shown_warp_hz, shown_src_hz, stats_since, log_since;
 
 static void process_frame(id<MTLTexture> tex, id<MTLTexture> pre, double t);
 static void attach_to_layer(CAMetalLayer *layer);
+static __weak CAMetalLayer *game_layer;
+
+// Which slot is being processed (-1: none), under slot_lock, and counters for the tests.
+// Why only one: a game faster than the processing would otherwise pile up frames without
+// end, and overwrite the slots of the waiting ones. [Claude Opus 5.6, 2026-12-23]
+static int busy_slot = -1, skip_capture;
+static atomic_int proc_waiting, proc_waiting_max, frames_skipped, test_slow_ms;
 
 // The slot the next capture will write; the pre-HUD copy goes into the same slot number.
-// [Claude Opus 5.5, 2026-12-22]
+// -1 when that slot is still being processed: then the whole frame is left out, because a
+// frame without its pre-HUD copy would make the HUD jump. [Claude Opus 5.6, 2026-12-23]
 int ts_peek_slot(void)
 {
 	os_unfair_lock_lock(&slot_lock);
 	int i = (int)(write_count % TS_SLOTS);
+	if (i == busy_slot) {
+		skip_capture = 1;
+		i = -1;
+	}
 	os_unfair_lock_unlock(&slot_lock);
 	return i;
 }
 
-// A game frame finished on the GPU: make it the newest one and queue learning and
-// history work. pre is the frame's pre-HUD copy, or nil. Runs on Metal's completion
-// thread. [Claude Opus 5.5, 2026-12-22]
+// Takes a captured frame for processing, if nothing else is being processed and the game
+// can't be about to write its slot: the last test also covers a pre-HUD copy that is
+// already on its way there. [Claude Opus 5.6, 2026-12-23]
+static int claim_slot(uint64_t serial)
+{
+	os_unfair_lock_lock(&slot_lock);
+	int ok = busy_slot < 0 && write_count - serial < TS_SLOTS - 1;
+	if (ok)
+		busy_slot = (int)((serial - 1) % TS_SLOTS);
+	os_unfair_lock_unlock(&slot_lock);
+	return ok;
+}
+
+static void release_slot(void)
+{
+	os_unfair_lock_lock(&slot_lock);
+	busy_slot = -1;
+	os_unfair_lock_unlock(&slot_lock);
+}
+
+// A game frame finished on the GPU: make it the newest one and start learning and history
+// work, unless an earlier frame is still being worked on; then this one is only shown. pre
+// is the frame's pre-HUD copy, or nil. Runs on Metal's completion thread. The layer is
+// compared through the weak pointer, not by address: a new layer can get the address of a
+// freed one. [Claude Opus 5.6, 2026-12-23]
 static void frame_done(uint64_t serial, double t, id<MTLTexture> tex, id<MTLTexture> pre, CAMetalLayer *layer)
 {
 	os_unfair_lock_lock(&frame_lock);
@@ -246,10 +282,23 @@ static void frame_done(uint64_t serial, double t, id<MTLTexture> tex, id<MTLText
 	acc.frames++;
 	os_unfair_lock_unlock(&stats_lock);
 
-	if (layer != nil && (uintptr_t)(__bridge void *)layer != atomic_load(&game_layer_id))
+	if (layer != nil && layer != game_layer)
 		dispatch_async(dispatch_get_main_queue(), ^{ attach_to_layer(layer); });
 
-	dispatch_async(proc_queue, ^{ process_frame(tex, pre, t); });
+	if (!claim_slot(serial)) {
+		atomic_fetch_add(&frames_skipped, 1);
+		return;
+	}
+	int waiting = atomic_fetch_add(&proc_waiting, 1) + 1;
+	if (waiting > atomic_load(&proc_waiting_max))
+		atomic_store(&proc_waiting_max, waiting);
+	dispatch_async(proc_queue, ^{
+		if (atomic_load(&test_slow_ms))
+			usleep((useconds_t)atomic_load(&test_slow_ms) * 1000);
+		process_frame(tex, pre, t);
+		atomic_fetch_sub(&proc_waiting, 1);
+		release_slot();
+	});
 }
 
 // Copies the drawable into a private slot inside the game's own command buffer, right
@@ -274,6 +323,12 @@ static void capture(id<MTLCommandBuffer> buffer, id<CAMetalDrawable> drawable, t
 
 	os_unfair_lock_lock(&slot_lock);
 	int index = (int)(write_count % TS_SLOTS);
+	if (skip_capture || index == busy_slot) {   // still being processed, see ts_peek_slot()
+		skip_capture = 0;
+		os_unfair_lock_unlock(&slot_lock);
+		atomic_fetch_add(&frames_skipped, 1);
+		return;
+	}
 	uint64_t serial = ++write_count;
 	id<MTLTexture> dst = slots[index];
 	if (dst == nil || dst.width != w || dst.height != h || dst.pixelFormat != fmt ||
@@ -721,7 +776,10 @@ typedef struct {
 static atomic_int gpu_ready;
 id<MTLLibrary> ts_library;
 static id<MTLComputePipelineState> lum_pipe, pano_pipe, clear_pipe, exact_pipe;
-static id<MTLTexture> hud_exact;          // exact HUD mask of the newest frame with a pre-HUD copy
+// Exact HUD mask of the last processed frame with a pre-HUD copy. Under frame_lock: the
+// processing queue replaces it when the size changes while the display tick reads it.
+// [Claude Opus 5.6, 2026-12-23]
+static id<MTLTexture> hud_exact;
 static atomic_int hud_used;               // what the last refresh used: 0 none, 1 exact, 2 Vision
 static id<MTLBuffer> lum_buffer;
 static id<MTLTexture> pano_tex, pano_time;
@@ -1179,19 +1237,25 @@ static void process_frame(id<MTLTexture> tex, id<MTLTexture> pre, double t)
 	}
 	if (pre != nil) {
 		NSUInteger mw = (tex.width + 1) / 2, mh = (tex.height + 1) / 2;
-		if (hud_exact == nil || hud_exact.width != mw || hud_exact.height != mh) {
+		os_unfair_lock_lock(&frame_lock);
+		id<MTLTexture> exact = hud_exact;
+		os_unfair_lock_unlock(&frame_lock);
+		if (exact == nil || exact.width != mw || exact.height != mh) {
 			MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR8Unorm
 			                                                                            width:mw
 			                                                                           height:mh
 			                                                                        mipmapped:NO];
 			d.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
 			d.storageMode = MTLStorageModePrivate;
-			hud_exact = [ts_device newTextureWithDescriptor:d];
+			exact = [ts_device newTextureWithDescriptor:d];
+			os_unfair_lock_lock(&frame_lock);
+			hud_exact = exact;
+			os_unfair_lock_unlock(&frame_lock);
 		}
 		[enc setComputePipelineState:exact_pipe];
 		[enc setTexture:pre atIndex:0];
 		[enc setTexture:tex atIndex:1];
-		[enc setTexture:hud_exact atIndex:2];
+		[enc setTexture:exact atIndex:2];
 		[enc dispatchThreads:MTLSizeMake(mw, mh, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
 	}
 	[enc endEncoding];
@@ -1223,7 +1287,6 @@ static void process_frame(id<MTLTexture> tex, id<MTLTexture> pre, double t)
 #pragma mark - The warp layer, paced by the display
 
 static CAMetalLayer *warp_layer;
-static __weak CAMetalLayer *game_layer;
 static CADisplayLink *display_link;
 static __weak NSView *link_view;
 static id<MTLRenderPipelineState> warp_pipe;
@@ -1280,7 +1343,6 @@ static void attach_to_layer(CAMetalLayer *layer)
 	if (layer == nil || layer == game_layer)
 		return;
 	game_layer = layer;
-	atomic_store(&game_layer_id, (uintptr_t)(__bridge void *)layer);
 	[CATransaction begin];
 	[CATransaction setDisableActions:YES];
 	if (warp_layer == nil) {
@@ -1363,11 +1425,30 @@ static void write_png(id<MTLBuffer> buf, NSUInteger w, NSUInteger h, char *path)
 
 static void log_stats(void);
 
+// Shows or hides our layer. After a hide, the first new picture is drawn while still
+// hidden and shown on the next refresh, so the old picture never flashes up.
+// [Claude Opus 5.6, 2026-12-23]
+#define TS_STALE 0.5
+static int drawn_while_hidden;
+static void show_warp(int show)
+{
+	if (warp_layer == nil || warp_layer.hidden == !show)
+		return;
+	[CATransaction begin];
+	[CATransaction setDisableActions:YES];
+	warp_layer.hidden = !show;
+	[CATransaction commit];
+	drawn_while_hidden = 0;
+}
+
 @implementation TSTicker
 // One display refresh: rotate the newest game frame to where the camera is now.
 // Without a confident model (or during a hold) the frame is shown as it is, with only the
 // crop applied, so turning the warp on never shows a wrong picture for long.
-// [Claude Opus 5.5, 2026-12-22]
+// When no new game frame has come for half a second, our layer is hidden and the game's own
+// picture shows: the game may now be presenting in a way we don't see, and ours would stay
+// on top, frozen. Why half a second: slow games and short hitches stay below it.
+// [Claude Opus 5.6, 2026-12-23]
 - (void)tick:(CADisplayLink *)link
 {
 	double now = ts_now();
@@ -1378,23 +1459,26 @@ static void log_stats(void);
 
 	CAMetalLayer *game = game_layer;
 	if (!atomic_load(&ts_enabled) || game == nil || !atomic_load(&gpu_ready)) {
-		if (warp_layer && !warp_layer.hidden)
-			warp_layer.hidden = YES;
+		show_warp(0);
 		return;
 	}
 	os_unfair_lock_lock(&frame_lock);
-	id<MTLTexture> src = latest_tex, pre = latest_pre;
+	id<MTLTexture> src = latest_tex, pre = latest_pre, exact = hud_exact;
 	double frame_t = latest_t;
 	os_unfair_lock_unlock(&frame_lock);
 	if (src == nil)
 		return;
+	if (now - frame_t > TS_STALE) {
+		show_warp(0);
+		return;
+	}
 
 	// HUD source: the exact mask with the pre-HUD copy as the world, else the Vision mask
 	int hud = atomic_load(&ts_hud_mode);
 	id<MTLTexture> mask = nil;
 	uint32_t hud_mode = 0;
-	if (hud == 1 && pre != nil && hud_exact != nil) {
-		mask = hud_exact;
+	if (hud == 1 && pre != nil && exact != nil) {
+		mask = exact;
 		hud_mode = 1;
 	} else if (hud != 0 && (mask = ts_vision_mask()) != nil) {
 		hud_mode = 2;
@@ -1410,10 +1494,10 @@ static void log_stats(void);
 	if (drawable == nil)
 		return;
 	if (warp_layer.hidden) {
-		[CATransaction begin];
-		[CATransaction setDisableActions:YES];
-		warp_layer.hidden = NO;
-		[CATransaction commit];
+		if (drawn_while_hidden)
+			show_warp(1);
+		else
+			drawn_while_hidden = 1;
 	}
 
 	ts_model m = ts_model_get();
@@ -1538,6 +1622,7 @@ static atomic_int policy_reason = TS_POLICY_OFF_DEFAULT;
 static char policy_text[768];
 static os_unfair_lock policy_lock = OS_UNFAIR_LOCK_INIT;
 static ts_policy_settings policy_settings;
+static ts_process process;
 
 #pragma mark - Public API (used by the test app; later by Rosetta-ish settings)
 
@@ -1564,6 +1649,10 @@ __attribute__((visibility("default"))) void turn_smoothing_set(const char *key, 
 		ov_latency = value < 0 ? -1 : value / 1000;
 	else if (!strcmp(key, "hud"))
 		atomic_store(&ts_hud_mode, (int)value);
+	else if (!strcmp(key, "test_slow_ms"))   // tests: make the processing this much slower
+		atomic_store(&test_slow_ms, (int)value);
+	else if (!strcmp(key, "test_tick"))      // tests: one refresh, also with the display asleep
+		[ticker tick:nil];
 	else if (!strcmp(key, "vision_compare"))
 		atomic_store(&ts_vision_compare, value != 0);
 	else
@@ -1606,6 +1695,10 @@ __attribute__((visibility("default"))) double turn_smoothing_get(const char *key
 		return atomic_load(&ts_enabled);
 	if (!strcmp(key, "policy"))
 		return atomic_load(&policy_reason);
+	if (!strcmp(key, "waiting_max"))
+		return atomic_load(&proc_waiting_max);
+	if (!strcmp(key, "skipped"))
+		return atomic_load(&frames_skipped);
 	if (!strcmp(key, "hud_used"))
 		return atomic_load(&hud_used);
 	if (!strcmp(key, "boundary"))
@@ -1661,6 +1754,21 @@ __attribute__((visibility("default"))) int turn_smoothing_policy(char *out, size
 	return ts_policy_allows(atomic_load(&policy_reason));
 }
 
+// Opens "<path>.<pid>" for the learning data, one per process, because every process of a
+// game loads the library. It must be a new file: nothing is overwritten, and a link planted
+// under that name is refused. [Claude Opus 5.6, 2026-12-23]
+static FILE *open_debug_file(const char *path)
+{
+	char name[PATH_MAX];
+	int fd = -1;
+	if (snprintf(name, sizeof name, "%s.%d", path, getpid()) < (int)sizeof name)
+		fd = open(name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600);
+	FILE *file = fd < 0 ? NULL : fdopen(fd, "w");
+	if (!file)
+		ts_log("could not create the debug file: %s", strerror(errno));
+	return file;
+}
+
 // Starts the warp, or with ROSETTAISH_TURNSMOOTHING_LOG_PASSES=only just the pass log. Called
 // once, only after the policy said yes. Only CAMetalLayer's nextDrawable is hooked here,
 // and last: by now the game may be drawing, and everything the hook reads must be set. The
@@ -1686,7 +1794,7 @@ static void start_warp(void)
 	ov_latency = lat < 0 ? -1 : lat / 1000;
 	const char *dbg = getenv("ROSETTAISH_TURNSMOOTHING_DEBUG");
 	if (dbg && *dbg)
-		debug_file = fopen(dbg, "w");
+		debug_file = open_debug_file(dbg);
 	const char *hud = getenv("ROSETTAISH_TURNSMOOTHING_HUD");
 	int hud_mode = 1;
 	if (hud && (!strcmp(hud, "off") || !strcmp(hud, "0")))
@@ -1706,11 +1814,11 @@ static void start_warp(void)
 		ts_log("CAMetalLayer nextDrawable not found, turn smoothing stays off");
 }
 
-// Checks the game folder, then starts the warp if the answer is yes. [Claude Opus 5.6, 2026-12-23]
+// Checks the game folder and the running program's, then starts the warp if the answer is yes. [Claude Opus 5.6, 2026-12-23]
 static void *check_folder(void *arg)
 {
 	pthread_setname_np("turn_smoothing.policy");
-	ts_scan_result scan = ts_scan_game_folder(policy_settings.folder, ts_scan_default_limits);
+	ts_scan_result scan = ts_scan_game(policy_settings.folder, &process, ts_scan_default_limits);
 	if (policy_answer(&scan))
 		start_warp();
 	return NULL;
@@ -1719,6 +1827,27 @@ static void *check_folder(void *arg)
 static const char *env_text(const char *name)
 {
 	return getenv(name);
+}
+
+// Notes what the folder check needs to know about this process. Why now and as copies: Wine
+// changes its arguments, and the game its current folder, while the check runs.
+// [Claude Opus 5.6, 2026-12-23]
+static void describe_process(void)
+{
+	char executable[PATH_MAX];
+	uint32_t size = sizeof executable;
+	int argc = *_NSGetArgc();
+	const char **argv = calloc((size_t)argc + 1, sizeof *argv);
+	for (int i = 0; argv && i < argc; i++)
+		argv[i] = strdup((*_NSGetArgv())[i]);
+	const char *prefix = getenv("WINEPREFIX");
+	process = (ts_process){
+		.argc = argv ? argc : 0,
+		.argv = argv,
+		.cwd = getcwd(NULL, 0),
+		.prefix = prefix && *prefix ? strdup(prefix) : NULL,
+		.executable = _NSGetExecutablePath(executable, &size) == 0 ? strdup(executable) : NULL,
+	};
 }
 
 // Runs when the library loads, in every process of the game. Without a yes from the
@@ -1734,6 +1863,7 @@ __attribute__((constructor)) static void turn_smoothing_load(void)
 	policy_answer(NULL);
 	if (atomic_load(&policy_reason) != TS_POLICY_CHECKING)
 		return;
+	describe_process();
 	pthread_attr_t attr;
 	pthread_t thread;
 	pthread_attr_init(&attr);

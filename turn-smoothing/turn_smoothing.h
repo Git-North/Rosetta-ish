@@ -9,7 +9,9 @@
 #import <simd/simd.h>
 #import <stdatomic.h>
 
-#define TS_SLOTS 4
+// Captured frames kept. Why 5: up to 3 can be under way in the game, one is on screen and
+// one is being processed. [Claude Opus 5.6, 2026-12-23]
+#define TS_SLOTS 5
 #define TS_GW 320          // HUD mask grid for Vision and mask comparisons
 #define TS_GH 180
 
@@ -57,7 +59,7 @@ uint64_t ts_task_gpu_ns(void);
 int ts_holding(void);                    // the menu hold is on
 void ts_gpu_measure(int on);             // sum GPU time of other code's command buffers
 double ts_gpu_measured_ms(void);         // ... and take the sum
-extern void *ts_game_queue;              // the queue that presents the game's drawable
+extern _Atomic(void *) ts_game_queue;    // the queue that presents the game's drawable; only compared
 
 // hud_passes.m
 void ts_passes_install(id<MTLDevice> device, Class command_buffer_class);
