@@ -3,7 +3,8 @@
 // refresh rate. On every refresh the newest game frame is rotated by the mouse turn it has
 // not drawn yet. A pure rotation needs no depth, so this works below every engine
 // (D3DMetal, DXMT, DXVK/MoltenVK all end in a CAMetalLayer drawable). Walking is not warped.
-// Experimental and opt-in: does nothing unless ROSETTAISH_TURNSMOOTHING=1. [Claude Opus 5.5, 2026-12-22]
+// Experimental and opt-in: does nothing unless game_policy.c says yes for this game.
+// [Claude Opus 5.6, 2026-12-23]
 // The HUD is kept still on top of the turned world by hud_passes.m (an exact pre-HUD copy
 // where the game draws its HUD in its own final passes) or hud_vision.m (a Vision mask).
 // [Claude Opus 5.5, 2026-12-22]
@@ -28,7 +29,10 @@
 #import <stdlib.h>
 #import <string.h>
 
+#import <pthread.h>
+
 #import "turn_smoothing.h"
+#import "game_policy.h"
 
 #pragma mark - Settings and shared state
 
@@ -372,12 +376,15 @@ static void hook_commit(id buffer, SEL sel)
 }
 
 // Replaces a method where it is defined. Same approach as overlay_shim.m's interpose(), so
-// hooks from either library chain through each other. [Claude Opus 5.5, 2026-12-22]
+// hooks from either library chain through each other. The old method is stored before the
+// swap as well, because the game may already be drawing on another thread and would call
+// through an empty pointer. [Claude Opus 5.6, 2026-12-23]
 int ts_interpose(Class target, const char *name, IMP replacement, IMP *previous)
 {
 	Method m = target ? class_getInstanceMethod(target, sel_registerName(name)) : NULL;
 	if (m == NULL)
 		return 0;
+	*previous = method_getImplementation(m);
 	*previous = method_setImplementation(m, replacement);
 	return 1;
 }
@@ -1525,6 +1532,13 @@ static void setup_main_thread(void)
 	ts_log("mouse monitor installed");
 }
 
+// What the policy answered, for the log, turn_smoothing_get("policy") and turn_smoothing_policy().
+// The text is written before the reason. [Claude Opus 5.6, 2026-12-23]
+static atomic_int policy_reason = TS_POLICY_OFF_DEFAULT;
+static char policy_text[768];
+static os_unfair_lock policy_lock = OS_UNFAIR_LOCK_INIT;
+static ts_policy_settings policy_settings;
+
 #pragma mark - Public API (used by the test app; later by Rosetta-ish settings)
 
 // Sets one option by name. [Claude Opus 5.5, 2026-12-22]
@@ -1590,6 +1604,8 @@ __attribute__((visibility("default"))) double turn_smoothing_get(const char *key
 		return atomic_load(&ts_history);
 	if (!strcmp(key, "enabled"))
 		return atomic_load(&ts_enabled);
+	if (!strcmp(key, "policy"))
+		return atomic_load(&policy_reason);
 	if (!strcmp(key, "hud_used"))
 		return atomic_load(&hud_used);
 	if (!strcmp(key, "boundary"))
@@ -1621,22 +1637,39 @@ static double env_num(const char *name, double fallback)
 	return v && *v ? atof(v) : fallback;
 }
 
-// Opt-in: nothing is hooked unless ROSETTAISH_TURNSMOOTHING=1, or
-// ROSETTAISH_TURNSMOOTHING_LOG_PASSES=1 for the pass log alone (turn smoothing stays off then). Only CAMetalLayer's
-// nextDrawable is hooked here; the rest waits for the game's first drawable.
-// [Claude Opus 5.5, 2026-12-22]
-__attribute__((constructor)) static void turn_smoothing_load(void)
+// Publishes one answer and logs it. Returns whether the warp may run. [Claude Opus 5.6, 2026-12-23]
+static int policy_answer(const ts_scan_result *scan)
 {
-	const char *on = getenv("ROSETTAISH_TURNSMOOTHING");
-	int enable = on != NULL && strcmp(on, "1") == 0;
-	int log_passes = env_num("ROSETTAISH_TURNSMOOTHING_LOG_PASSES", 0) != 0;
-	if (!enable && !log_passes)
-		return;
-	Class layer = objc_getClass("CAMetalLayer");
-	if (layer == Nil || !ts_interpose(layer, "nextDrawable", (IMP)hook_next_drawable, (IMP *)&next_next_drawable)) {
-		ts_log("CAMetalLayer nextDrawable not found, not loaded");
-		return;
-	}
+	ts_policy_reason reason = ts_policy_decide(&policy_settings, scan);
+	char text[sizeof policy_text];
+	ts_policy_describe(&policy_settings, scan, text, sizeof text);
+	os_unfair_lock_lock(&policy_lock);
+	memcpy(policy_text, text, sizeof text);
+	os_unfair_lock_unlock(&policy_lock);
+	atomic_store(&policy_reason, reason);
+	ts_log("%s", text);
+	return ts_policy_allows(reason);
+}
+
+// Why turn smoothing is on or off for this game, as text; returns 1 when it may run. For the test
+// app, and later for whatever shows the reason. [Claude Opus 5.6, 2026-12-23]
+__attribute__((visibility("default"))) int turn_smoothing_policy(char *out, size_t size)
+{
+	os_unfair_lock_lock(&policy_lock);
+	snprintf(out, size, "%s", policy_text);
+	os_unfair_lock_unlock(&policy_lock);
+	return ts_policy_allows(atomic_load(&policy_reason));
+}
+
+// Starts the warp, or with ROSETTAISH_TURNSMOOTHING_LOG_PASSES=only just the pass log. Called
+// once, only after the policy said yes. Only CAMetalLayer's nextDrawable is hooked here,
+// and last: by now the game may be drawing, and everything the hook reads must be set. The
+// rest waits for the next drawable. [Claude Opus 5.6, 2026-12-23]
+static void start_warp(void)
+{
+	const char *log = getenv("ROSETTAISH_TURNSMOOTHING_LOG_PASSES");
+	int enable = !(log && !strcmp(log, "only"));
+	int log_passes = !enable || env_num("ROSETTAISH_TURNSMOOTHING_LOG_PASSES", 0) != 0;
 	ts_t0 = ts_now() - 1.0;
 	mouse_ring[0] = (mouse_sample){0, 0, 0, 0, 0};
 	mouse_count = 1;
@@ -1668,4 +1701,45 @@ __attribute__((constructor)) static void turn_smoothing_load(void)
 	ts_log("loaded in pid %d (%s), warp %s, crop %.0f%%, history %d, HUD %s%s", getpid(), getprogname(),
 	       enable ? "on" : "off", ts_crop * 100, atomic_load(&ts_history),
 	       hud_mode == 0 ? "off" : hud_mode == 1 ? "auto" : "Vision only", log_passes ? ", logging passes" : "");
+	Class layer = objc_getClass("CAMetalLayer");
+	if (layer == Nil || !ts_interpose(layer, "nextDrawable", (IMP)hook_next_drawable, (IMP *)&next_next_drawable))
+		ts_log("CAMetalLayer nextDrawable not found, turn smoothing stays off");
+}
+
+// Checks the game folder, then starts the warp if the answer is yes. [Claude Opus 5.6, 2026-12-23]
+static void *check_folder(void *arg)
+{
+	pthread_setname_np("turn_smoothing.policy");
+	ts_scan_result scan = ts_scan_game_folder(policy_settings.folder, ts_scan_default_limits);
+	if (policy_answer(&scan))
+		start_warp();
+	return NULL;
+}
+
+static const char *env_text(const char *name)
+{
+	return getenv(name);
+}
+
+// Runs when the library loads, in every process of the game. Without a yes from the
+// settings nothing else happens here. Otherwise the folder is checked on a thread of its
+// own, so neither loading nor the first frame waits for the disk; the warp joins in when
+// the answer is yes. Why a plain thread and not a dispatch queue: Wine forks, and a used
+// dispatch queue does not survive that. [Claude Opus 5.6, 2026-12-23]
+__attribute__((constructor)) static void turn_smoothing_load(void)
+{
+	policy_settings = ts_policy_settings_from(env_text);
+	// A copy, because the game may change its environment while the thread reads the path.
+	policy_settings.folder = policy_settings.folder ? strdup(policy_settings.folder) : NULL;
+	policy_answer(NULL);
+	if (atomic_load(&policy_reason) != TS_POLICY_CHECKING)
+		return;
+	pthread_attr_t attr;
+	pthread_t thread;
+	pthread_attr_init(&attr);
+	pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+	pthread_attr_set_qos_class_np(&attr, QOS_CLASS_UTILITY, 0);
+	if (pthread_create(&thread, &attr, check_folder, NULL) != 0)
+		ts_log("could not start the folder check, turn smoothing stays off");
+	pthread_attr_destroy(&attr);
 }

@@ -81,7 +81,7 @@ DEPS := $(OBJS:.o=.d)
         featcheck featstagecheck runnervariantcheck conf-fixtures confcheck \
         tests-list overlay-shim overlay-shim-install overlay-shim-tests \
         plugin-host plugin-host-install plugin-host-tests patchcheck npload \
-        overlay-shim-bench iconmaker icon turn-smoothing turn-smoothing-demo \
+        overlay-shim-bench iconmaker icon turn-smoothing turn-smoothing-demo turn-smoothing-check \
         appinfo ownlaunch ownlaunch-check helpers-install ntdll-resolve bridge runcheck compatcheck envpasscheck \
         compatsvc-check prefixstate-check defaults-check compatpage-check defaults-drift shortcutcheck scriptcheck envcheck buildcheck settingscheck routecheck bridgecheck gamedrivecheck extdrivecheck launchercheck bundlecheck launch-shell pluginlaunch-check activatecheck access-check nativecheck FORCE
 
@@ -678,7 +678,8 @@ overlay-shim-install: $(OVERLAY_SHIM)
 # shipped yet. turn-smoothing-demo runs the scripted test app with it injected (HUD in its own
 # pass, Vision run alongside to compare the masks); it opens a window, so it needs a
 # logged-in desktop. [Claude Opus 5.5, 2026-12-22]
-TURN_SMOOTHING_SRC   := turn-smoothing/turn_smoothing.m turn-smoothing/hud_passes.m turn-smoothing/hud_vision.m
+TURN_SMOOTHING_SRC   := turn-smoothing/turn_smoothing.m turn-smoothing/hud_passes.m turn-smoothing/hud_vision.m \
+                        turn-smoothing/game_policy.c
 TURN_SMOOTHING       := $(OUT_DIR)/turn-smoothing.dylib
 TURN_SMOOTHING_FLAGS := -mmacosx-version-min=$(MIN_VER) $(AVAIL) -fobjc-arc -dynamiclib -O2 -Wall -Wextra \
                         -Wno-unused-parameter -fvisibility=hidden -install_name @rpath/turn-smoothing.dylib \
@@ -687,10 +688,13 @@ TURN_SMOOTHING_FLAGS := -mmacosx-version-min=$(MIN_VER) $(AVAIL) -fobjc-arc -dyn
                         -framework CoreML
 TURN_SMOOTHING_DEMO  := $(OUT_DIR)/turn-smoothing-demo
 TURN_SMOOTHING_SNAPS := $(OUT_DIR)/turn-smoothing-snapshots
+# An empty stand-in game folder: without a folder to check, turn smoothing stays off.
+# [Claude Opus 5.6, 2026-12-23]
+TURN_SMOOTHING_GAME  := $(OUT_DIR)/turn-smoothing-game
 
 turn-smoothing: $(TURN_SMOOTHING)
 
-$(TURN_SMOOTHING): $(TURN_SMOOTHING_SRC) turn-smoothing/turn_smoothing.h
+$(TURN_SMOOTHING): $(TURN_SMOOTHING_SRC) turn-smoothing/turn_smoothing.h turn-smoothing/game_policy.h
 	@mkdir -p $(OUT_DIR)
 	$(CC) -arch arm64 $(TURN_SMOOTHING_FLAGS) -o $(OUT_DIR)/turn-smoothing.arm64.dylib $(TURN_SMOOTHING_SRC)
 	$(CC) -arch x86_64 $(TURN_SMOOTHING_FLAGS) -o $(OUT_DIR)/turn-smoothing.x86_64.dylib $(TURN_SMOOTHING_SRC)
@@ -698,17 +702,27 @@ $(TURN_SMOOTHING): $(TURN_SMOOTHING_SRC) turn-smoothing/turn_smoothing.h
 	codesign -fs - $@
 	@lipo -info $@
 
-$(TURN_SMOOTHING_DEMO): turn-smoothing/tests/turndemo.m
+TURN_SMOOTHING_TESTS := turn-smoothing/tests/turndemo.m turn-smoothing/tests/policy_check.m turn-smoothing/game_policy.c
+
+$(TURN_SMOOTHING_DEMO): $(TURN_SMOOTHING_TESTS) turn-smoothing/tests/policy_check.h turn-smoothing/game_policy.h
 	@mkdir -p $(OUT_DIR)
 	$(CC) -arch arm64 -arch x86_64 -mmacosx-version-min=$(MIN_VER) $(AVAIL) -fobjc-arc -O2 -Wall -Wextra \
 		-Wno-unused-parameter -framework Metal -framework QuartzCore -framework AppKit -framework ImageIO \
-		-framework CoreGraphics -framework CoreText -framework Foundation -o $@ $<
+		-framework CoreGraphics -framework CoreText -framework Foundation -o $@ $(TURN_SMOOTHING_TESTS)
 	codesign -fs - $@
 
 turn-smoothing-demo: $(TURN_SMOOTHING) $(TURN_SMOOTHING_DEMO)
-	@mkdir -p $(TURN_SMOOTHING_SNAPS)
+	@mkdir -p $(TURN_SMOOTHING_SNAPS) $(TURN_SMOOTHING_GAME)
 	DYLD_INSERT_LIBRARIES="$(CURDIR)/$(TURN_SMOOTHING)" ROSETTAISH_TURNSMOOTHING=1 ROSETTAISH_TURNSMOOTHING_VISION_COMPARE=1 \
+		STEAM_COMPAT_INSTALL_PATH="$(CURDIR)/$(TURN_SMOOTHING_GAME)" \
 		$(TURN_SMOOTHING_DEMO) --auto 28 --snap "$(CURDIR)/$(TURN_SMOOTHING_SNAPS)"
+
+# The per-game switch and the anti-cheat folder check, without a window, on both
+# architectures: Wine is x86_64 in most runners and arm64 in the FEX ones.
+# [Claude Opus 5.6, 2026-12-23]
+turn-smoothing-check: $(TURN_SMOOTHING) $(TURN_SMOOTHING_DEMO)
+	arch -arm64 $(TURN_SMOOTHING_DEMO) --check-policy "$(CURDIR)/$(TURN_SMOOTHING)"
+	arch -x86_64 $(TURN_SMOOTHING_DEMO) --check-policy "$(CURDIR)/$(TURN_SMOOTHING)"
 
 PLUGIN_HOST_SRC   := plugin-host/plugin_host.c
 PLUGIN_HOST_HDR   := plugin-host/notproton_plugin.h

@@ -11,7 +11,8 @@ Not wired into Rosetta-ish yet: nothing loads it unless you inject it yourself.
 ## How it works
 
 - `turn_smoothing.m` is a dylib (arm64 and x86_64) injected into the game process. It does
-  nothing unless `ROSETTAISH_TURNSMOOTHING=1`.
+  nothing unless it is turned on for the game and the game folder has no Easy Anti-Cheat
+  or BattlEye files (see "Which games it runs for").
 - It hooks the Metal command buffer's `presentDrawable:` and `commit`, below D3DMetal,
   DXMT and DXVK/MoltenVK, and copies each presented frame inside the game's own command
   buffer.
@@ -31,6 +32,69 @@ Edges the turn reveals:
 3. **History fill**: each game frame is written into a panorama at 6 px/degree, placed by
    the camera direction it was drawn at. Areas seen in the last 250 ms fill revealed
    edges, fading into the stretched edge from 150 ms on.
+
+## Which games it runs for
+
+`game_policy.c` answers "may turn smoothing run for this game?". Until the answer is yes, nothing
+is hooked, no layer is added and the mouse is not watched. In this order:
+
+1. The game's own setting, by Steam app id, else the global default, which is off.
+2. The game folder is searched for Easy Anti-Cheat and BattlEye files. If any are found,
+   turn smoothing stays off.
+3. If part of the folder could not be seen, the answer is "unknown" and turn smoothing stays off.
+4. An override, set per game, lifts 2 and 3. It does not switch turn smoothing on by itself.
+
+The check only turns our own feature off. It hides nothing from an anti-cheat and changes
+nothing in the game. **"No Easy Anti-Cheat or BattlEye files" does not mean "allowed
+online"**: other anti-cheats (VAC, for example) are not looked for, and a game's rules may
+forbid tools like this. Turn smoothing, and above all the override, is for single-player games.
+
+### Settings format
+
+Environment variables, because that is how the launch script already hands settings to a
+game. For the app to write later:
+
+| Variable | Format | Meaning |
+| --- | --- | --- |
+| `ROSETTAISH_TURNSMOOTHING` | `1` | global default on; anything else, or unset, is off |
+| `ROSETTAISH_TURNSMOOTHING_GAMES` | `220=1,400=0` | per game, `appid=1` on or `appid=0` off; beats the default |
+| `ROSETTAISH_TURNSMOOTHING_ANTICHEAT_OVERRIDE` | `220,400` | app ids whose folder check is ignored; there is no "all" |
+
+- Spaces around entries are allowed. The last entry for a game wins. A value other than `1`
+  counts as off. Entries that aren't an app id are skipped.
+- The app id comes from `STEAM_COMPAT_APP_ID`, else `SteamAppId`, else the last part of
+  `STEAM_COMPAT_DATA_PATH`, like in `compat_run.sh`. Without one, only the global default
+  applies and there is no override.
+- The game folder is `STEAM_COMPAT_INSTALL_PATH`. Without one the answer is "unknown". That
+  may be the case for non-Steam shortcuts.
+- As a Steam launch option, prefix the name with `NOTPROTON_ENV_`: the launch script passes
+  only those to every kind of runner, for example
+  `NOTPROTON_ENV_ROSETTAISH_TURNSMOOTHING=1 %command%`. This was read from the script, not tried.
+
+The library logs one line per answer, and `turn_smoothing_policy()` returns the same text:
+
+```text
+turn_smoothing: app 123456: off [off-anticheat] Easy Anti-Cheat found (Game/EasyAntiCheat)
+```
+
+The word in brackets is stable, for a settings page: `off-default`, `off-game`, `checking`
+(folder check still running, so off), `off-anticheat`, `off-unknown`, `on`, `on-override`.
+Only paths inside the game folder are logged.
+
+### The folder check
+
+- Names, ignoring upper and lower case: anything containing `EasyAntiCheat` or `BattlEye`;
+  `start_protected_game.exe`, `eac_server64.dll`, `EACLauncher.exe`, `*_EAC.exe`,
+  `*_EAC_EOS.exe`; `BEService*.exe`, `BEClient*.dll`, `BELauncher.*`, `BEDaisy.sys`,
+  `*_BE.exe`.
+- It goes folder by folder from the top and stops at the first match.
+- "Unknown": the folder or a part of it can't be read, a link leads to a folder outside it,
+  more than 200,000 entries, more than 24 folders deep, or longer than 20 seconds.
+- Links are never followed. Links to places inside the game folder, broken links and link
+  loops are harmless.
+- It runs on its own low-priority thread, so the game's frames don't wait for it. The warp
+  joins in once the answer is yes. A folder that never answers keeps turn smoothing off.
+- Every process of a game loads the library, so each one runs its own check.
 
 ## Keeping the HUD still
 
@@ -60,7 +124,8 @@ The world turns, the HUD should not. Two methods, picked per frame; no trained m
    history panorama when young, else from the nearest unmasked pixels, as at the edges.
    Under Rosetta (x86_64) the network flow (revision 2) fails, so revision 1 is used.
 
-`ROSETTAISH_TURNSMOOTHING_LOG_PASSES=1` logs each frame's passes (also with the warp off),
+`ROSETTAISH_TURNSMOOTHING_LOG_PASSES=1` logs each frame's passes, `only` does so without the
+warp. Both hook the game, so both need turn smoothing to be allowed for it. The passes are logged
 again whenever the structure changes, and every 300 frames. The log gives pass count,
 targets and sizes, load actions, draw counts and inputs, the final image, and whether a
 HUD boundary was found. It is for checking, game by game, how many games draw their HUD in
@@ -75,7 +140,7 @@ scenery, and edge pixels as the fallback.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `ROSETTAISH_TURNSMOOTHING` | off | `1` turns it on |
+| `ROSETTAISH_TURNSMOOTHING`, `_GAMES`, `_ANTICHEAT_OVERRIDE` | off | see "Which games it runs for" |
 | `ROSETTAISH_TURNSMOOTHING_CROP` | 3 | crop margin in percent, 0 to 10 |
 | `ROSETTAISH_TURNSMOOTHING_HISTORY` | 1 | history fill on (1) or off (0) |
 | `ROSETTAISH_TURNSMOOTHING_TINT` | 0 | debug: red = stretched edge, green = history |
@@ -85,7 +150,7 @@ scenery, and edge pixels as the fallback.
 | `ROSETTAISH_TURNSMOOTHING_LOG` | 1 | stats on stderr every 2 s |
 | `ROSETTAISH_TURNSMOOTHING_DEBUG` | none | file path for learning data |
 | `ROSETTAISH_TURNSMOOTHING_HUD` | auto | `auto` (pre-HUD copy, else Vision), `vision` (Vision only), `off` |
-| `ROSETTAISH_TURNSMOOTHING_LOG_PASSES` | 0 | `1` logs the render passes; works without the warp on |
+| `ROSETTAISH_TURNSMOOTHING_LOG_PASSES` | 0 | `1` logs the render passes, `only` does so without the warp |
 | `ROSETTAISH_TURNSMOOTHING_VISION_COMPARE` | 0 | `1` runs Vision even where the pre-HUD copy works, and compares the masks |
 | `ROSETTAISH_TURNSMOOTHING_VISION_BENCH` | 0 | `1` times optical flow per compute device and text recognition, once |
 | `ROSETTAISH_TURNSMOOTHING_VISION_DEVICE` | auto | `gpu`, `cpu` or `ane` instead of Vision's own pick |
@@ -116,8 +181,20 @@ draws it in its own pass and runs Vision alongside. To see the Vision fallback d
 warp, run the demo with `--hud shared`, injected the same way. `--draws N` adds N
 empty draws per frame, to time the draw-call hooks.
 
-Run it by hand to play with it (`--fps`, `--hfov`, `--gain`, `--latency` set the stand-in
-game): click to capture the mouse, Esc frees it. Keys: `w` warp on/off, `h` history,
+```bash
+make turn-smoothing-check
+```
+
+This checks the per-game switch and the folder check on arm64 and x86_64, without a window,
+so it also works with the display asleep. It makes stand-in game folders (clean, Easy
+Anti-Cheat, BattlEye, odd upper and lower case, unreadable, link loop, too many files). It
+then starts copies of the test app with the library loaded, draws 30 frames and looks for
+hooked methods, warp layers and mouse monitors: none may exist for an "off" game, and all
+three must for an "on" game.
+
+Run by hand, the test app needs `STEAM_COMPAT_INSTALL_PATH` set to a folder without
+anti-cheat files, or turn smoothing stays off. `--fps`, `--hfov`, `--gain` and `--latency` set the
+stand-in game. Click to capture the mouse, Esc frees it. Keys: `w` warp on/off, `h` history,
 `t` tint (blue = HUD mask, yellow = filled HUD hole), `[` `]` crop, `m` menu mode,
 `u` HUD drawing mode, `q` quit.
 
@@ -135,6 +212,11 @@ game): click to capture the mouse, Esc frees it. Keys: `w` warp on/off, `h` hist
 | Other game settings (70°, 0.1 deg/count, 20 fps, 20 ms work) | gain 0.0979 / 0.1034, field of view 72°, latency 26 ms (true 23.7 ms) |
 | Menu detection | 0 false holds while turning; holds during the menu phase |
 | x86_64 slice under Rosetta | same results |
+
+Folder check (2026-12-23): at most 22 ms for ordinary game folders of up to 5,745
+entries, 0.6 s for 123,435 entries, both with a warm disk cache. With a very large folder the
+test app's first frame still came after 70 ms, and it drew about 690 frames before the
+answer was there.
 
 HUD (same machine, with other work running, so times vary between runs):
 
@@ -181,7 +263,8 @@ the network. Neural Engine time, if any, is not counted anywhere.
 - Absolute pitch starts at 0 when the warp starts. A game that starts looking far up or
   down skews the history panorama and the pitch correction.
 - Learning needs a few seconds of turning, during which nothing is warped.
-- Not wired into Rosetta-ish's settings. When it is: off by default and per game,
-  switched off automatically when the game folder has Easy Anti-Cheat or BattlEye files
-  (with a manual override), and labelled as for single-player games, since online games
-  may forbid tools like this.
+- Not wired into Rosetta-ish: no settings page, and the launch script does not load it. The
+  per-game switch was only tested with stand-in folders and the test app. Neither the
+  variables nor the app id have been seen arriving in a real Wine process.
+- Apart from BattlEye's service and Easy Anti-Cheat's setup and server files, the names in
+  the folder check are from memory and were not compared with a real protected game.
