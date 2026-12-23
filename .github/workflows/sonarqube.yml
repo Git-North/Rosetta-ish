@@ -69,7 +69,7 @@ jobs:
   analysis:
     name: analysis
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.SONAR_RUNNER || '"xcode-27"') }}
-    timeout-minutes: 45
+    timeout-minutes: 75 # fork: 45 before the Swift tests ran here too [Claude Opus 5.6, 2026-12-23]
     permissions:
       contents: read
       pull-requests: read
@@ -147,6 +147,15 @@ jobs:
         run: |
           make CC="$GITHUB_WORKSPACE/scripts/fork/cc-json.sh" dylib plugin-host overlay-shim npload patchcheck ownlaunch
           python3 scripts/fork/merge-cc-json.py "$CC_JSON_DIR" build/compile_commands.json
+
+      # fork: the quality gate wants 80 % coverage on new code, so the Swift
+      # tests run here as well, with coverage. Why not in app.yml, which runs
+      # them anyway: that is another workflow, and this job would hold a Mac
+      # while waiting for it. [Claude Opus 5.6, 2026-12-23]
+      - name: Run the Swift tests with coverage
+        run: |
+          sh scripts/fork/test-coverage-to-sonar.sh
+          sh scripts/fork/coverage.sh
 
       # Pull requests wait for the quality gate; the scan step fails when the
       # gate fails.
