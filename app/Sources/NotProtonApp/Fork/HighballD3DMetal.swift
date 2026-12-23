@@ -15,15 +15,17 @@ enum HighballD3DMetal {
     /// The bundled helper's `accept` command, which writes the licence id into the engine's manifest the
     /// way Highball itself does, then the options panel's renderer list is refreshed (it shows D3DMetal
     /// only for an engine that can use it). [Claude Sonnet 5.5, 2026-12-23]
-    static func acceptWithHelper(_ engine: HighballEngine) throws {
-        let helper = try InstallPayload.locate().highballEnv
+    /// `helper` and `refresh` are replaced in tests, which must not touch a real engine or list. [Claude Opus 5.6, 2026-12-23]
+    static func acceptWithHelper(_ engine: HighballEngine, helper: URL? = nil,
+                                 refresh: () throws -> Void = { try RendererList.sync() }) throws {
+        let helper = try helper ?? InstallPayload.locate().highballEnv
         let result = try Shell.run(helper.path(percentEncoded: false), ["accept", "--engine", engine.id])
         guard result.succeeded else {
             let detail = result.stderr.isEmpty ? result.stdout : result.stderr
             throw StepFailure(step: String(localized: "Record Apple's licence"),
                               detail: detail.trimmingCharacters(in: .whitespacesAndNewlines))
         }
-        do { try RendererList.sync() } catch { AppLog.note("renderer list not written: \(error)") }
+        do { try refresh() } catch { AppLog.note("renderer list not written: \(error)") }
     }
 
     /// Puts the imported copy into `engine` and, when it went in, records the licence the user accepted in
@@ -32,7 +34,7 @@ enum HighballD3DMetal {
     /// user's own import, so a copy of the wrong major version leaves the engine unaccepted. A copy staged
     /// before the licence is recorded is unused (Highball hides D3DMetal until then). [Claude Sonnet 5.5, 2026-12-23]
     static func share(_ engine: HighballEngine, store: URL = D3DMetalStore.folder,
-                      accept: Accept = HighballD3DMetal.acceptWithHelper) throws -> String? {
+                      accept: Accept = { try acceptWithHelper($0) }) throws -> String? {
         if let why = try D3DMetalStore.stageHighball(engineDirectory: engine.directory, store: store) { return why }
         if !engine.d3dmetalAccepted { try accept(engine) }
         return nil

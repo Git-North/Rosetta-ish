@@ -57,6 +57,45 @@ struct HighballD3DMetalTests {
         #expect(D3DMetalStore.source(in: engine.directory.appending(path: "renderers/d3dmetal"))?.version == "3.1")
     }
 
+    /// A stand-in for highball-env: writes down its arguments, prints a line to each output and ends with `status`.
+    private func makeHelper(status: Int, in scratch: URL) throws -> URL {
+        let helper = scratch.appending(path: "highball-env")
+        let script = "#!/bin/sh\necho \"$*\" > \"$(dirname \"$0\")/arguments\"\necho 'no such engine' >&2\nexit \(status)\n"
+        try Data(script.utf8).write(to: helper)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helper.path)
+        return helper
+    }
+
+    // Fails if the licence is recorded on another engine, or Steam's renderer list isn't renewed, so D3DMetal would
+    // not show up after an import. [Claude Opus 5.6, 2026-12-23]
+    @Test("Accepting names the engine to the helper and renews the renderer list, whose failure stops nothing")
+    func acceptsWithHelper() throws {
+        let scratch = try scratchDirectory("hb-d3dm-accept")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let engine = try makeEngine(accepted: false, in: scratch)
+        var renewed = 0
+        try HighballD3DMetal.acceptWithHelper(engine, helper: makeHelper(status: 0, in: scratch)) {
+            renewed += 1
+            throw StepFailure(step: "list", detail: "not written")
+        }
+        #expect(try String(contentsOf: scratch.appending(path: "arguments"), encoding: .utf8) == "accept --engine e1\n")
+        #expect(renewed == 1)
+    }
+
+    // Fails if a licence that was not recorded passes as recorded. [Claude Opus 5.6, 2026-12-23]
+    @Test("A helper that fails is reported in its own words, and the list is left alone")
+    func acceptFails() throws {
+        let scratch = try scratchDirectory("hb-d3dm-refused")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let engine = try makeEngine(accepted: false, in: scratch)
+        var renewed = 0
+        let failure = #expect(throws: StepFailure.self) {
+            try HighballD3DMetal.acceptWithHelper(engine, helper: makeHelper(status: 1, in: scratch)) { renewed += 1 }
+        }
+        #expect(failure?.detail == "no such engine")
+        #expect(renewed == 0)
+    }
+
     @Test("An engine that already accepted is not asked to accept again")
     func alreadyAccepted() throws {
         let scratch = try scratchDirectory("hb-d3dm-already")
