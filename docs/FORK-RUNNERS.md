@@ -50,7 +50,8 @@ Written by the **app**, read by the **dylib** inside Steam.
 - `sync` is called after a runner is set up (`RunnerSetup.prepare`, `app/Sources/NotProtonApp/Model/RunnerSetup.swift:93`),
   on install/repair (`SteamInstaller.swift:142`) and when a clone is removed (`RunnerInstaller.swift:122`).
 - Tools are ordered by `SupportedRunners.toolPreference` (`SupportedRunner.swift:97`). FEX tools are hidden before
-  macOS 26 (`CompatTool.Flavor.fexAvailable`, `:71`).
+  their own minimum (`MacOSSupport.loads`: FEX 26.4, CrossArchitecture 27, MetalSharp 15). Before 2026-12-23 one gate
+  at 26.0 covered all three. [Claude Opus 5.6, 2026-12-23]
 - **Read:** `load_tool_list` → `np_compat_load_tool_list` (`dylib/feats/compat.c:619` and `:486`), once per Steam
   start. Each line goes through `parse_tool_line` (`compat.c:458`), which **rejects** any flavor other than
   `fex`/`rosetta` and any runtime other than `crossover`/`highball` (`is_runtime`, `compat.c:452`). A rejected line is
@@ -237,7 +238,13 @@ Same Wine tree and the same ntdll patches as Highball; only the way the loader s
 Open questions for the aarchx prototype (I don't know the answers):
 - Does `ocerz -native` follow `exec` of other x86_64 Mach-Os (wine → wine-preloader, wine → wineserver, `start`)?
   If not, every `WINELOADER`/`WINESERVER` path Wine re-executes must be a wrapper.
-- Does `DYLD_INSERT_LIBRARIES` (overlay shim, Highball's `DYLD_FALLBACK_*`) reach the translated process?
+- `DYLD_INSERT_LIBRARIES` does not reach the translated process (ocerz 1.0.7, 2026-12-23): macOS loads it into the
+  arm64 ocerz, where an x86_64-only library stops the launch, and `OCERZ_GUEST_DYLD_INSERT_LIBRARIES` maps nothing in
+  native mode. So the launcher gives AArchX no insert list and adds the plugins to `STEAM_DYLD_INSERT_LIBRARIES`,
+  which the Steam bridge (`load_overlay_libraries` in `lsteamclient/unixlib.cpp`) opens inside the game. Limits: they
+  load when the game starts Steam's API, not at process start; a non-Steam game gets none (the log says so); the
+  library Highball itself inserts for audio is left out. Tried with ocerz and x86_64 stand-ins, not in a game.
+  [Claude Opus 5.6, 2026-12-23]
 - Does a hardened-runtime ad-hoc signature on the re-signed loader matter when ocerz loads it?
 
 ## 8. Building this fork (what was done on 2026-12-04)
@@ -359,9 +366,11 @@ name in text (`--check` exits 1 if a line still says Proton-ish, `--undo` revers
 `rename: keep` is left alone. [Claude Sonnet 5.5, 2026-12-13]
 
 - Renamed (2026-12-11 and 2026-12-13): text in Swift, C, shell and JS, the string catalog, the app's `CFBundleName`,
-  the built `.app` and `.zip` names, the Sparkle feed URL (it points at `Git-North/Rosetta-ish` releases so the app never
-  offers Proton-ish's builds as updates; the feed's `SUPublicEDKey` is still upstream's, so the fork needs its own key
-  before it publishes an update), and the bundle id `io.github.git-north.rosetta-ish`.
+  the built `.app` and `.zip` names, and the bundle id `io.github.git-north.rosetta-ish`.
+- Updates (2026-12-23): there is no update feed, so `Info.plist` has no `SUFeedURL` or `SUPublicEDKey` (they named a feed
+  that doesn't exist and upstream's key), Sparkle isn't started, and the app menu says "Releases on GitHub" instead of
+  "Check for Updates…". To turn updates on: make the fork's own Sparkle key, publish a signed feed, and add both keys.
+  Sparkle stays in the bundle for that. [Claude Opus 5.6, 2026-12-23]
 - Renamed with automatic migration (2026-12-13, `feat/rename-visible`). Only names the user can see, or that the fork
   itself wrote, changed; each is one constant or path edit, and the logic is in `Fork/RenameMigration.swift`,
   `Fork/LegacyInsert.swift`, `Fork/ForkSigning.swift` and `Fork/PrefixFiles.swift`, called from upstream's files by
@@ -554,14 +563,15 @@ facts needed to switch it are recorded:
   `lib/apple_crossarchitecture/wine/aarch64-windows/libcrossarchitecture.dll` in place of `xtajit64.dll`. An arm64
   bottle's registry names `xtajit64.dll` (amd64) and `xtajit.dll` (x86) under `Software\Microsoft\Wow64`.
 - Guessed, not checked: what Auto picks; whether 32-bit x86 code also goes to CrossArchitecture (only the 64-bit
-  DLL is redirected, as far as the names show); its minimum macOS (it is offered with the FEX tools, so Tahoe on).
+  DLL is redirected, as far as the names show); its minimum macOS (its framework is
+  built for macOS 27, so it is listed from there on).
 - The 41073 runner's Wine doesn't know the variable, so older builds ignore it.
 
 How Rosetta-ish runs it:
 - Every CrossOver build with a FEX tool also serves a twin (`CompatTool.crossArchTool` in `ForkRunners.swift`):
   `protonish-crossarch-41428`, "CrossOver 2026 12 11-ARM64 - CrossArchitecture", flavor `crossarch`, same build,
   arm64 Wine and arm64 prefix as FEX, sharing FEX's `aarch64-unix` prefix template. `SupportedRunners.tools(...)`
-  shows it only when the clone holds `libcrossarchitecture.dll` (`CrossArch.builds`), and only on Tahoe like FEX.
+  shows it only when the clone holds `libcrossarchitecture.dll` (`CrossArch.builds`), and only from macOS 27 on.
 - The run script (fork block) exports `CX_X86_EMULATOR=crossarch` for the crossarch tool and `fex` for the FEX tool
   on a CrossOver runner that has the translator, so "Auto" can't swap emulators under a tool's name; the tool wins
   over a launch option. A crossarch tool whose runner has no translator stops with an alert.

@@ -48,7 +48,7 @@ struct NotProtonApp: App {
         }
 
         CommandGroup(after: .appInfo) {
-            Button("Check for Updates…") { updater.check() }
+            Button(updater.menuTitle) { updater.check() } // fork: opens the releases page while there is no update feed [Claude Opus 5.6, 2026-12-23]
         }
 
         CommandGroup(after: .help) {

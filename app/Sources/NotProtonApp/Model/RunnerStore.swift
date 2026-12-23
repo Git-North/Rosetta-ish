@@ -124,18 +124,18 @@ enum CompatToolList {
 
     // legacyHolder reads runners/current, so this has to run before prune deletes that symlink.
     private static func resolved(
-        runners: URL, file: URL, fexAvailable: Bool = CompatTool.Flavor.fexAvailable
+        runners: URL, file: URL, macOS: MacOSVersion = .running
     ) -> (builds: [RunnerBuild], listed: String?, tools: [InstalledTool]) {
         let builds = RunnerStore.installedBuilds(in: runners)
         let listed = try? String(contentsOf: file, encoding: .utf8)
         let holder = legacyHolder(builds: builds, listed: listed, runners: runners)
-        // On Sequoia a FEX tool stays only if an earlier install listed it.
+        // Where a FEX tool can't load it stays only if an earlier install listed it.
         var kept = Set((listed ?? "").split(separator: "\n").compactMap {
             $0.split(separator: "\t").first.map(String.init)
         })
         if case .build = holder { kept.insert(SupportedRunners.legacyToolName) }
         return (builds, listed, SupportedRunners.tools(
-            for: builds, legacy: holder, fexAvailable: fexAvailable, keeping: kept,
+            for: builds, legacy: holder, macOS: macOS, keeping: kept,
             crossArch: CrossArch.builds(in: runners))) // fork: same folder as the builds [Claude Opus 5.5, 2026-12-12]
     }
 
@@ -168,9 +168,9 @@ enum CompatToolList {
         bridge: URL = SupportPaths.bridge,
         file: URL = SupportPaths.toolList,
         compatTools: URL = SupportPaths.Steam.compatTools,
-        fexAvailable: Bool = CompatTool.Flavor.fexAvailable
+        macOS: MacOSVersion = .running
     ) throws -> Bool {
-        let (builds, listed, tools) = resolved(runners: runners, file: file, fexAvailable: fexAvailable)
+        let (builds, listed, tools) = resolved(runners: runners, file: file, macOS: macOS)
         let text = contents(tools)
         let changed = !(listed == text || (listed == nil && text.isEmpty))
         if changed {

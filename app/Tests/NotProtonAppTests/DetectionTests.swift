@@ -141,9 +141,9 @@ struct CompatToolOrderTests {
     @Test("Without FEX support the ARM64 build offers only its Rosetta tool, unless FEX was already listed")
     func noFEX() throws {
         let builds = [try build("27.0.0.41069-fex"), try build("26.3.0.39832")]
-        let fresh = SupportedRunners.tools(for: builds, fexAvailable: false)
+        let fresh = SupportedRunners.tools(for: builds, macOS: MacOSVersion(15))
         #expect(fresh.map(\.name) == ["protonish-fex-rosetta-41069", "protonish-26.3"])
-        let kept = SupportedRunners.tools(for: builds, fexAvailable: false, keeping: ["protonish-fex-41069"])
+        let kept = SupportedRunners.tools(for: builds, macOS: MacOSVersion(15), keeping: ["protonish-fex-41069"])
         #expect(kept.map(\.name) == ["protonish-fex-41069", "protonish-fex-rosetta-41069", "protonish-26.3"])
     }
 
