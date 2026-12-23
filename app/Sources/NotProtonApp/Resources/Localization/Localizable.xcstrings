@@ -9469,30 +9469,30 @@
         }
       }
     },
-    "It already looks installed. This puts the files from this app back into Steam and closes Steam if it is running. Nothing is downloaded." : {
+    "It already looks installed. This puts the files from this app back into Steam, and closes Steam first if any of them need replacing. Nothing is downloaded." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "It already looks installed. This puts the files from this app back into Steam and closes Steam if it is running. Nothing is downloaded."
+            "value" : "It already looks installed. This puts the files from this app back into Steam, and closes Steam first if any of them need replacing. Nothing is downloaded."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "It already looks installed. This puts the files from this app back into Steam and closes Steam if it is running. Nothing is downloaded."
+            "value" : "It already looks installed. This puts the files from this app back into Steam, and closes Steam first if any of them need replacing. Nothing is downloaded."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "It already looks installed. This puts the files from this app back into Steam and closes Steam if it is running. Nothing is downloaded."
+            "value" : "It already looks installed. This puts the files from this app back into Steam, and closes Steam first if any of them need replacing. Nothing is downloaded."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "It already looks installed. This puts the files from this app back into Steam and closes Steam if it is running. Nothing is downloaded."
+            "value" : "It already looks installed. This puts the files from this app back into Steam, and closes Steam first if any of them need replacing. Nothing is downloaded."
           }
         }
       }

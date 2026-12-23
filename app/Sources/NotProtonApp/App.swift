@@ -9,6 +9,7 @@ struct NotProtonApp: App {
     @State private var prefixes = PrefixesModel()
     @State private var plugins = PluginsModel()
     @State private var pane: Pane = .status
+    @State private var menuReinstall = ReinstallGate() // fork: the question for Cmd-I, Fork/ReinstallConfirm.swift [Claude Opus 5.6, 2026-12-23]
     @State private var showsFundingNotice = FundingNotice.isDue()
     private let updater = AppUpdater()
 
@@ -26,6 +27,7 @@ struct NotProtonApp: App {
                 .environment(prefixes)
                 .environment(plugins)
                 .frame(minWidth: 720, minHeight: 460)
+                .reinstallConfirmation(menuReinstall) // fork [Claude Opus 5.6, 2026-12-23]
                 // Status never shows the prefix banner, so a result that lands there is kept
                 .onChange(of: pane) { old, _ in if old != .status { prefixes.forgetOutcome() } }
                 .onChange(of: status.snapshot?.installedRunners.map(\.id)) {
@@ -85,7 +87,7 @@ struct NotProtonApp: App {
         }
 
         CommandMenu("Setup") {
-            Button("Install") { pane = .status; Task { await status.requestInstall() } }
+            Button("Install") { pane = .status; status.requestInstall(asking: menuReinstall) } // fork: asks when already installed [Claude Opus 5.6, 2026-12-23]
                 .keyboardShortcut("i", modifiers: .command)
                 .disabled(!status.canInstall)
 

@@ -27,6 +27,20 @@ struct ReinstallConfirmTests {
         #expect(started == 1)
     }
 
+    // Breaks if closing the alert swallows the click on Reinstall, or lets it start twice. SwiftUI may close the
+    // alert before or after the button's action. [Claude Opus 5.6, 2026-12-23]
+    @Test("The answered question starts once, also when the alert closed first")
+    func closedFirst() throws {
+        let gate = ReinstallGate()
+        var started = 0
+        gate.ask(ReinstallText.rosettaish()) { started += 1 }
+        let request = try #require(gate.pending)
+        gate.cancel()
+        gate.confirm(request)
+        gate.confirm(request)
+        #expect(started == 1 && gate.pending == nil)
+    }
+
     @Test("Cancel starts nothing and clears the question")
     func cancel() {
         let gate = ReinstallGate()

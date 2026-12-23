@@ -53,6 +53,26 @@ struct ReinstallViewsTests {
         _ = render(.steam, status(installed: [], steam: .notInstalled))
     }
 
+    // Breaks if Cmd-I reinstalls without the question again. Only states that ask or refuse are pressed: in the others
+    // it would really install. [Claude Opus 5.6, 2026-12-23]
+    @Test("The menu's Install asks when Rosetta-ish is already installed, and only then")
+    func menuInstall() {
+        let gate = ReinstallGate()
+        let installed = status(installed: [], steam: .installed(version: "1.0"))
+        #expect(installed.installRepeats)
+        installed.requestInstall(asking: gate)
+        #expect(gate.pending?.prompt == ReinstallText.rosettaish())
+
+        let newer = ReinstallGate()
+        installed.snapshot?.installContent = .newerInstalled
+        installed.requestInstall(asking: newer)
+        #expect(newer.pending == nil)
+
+        #expect(!status(installed: [], steam: .notInstalled).installRepeats)
+        #expect(!status(installed: [], steam: .outdated(deployed: "1.0", bundled: "2.0")).installRepeats)
+        #expect(!SystemStatus().installRepeats)
+    }
+
     @Test("The MetalSharp and Whisky sections build before and after their copy is set up")
     func downloadSections() throws {
         let metal = try #require(MetalSharpInstaller.build), whisky = try #require(WhiskyInstaller.build)

@@ -61,12 +61,12 @@ struct MetalSharpSection: View {
                         prompt: { ReinstallText.metalSharp(version: build.releaseVersion) }
                     ) { Task { await status.downloadMetalSharp(replacingExisting: copy != .notSetUp) } }
                 )
+                .reinstallConfirmation(reinstall) // on the row, as a Section may repeat it for every row [Claude Opus 5.6, 2026-12-23]
                 MacOSWarningRow(build: build) // [Claude Sonnet 5.5, 2026-12-13]
             }
         } header: {
             Text("MetalSharp Wine (free, no Rosetta)")
         }
-        .reinstallConfirmation(reinstall)
     }
 
     private func buildSize(_ build: String) -> String? { forkBuildSize(build, status: status) }
@@ -139,12 +139,12 @@ struct WhiskySection: View {
                         prompt: { ReinstallText.whisky(version: build.releaseVersion) }
                     ) { Task { await status.downloadWhisky(replacingExisting: copy != .notSetUp) } }
                 )
+                .reinstallConfirmation(reinstall) // on the row, as a Section may repeat it for every row [Claude Opus 5.6, 2026-12-23]
                 MacOSWarningRow(build: build) // [Claude Sonnet 5.5, 2026-12-13]
             }
         } header: {
             Text("Whisky Wine (free, needs Rosetta)")
         }
-        .reinstallConfirmation(reinstall)
     }
 }
 

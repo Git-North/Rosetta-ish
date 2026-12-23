@@ -26,7 +26,7 @@ enum ReinstallText {
     static func rosettaish() -> ReinstallPrompt {
         ReinstallPrompt(
             title: String(localized: "Reinstall Rosetta-ish into Steam?"),
-            message: String(localized: "It already looks installed. This puts the files from this app back into Steam and closes Steam if it is running. Nothing is downloaded.")
+            message: String(localized: "It already looks installed. This puts the files from this app back into Steam, and closes Steam first if any of them need replacing. Nothing is downloaded.")
                 + " " + staysLine,
             button: String(localized: "Reinstall"))
     }
@@ -84,15 +84,23 @@ final class ReinstallGate {
     }
 
     private(set) var pending: Request?
+    private var started: UUID?
 
     func ask(_ prompt: ReinstallPrompt, start: @escaping @MainActor () -> Void) {
         pending = Request(prompt: prompt, start: start)
     }
 
-    /// Clears the question first, then starts: a second click on Yes cannot start it twice.
     func confirm() {
-        guard let request = pending else { return }
-        pending = nil
+        if let request = pending { confirm(request) }
+    }
+
+    /// Starts the question the user answered, once: a second click on Yes does nothing. Why it takes the request
+    /// and not `pending`: SwiftUI may close the alert, which clears `pending`, before the button's action runs.
+    /// [Claude Opus 5.6, 2026-12-23]
+    func confirm(_ request: Request) {
+        guard started != request.id else { return }
+        started = request.id
+        if pending?.id == request.id { pending = nil }
         request.start()
     }
 
@@ -115,25 +123,43 @@ final class ReinstallGate {
     }
 }
 
+extension SystemStatus {
+    /// Whether an install would only repeat a complete one; the same test as the row that shows "Installed".
+    /// [Claude Opus 5.6, 2026-12-23]
+    var installRepeats: Bool {
+        guard let snapshot, case .installed = snapshot.steam else { return false }
+        return snapshot.payload.isSteamComplete
+    }
+
+    /// The Setup menu's Install (Cmd-I): asks like the Reinstall button when Rosetta-ish is already installed. Why:
+    /// the menu item is always there, so it went around the question. [Claude Opus 5.6, 2026-12-23]
+    func requestInstall(asking gate: ReinstallGate) {
+        guard canInstall else { return }
+        gate.press(asks: installRepeats, prompt: ReinstallText.rosettaish()) { Task { await self.requestInstall() } }
+    }
+}
+
 extension View {
-    /// Shows the gate's question as a sheet-style alert. Cancel carries Return and Escape; the Reinstall button
-    /// has no shortcut, so a stray Return cannot start a download. Why .alert and not .confirmationDialog: the
-    /// message stays visible and Cancel can be the default. Untested on screen, by the no-sound rule of the
-    /// night it was written. [Claude Sonnet 5.5, 2026-12-23]
+    /// Shows the gate's question as a sheet-style alert. Cancel carries Return and the Reinstall button has no
+    /// shortcut, so a stray Return cannot start a download. Whether Escape still cancels too is not known: the
+    /// Return shortcut may take its place. Why .alert and not .confirmationDialog: the message stays visible and
+    /// Cancel can be the default. Put it on one row or a whole screen, not on a Section, which may repeat it for
+    /// every row. Untested on screen, by the no-sound rule of the night it was written. [Claude Opus 5.6, 2026-12-23]
     func reinstallConfirmation(_ gate: ReinstallGate) -> some View {
         alert(
             gate.pending?.prompt.title ?? "",
             isPresented: Binding(
                 get: { gate.pending != nil },
-                // A no-op on purpose: the buttons clear the question themselves. Why: if SwiftUI set this to false
-                // before the Reinstall button's action ran, cancelling here would swallow the click.
-                set: { _ in }
+                // However the alert closes, the question is gone. Why: one left behind would keep this true, and the
+                // next question would never show. The Reinstall button brings its own request, so it still starts.
+                // [Claude Opus 5.6, 2026-12-23]
+                set: { if !$0 { gate.cancel() } }
             ),
             presenting: gate.pending
         ) { request in
             Button(String(localized: "Cancel"), role: .cancel) { gate.cancel() }
                 .keyboardShortcut(.defaultAction)
-            Button(request.prompt.button) { gate.confirm() }
+            Button(request.prompt.button) { gate.confirm(request) }
         } message: { request in
             Text(request.prompt.message)
         }
