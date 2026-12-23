@@ -198,7 +198,8 @@ struct StatusView: View {
             HighballLicenceSheet(mode: mode, licence: Self.d3dmetalLicence) { choice in
                 switch mode {
                 case .download:
-                    Task { await status.downloadHighballEngine(acceptD3DMetal: choice == .accept) }
+                    // fork: the engine is always downloaded without D3DMetal's licence; the import accepts it, see Fork/HighballD3DMetal.swift [Claude Sonnet 5.5, 2026-12-23]
+                    Task { await status.downloadHighballEngine(acceptD3DMetal: false) }
                 case .enable(let engine):
                     if choice == .accept { Task { await status.enableD3DMetal(engine) } }
                 }
@@ -787,7 +788,7 @@ struct StatusView: View {
                                      prompt: { ReinstallText.highball(name: engine.displayName) }) {
                 Task { await status.setUpHighball(engine, replacingExisting: copy == .ready) }
             },
-            menu: (engine.d3dmetalAccepted ? [] : [StatusAction(
+            menu: (engine.d3dmetalAccepted || !HighballD3DMetal.offersEnable ? [] : [StatusAction( // fork: Enable D3DMetal is hidden, see Fork/HighballD3DMetal.swift [Claude Sonnet 5.5, 2026-12-23]
                 label: String(localized: "Enable D3DMetal\u{2026}"),
                 help: String(localized: "Accept Apple's licence so games can use D3DMetal."),
                 isEnabled: status.canInstall

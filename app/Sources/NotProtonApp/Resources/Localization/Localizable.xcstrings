@@ -1205,30 +1205,30 @@
         }
       }
     },
-    "%@ uses the imported D3DMetal." : {
+    "%@ uses D3DMetal %@, imported from Apple." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%@ uses the imported D3DMetal."
+            "value" : "%@ uses D3DMetal %@, imported from Apple."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%@ uses the imported D3DMetal."
+            "value" : "%@ uses D3DMetal %@, imported from Apple."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%@ uses the imported D3DMetal."
+            "value" : "%@ uses D3DMetal %@, imported from Apple."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%@ uses the imported D3DMetal."
+            "value" : "%@ uses D3DMetal %@, imported from Apple."
           }
         }
       }
@@ -1636,58 +1636,58 @@
         }
       }
     },
-    "%@: Apple's licence is not accepted for this engine yet (Enable D3DMetal), so it keeps its own copy." : {
+    "%@: D3DMetal %@" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%@: Apple's licence is not accepted for this engine yet (Enable D3DMetal), so it keeps its own copy."
+            "value" : "%@: D3DMetal %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%@: Apple's licence is not accepted for this engine yet (Enable D3DMetal), so it keeps its own copy."
+            "value" : "%@: D3DMetal %@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%@: Apple's licence is not accepted for this engine yet (Enable D3DMetal), so it keeps its own copy."
+            "value" : "%@: D3DMetal %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%@: Apple's licence is not accepted for this engine yet (Enable D3DMetal), so it keeps its own copy."
+            "value" : "%@: D3DMetal %@"
           }
         }
       }
     },
-    "%@: uses the imported D3DMetal." : {
+    "%@: none, import a %lld.x release" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%@: uses the imported D3DMetal."
+            "value" : "%@: none, import a %lld.x release"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%@: uses the imported D3DMetal."
+            "value" : "%@: none, import a %lld.x release"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%@: uses the imported D3DMetal."
+            "value" : "%@: none, import a %lld.x release"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%@: uses the imported D3DMetal."
+            "value" : "%@: none, import a %lld.x release"
           }
         }
       }
@@ -2618,34 +2618,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "接受 Apple 许可协议，以便游戏使用 D3DMetal。"
-          }
-        }
-      }
-    },
-    "Accept and Download" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Accept and Download"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Accept and Download"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Accept and Download"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接受并下载"
           }
         }
       }
@@ -6131,34 +6103,6 @@
         }
       }
     },
-    "D3DMetal %@ is in use." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "D3DMetal %@ is in use."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "D3DMetal %@ is in use."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "D3DMetal %@ is in use."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "D3DMetal %@ is in use."
-          }
-        }
-      }
-    },
     "D3DMetal %@ is not kept any more. Import it again." : {
       "localizations" : {
         "de" : {
@@ -7387,34 +7331,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下载 Highball 引擎"
-          }
-        }
-      }
-    },
-    "Download without D3DMetal" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Download without D3DMetal"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Download without D3DMetal"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Download without D3DMetal"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载但不启用 D3DMetal"
           }
         }
       }
@@ -8909,34 +8825,6 @@
         }
       }
     },
-    "Imported: D3DMetal %@ from %@. Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Imported: D3DMetal %@ from %@. Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Imported: D3DMetal %@ from %@. Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Imported: D3DMetal %@ from %@. Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Imported: D3DMetal %@ from %@. Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version."
-          }
-        }
-      }
-    },
     "Importing…" : {
       "localizations" : {
         "de" : {
@@ -9493,6 +9381,62 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "It already looks installed. This puts the files from this app back into Steam, and closes Steam first if any of them need replacing. Nothing is downloaded."
+          }
+        }
+      }
+    },
+    "It needs D3DMetal %lld.x and you imported %@, so it keeps its own %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It needs D3DMetal %lld.x and you imported %@, so it keeps its own %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It needs D3DMetal %lld.x and you imported %@, so it keeps its own %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It needs D3DMetal %lld.x and you imported %@, so it keeps its own %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It needs D3DMetal %lld.x and you imported %@, so it keeps its own %@."
+          }
+        }
+      }
+    },
+    "It needs D3DMetal %lld.x and you imported %@, so its games have no D3DMetal. Import a %lld.x release too; Rosetta-ish keeps both." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It needs D3DMetal %lld.x and you imported %@, so its games have no D3DMetal. Import a %lld.x release too; Rosetta-ish keeps both."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It needs D3DMetal %lld.x and you imported %@, so its games have no D3DMetal. Import a %lld.x release too; Rosetta-ish keeps both."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It needs D3DMetal %lld.x and you imported %@, so its games have no D3DMetal. Import a %lld.x release too; Rosetta-ish keeps both."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It needs D3DMetal %lld.x and you imported %@, so its games have no D3DMetal. Import a %lld.x release too; Rosetta-ish keeps both."
           }
         }
       }
@@ -12297,30 +12241,30 @@
         }
       }
     },
-    "Pick another imported version. Whisky Wine and Highball engines of the same major version switch with it; others keep their own." : {
+    "Pick another imported version for Whisky Wine. Highball engines don't change with it: each uses the newest import made for it." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Pick another imported version. Whisky Wine and Highball engines of the same major version switch with it; others keep their own."
+            "value" : "Pick another imported version for Whisky Wine. Highball engines don't change with it: each uses the newest import made for it."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Pick another imported version. Whisky Wine and Highball engines of the same major version switch with it; others keep their own."
+            "value" : "Pick another imported version for Whisky Wine. Highball engines don't change with it: each uses the newest import made for it."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Pick another imported version. Whisky Wine and Highball engines of the same major version switch with it; others keep their own."
+            "value" : "Pick another imported version for Whisky Wine. Highball engines don't change with it: each uses the newest import made for it."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Pick another imported version. Whisky Wine and Highball engines of the same major version switch with it; others keep their own."
+            "value" : "Pick another imported version for Whisky Wine. Highball engines don't change with it: each uses the newest import made for it."
           }
         }
       }
@@ -13329,6 +13273,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已重建“%@”的游戏容器。原容器保存在 %@。请先进入游戏确认存档正常，再删除备份以释放空间。"
+          }
+        }
+      }
+    },
+    "Record Apple's licence" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Record Apple's licence"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Record Apple's licence"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Record Apple's licence"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Record Apple's licence"
           }
         }
       }
@@ -14680,30 +14652,30 @@
         }
       }
     },
-    "Rosetta-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start." : {
+    "Rosetta-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, is left out: it comes only from the copy you import from Apple under Add-ons. Until you import it, games use DXMT or DXVK and DirectX 12-only games will not start." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Rosetta-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start."
+            "value" : "Rosetta-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, is left out: it comes only from the copy you import from Apple under Add-ons. Until you import it, games use DXMT or DXVK and DirectX 12-only games will not start."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Rosetta-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start."
+            "value" : "Rosetta-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, is left out: it comes only from the copy you import from Apple under Add-ons. Until you import it, games use DXMT or DXVK and DirectX 12-only games will not start."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Rosetta-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start."
+            "value" : "Rosetta-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, is left out: it comes only from the copy you import from Apple under Add-ons. Until you import it, games use DXMT or DXVK and DirectX 12-only games will not start."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rosetta-ish 会使用 Highball 自己的安装程序，从 Highball 在 GitHub 上的发布页下载其免费的 Wine 引擎（%@）到 Highball 的文件夹。Apple 的 DirectX 12 转换层 D3DMetal 随之附带，仅在您接受下方 Apple 许可协议后才会使用。若不接受，游戏将使用 DXMT 或 DXVK，仅支持 DirectX 12 的游戏将无法启动。"
+            "state" : "new",
+            "value" : "Rosetta-ish downloads Highball's free Wine engine (%@) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, is left out: it comes only from the copy you import from Apple under Add-ons. Until you import it, games use DXMT or DXVK and DirectX 12-only games will not start."
           }
         }
       }
@@ -18301,6 +18273,34 @@
         }
       }
     },
+    "The engine brought its own D3DMetal, so it keeps that copy." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The engine brought its own D3DMetal, so it keeps that copy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The engine brought its own D3DMetal, so it keeps that copy."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The engine brought its own D3DMetal, so it keeps that copy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The engine brought its own D3DMetal, so it keeps that copy."
+          }
+        }
+      }
+    },
     "The engine downloaded, but Rosetta-ish cannot use it. Open Rosetta-ish's log for details." : {
       "localizations" : {
         "de" : {
@@ -18325,62 +18325,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "引擎已下载，但 Rosetta-ish 无法使用它。请查看 Rosetta-ish 的日志了解详情。"
-          }
-        }
-      }
-    },
-    "The engine has no D3DMetal of its own to compare with." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The engine has no D3DMetal of its own to compare with."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The engine has no D3DMetal of its own to compare with."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The engine has no D3DMetal of its own to compare with."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The engine has no D3DMetal of its own to compare with."
-          }
-        }
-      }
-    },
-    "The engine's own D3DMetal is %@ and the imported one is %@. Its timestamp shim was made for the engine's own, so it keeps that copy." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The engine's own D3DMetal is %@ and the imported one is %@. Its timestamp shim was made for the engine's own, so it keeps that copy."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The engine's own D3DMetal is %@ and the imported one is %@. Its timestamp shim was made for the engine's own, so it keeps that copy."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The engine's own D3DMetal is %@ and the imported one is %@. Its timestamp shim was made for the engine's own, so it keeps that copy."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The engine's own D3DMetal is %@ and the imported one is %@. Its timestamp shim was made for the engine's own, so it keeps that copy."
           }
         }
       }
@@ -20093,30 +20037,30 @@
         }
       }
     },
-    "Version in use" : {
+    "Version for Whisky Wine" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Version in use"
+            "value" : "Version for Whisky Wine"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Version in use"
+            "value" : "Version for Whisky Wine"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Version in use"
+            "value" : "Version for Whisky Wine"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Version in use"
+            "value" : "Version for Whisky Wine"
           }
         }
       }
@@ -20233,30 +20177,86 @@
         }
       }
     },
-    "Whisky Wine uses any version. Highball engines keep their own D3DMetal unless the major version matches theirs." : {
+    "Whisky Wine uses D3DMetal %@ from %@, through its Graphics choice. Each Highball engine uses the newest import made for it." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Whisky Wine uses any version. Highball engines keep their own D3DMetal unless the major version matches theirs."
+            "value" : "Whisky Wine uses D3DMetal %@ from %@, through its Graphics choice. Each Highball engine uses the newest import made for it."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Whisky Wine uses any version. Highball engines keep their own D3DMetal unless the major version matches theirs."
+            "value" : "Whisky Wine uses D3DMetal %@ from %@, through its Graphics choice. Each Highball engine uses the newest import made for it."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Whisky Wine uses any version. Highball engines keep their own D3DMetal unless the major version matches theirs."
+            "value" : "Whisky Wine uses D3DMetal %@ from %@, through its Graphics choice. Each Highball engine uses the newest import made for it."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Whisky Wine uses any version. Highball engines keep their own D3DMetal unless the major version matches theirs."
+            "value" : "Whisky Wine uses D3DMetal %@ from %@, through its Graphics choice. Each Highball engine uses the newest import made for it."
+          }
+        }
+      }
+    },
+    "Whisky Wine uses D3DMetal %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine uses D3DMetal %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine uses D3DMetal %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine uses D3DMetal %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine uses D3DMetal %@."
+          }
+        }
+      }
+    },
+    "Whisky Wine uses any version, and you pick which. Highball engines take the newest import made for them, marked below. You can import both." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine uses any version, and you pick which. Highball engines take the newest import made for them, marked below. You can import both."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine uses any version, and you pick which. Highball engines take the newest import made for them, marked below. You can import both."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine uses any version, and you pick which. Highball engines take the newest import made for them, marked below. You can import both."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine uses any version, and you pick which. Highball engines take the newest import made for them, marked below. You can import both."
           }
         }
       }
@@ -20285,6 +20285,34 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Whisky Wine: %@"
+          }
+        }
+      }
+    },
+    "Whisky Wine: D3DMetal %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine: D3DMetal %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine: D3DMetal %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine: D3DMetal %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Whisky Wine: D3DMetal %@"
           }
         }
       }

@@ -178,8 +178,8 @@ struct D3DMetalTests {
         try makePayload(in: content, version: "3.1")
         let image = scratch.appending(path: "gptk.dmg")
         try makeImage(from: content, to: image)
-        let store = scratch.appending(path: "store")
-        try D3DMetalImporter.importImage(image, store: store, verify: apple)
+        let library = scratch.appending(path: "library")
+        try D3DMetalImporter.importImage(image, store: library.appending(path: "3.1"), verify: apple)
 
         func engine(_ name: String, version: String) throws -> URL {
             let directory = scratch.appending(path: name)
@@ -190,14 +190,14 @@ struct D3DMetalTests {
             return directory
         }
         let same = try engine("same", version: "3.0")
-        #expect(try D3DMetalStore.stageHighball(engineDirectory: same, store: store) == nil)
+        #expect(try D3DMetalStore.stageHighball(engineDirectory: same, library: library) == nil)
         #expect(FileManager.default.fileExists(atPath: same.appending(path: "renderers/d3dmetal/wine/x86_64-windows/d3d11.dll").path(percentEncoded: false)))
         #expect(FileManager.default.fileExists(atPath: same.appending(path: "frameworks/renderer/d3dmetal/external").path(percentEncoded: false)))
         let link = try FileManager.default.destinationOfSymbolicLink(atPath: same.appending(path: "renderers/d3dmetal/wine/x86_64-unix/d3d11.so").path(percentEncoded: false))
         #expect(link == "../../external/libd3dshared.dylib")
 
         let newer = try engine("newer", version: "4.0b2")
-        let why = try D3DMetalStore.stageHighball(engineDirectory: newer, store: store)
+        let why = try D3DMetalStore.stageHighball(engineDirectory: newer, library: library)
         #expect(why != nil)
         #expect(!FileManager.default.fileExists(atPath: newer.appending(path: "renderers/d3dmetal").path(percentEncoded: false)))
     }
@@ -236,31 +236,27 @@ struct D3DMetalTests {
         #expect(D3DMetalStore.source(in: store)?.version == "3.0")
     }
 
-    // Fails if switching to a version of another major leaves the earlier staged copy in front of Highball's
-    // shim, or if a renderers folder Rosetta-ish did not make is removed. [Claude Opus 5.5, 2026-12-12]
-    @Test("Switching to another major version takes Highball back to its own copy")
-    func highballSwitchBack() throws {
+    // Fails if a version made for another shim goes in, or if a renderers folder Rosetta-ish did not make is removed.
+    // [Claude Opus 5.6, 2026-12-23]
+    @Test("With only another major version imported, Highball uses its own copy, and a folder of someone else's stays")
+    func highballKeepsItsOwn() throws {
         let scratch = try scratchDirectory("d3dm-switch")
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let store = scratch.appending(path: "store")
-        try importFake("3.1", into: store, scratch: scratch)
+        let library = scratch.appending(path: "library")
+        try importFake("4.0", into: library.appending(path: "4.0"), scratch: scratch)
         let engine = scratch.appending(path: "engine")
         let own = engine.appending(path: "frameworks/renderer/d3dmetal/external/D3DMetal.framework/Versions/A/Resources")
         try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
         try PropertyListSerialization.data(fromPropertyList: ["CFBundleShortVersionString": "3.0"], format: .xml, options: 0)
             .write(to: own.appending(path: "Info.plist"))
         let staged = engine.appending(path: "renderers/d3dmetal")
-        #expect(try D3DMetalStore.stageHighball(engineDirectory: engine, store: store) == nil)
-        #expect(FileManager.default.fileExists(atPath: staged.path(percentEncoded: false)))
-
-        try importFake("4.0", into: store, scratch: scratch)
-        #expect(try D3DMetalStore.stageHighball(engineDirectory: engine, store: store) != nil)
+        #expect(try D3DMetalStore.stageHighball(engineDirectory: engine, library: library)?.contains("3.0") == true)
         #expect(!FileManager.default.fileExists(atPath: staged.path(percentEncoded: false)))
-        #expect(FileManager.default.fileExists(atPath: engine.appending(path: "frameworks/renderer/d3dmetal/external").path(percentEncoded: false)))
+        #expect(D3DMetalStore.versionUsed(byEngine: engine) == "3.0")
 
         // A renderers folder without Rosetta-ish's source.json is someone else's and stays
         try FileManager.default.createDirectory(at: staged, withIntermediateDirectories: true)
-        _ = try D3DMetalStore.stageHighball(engineDirectory: engine, store: store)
+        _ = try D3DMetalStore.stageHighball(engineDirectory: engine, library: library)
         #expect(FileManager.default.fileExists(atPath: staged.path(percentEncoded: false)))
     }
 

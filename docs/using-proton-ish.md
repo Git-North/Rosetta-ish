@@ -5,11 +5,13 @@ The details behind the [setup in the README](../README.md#set-up).
 ## Highball's engine
 
 Proton-ish supports Highball's Wine 11 engines `x64-crossover26.3-r29` (the one it downloads), r35, r33, r31, r27,
-r25 and r19, plus r28 and r26 (with D3DMetal 4 beta 3, macOS 27 only). The engine lives in Highball's standard folder
+r25 and r19, plus r28 and r26 (made for D3DMetal 4, macOS 27 only). The engine lives in Highball's standard folder
 (`~/Library/Application Support/Highball/engines`), whether Proton-ish downloaded it or the Highball app did, so the
-two share it; games use its graphics files from there. Proton-ish never downloads, hosts or modifies D3DMetal on its
-own: it is part of Highball's engine bundle and is only used after you accept Apple's licence, in the download sheet
-or later through the engine row's **Enable D3DMetal…**.
+two share it; games use its graphics files from there. Proton-ish leaves Apple's D3DMetal out when it unpacks an
+engine. You import D3DMetal yourself: **Status → Add-ons → Get D3DMetal from Apple…** opens Apple's download page (you
+need an Apple ID), shows Apple's licence, and copies D3DMetal into each engine it fits. Most engines take D3DMetal 3.x,
+r28 and r26 take 4.x. If you import both, each engine uses the one that fits. An engine that already came
+with a D3DMetal keeps it, and most use a fitting import instead.
 
 If Steam had no default compatibility tool, Highball becomes the default for Windows games (the **Use Highball for
 all Windows games** switch on the Status screen), so a Windows-only game just shows Play.
@@ -22,9 +24,9 @@ all Windows games** switch on the Status screen), so a Windows-only game just sh
 - **Automatic** (default): Highball's choice for the game from its database
   ([highball-db](https://github.com/gauthierpiarrette/highball-db), bundled), otherwise DXMT.
 - **D3DMetal, DXMT, DXVK, WineD3D** in the game's Proton-ish options override it. The list only shows what the engine
-  can run: D3DMetal appears once Apple's licence is accepted. WineD3D is a last resort and renders many games wrongly.
-- **DirectX 12-only games** (no DirectX 11 fallback) go to D3DMetal on Automatic, as in Highball. Without the licence
-  the game stays on DXMT and `rosettaish-run.log` points to **Enable D3DMetal…**.
+  can run: D3DMetal appears once you have imported a version that fits the engine. WineD3D is a last resort and renders many games wrongly.
+- **DirectX 12-only games** (no DirectX 11 fallback) go to D3DMetal on Automatic, as in Highball. Without a
+  D3DMetal it can use, the game stays on DXMT and `rosettaish-run.log` points to the import.
 - Per-game fixes from highball-db apply automatically: variables, DLL overrides and DXVK options at every launch;
   registry values, config files and engine DLLs once per prefix per database version, before the first launch
   (Portal 2's `autoexec.cfg`, Warframe's launcher override). A fix is never undone when a later database drops it;

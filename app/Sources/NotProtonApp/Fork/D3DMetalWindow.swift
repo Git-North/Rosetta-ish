@@ -180,6 +180,8 @@ final class D3DMetalDownload: NSObject {
         Task {
             do {
                 let notes = try await Task.detached { () -> [String] in
+                    // First, as the import takes the place of a copy an older app version did not keep [Claude Opus 5.6, 2026-12-23]
+                    try D3DMetalStore.keepInLibrary()
                     try D3DMetalImporter.importImage(url)
                     // Kept under its version too, for the version menu [Claude Opus 5.5, 2026-12-12]
                     try? D3DMetalStore.keepInLibrary()
@@ -387,7 +389,7 @@ struct D3DMetalWindowView: View {
     private var chooser: some View {
         VStack(alignment: .leading, spacing: 8) {
             versionOption(nil, label: String(localized: "Newest (Apple lists it first)"),
-                          note: String(localized: "Whisky Wine uses any version. Highball engines keep their own D3DMetal unless the major version matches theirs."))
+                          note: String(localized: "Whisky Wine uses any version, and you pick which. Highball engines take the newest import made for them, marked below. You can import both."))
             ForEach(D3DMetalReleases.all) { release in
                 versionOption(release, label: D3DMetalReleases.label(release, majors: highballMajors), note: nil)
             }
@@ -498,6 +500,7 @@ enum D3DMetalWindow {
 struct D3DMetalRows: View {
     @Environment(SystemStatus.self) private var status
     @State private var revision = 0
+    @State private var usage: [String] = [] // which version each program uses [Claude Opus 5.6, 2026-12-23]
 
     var body: some View {
         let _ = revision
@@ -505,7 +508,7 @@ struct D3DMetalRows: View {
         StatusRow(
             title: String(localized: "D3DMetal (from Apple)"),
             value: source.map {
-                String(localized: "Imported: D3DMetal \($0.version) from \($0.dmg). Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version.")
+                String(localized: "Whisky Wine uses D3DMetal \($0.version) from \($0.dmg), through its Graphics choice. Each Highball engine uses the newest import made for it.")
             } ?? String(localized: "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, right here in the app, and accept Apple's licence."),
             tone: source == nil ? .info : .ok,
             secondaryAction: StatusAction(label: String(localized: "Choose a .dmg…")) { D3DMetalWindow.show(choosingFile: true) },
@@ -515,27 +518,31 @@ struct D3DMetalRows: View {
             ) { D3DMetalWindow.show() }
         )
         .onReceive(NotificationCenter.default.publisher(for: .d3dMetalImported)) { _ in revision += 1 }
+        // A copy imported before versions were kept gets listed once. Why on this row: the version row is empty in
+        // that very case, and an empty view may never start its task. Then the versions in use are read, off the main
+        // thread, as finding the engines reads their files. [Claude Opus 5.6, 2026-12-23]
+        .task(id: revision) {
+            if D3DMetalStore.versions().isEmpty, D3DMetalStore.isComplete() {
+                _ = try? await Task.detached { try D3DMetalStore.keepInLibrary() }.value
+            }
+            usage = await Task.detached { D3DMetalStore.usage() }.value
+        }
         MacOSWarningRow(key: "d3dmetal") // macOS range, Fork/MacOSSupport.swift [Claude Sonnet 5.5, 2026-12-13]
         versionRow(current: source?.version)
-            // A copy imported before versions were kept gets listed once [Claude Opus 5.5, 2026-12-12]
-            .task {
-                guard D3DMetalStore.versions().isEmpty, D3DMetalStore.isComplete() else { return }
-                _ = try? await Task.detached { try D3DMetalStore.keepInLibrary() }.value
-                revision += 1
-            }
     }
 
-    // The version menu: every imported Game Porting Toolkit version, and which one the engines use. Picking one
-    // makes it the copy in use and shares it again. [Claude Opus 5.5, 2026-12-12]
+    // The version menu: every imported Game Porting Toolkit version, and which one Whisky uses. Below it, what each
+    // program really uses, as Highball's version is not picked here. [Claude Opus 5.6, 2026-12-23]
     @ViewBuilder
     private func versionRow(current: String?) -> some View {
         let kept = D3DMetalStore.versions()
         if !kept.isEmpty {
             StatusRow(
-                title: String(localized: "Version in use"),
+                title: String(localized: "Version for Whisky Wine"),
                 value: kept.count > 1
-                    ? String(localized: "Pick another imported version. Whisky Wine and Highball engines of the same major version switch with it; others keep their own.")
+                    ? String(localized: "Pick another imported version for Whisky Wine. Highball engines don't change with it: each uses the newest import made for it.")
                     : String(localized: "Import another version from Apple or a .dmg to choose between them here."),
+                detail: usage.isEmpty ? nil : usage.joined(separator: "\n"),
                 menu: kept.map { version in
                     StatusAction(
                         label: version.version == current
@@ -557,7 +564,7 @@ struct D3DMetalRows: View {
 }
 
 extension SystemStatus {
-    // Makes a kept D3DMetal version the one in use and shares it with the engines again, as an import does.
+    // Makes a kept D3DMetal version the one Whisky uses and shares again, as an import does.
     // Under the installation lock like the other steps that change engines. [Claude Opus 5.5, 2026-12-12]
     func useD3DMetal(version: String) async {
         await perform(from: D3DMetalStore.step) { progress in
@@ -569,7 +576,7 @@ extension SystemStatus {
                 return D3DMetalStore.shareEverywhere()
             }.value
             NotificationCenter.default.post(name: .d3dMetalImported, object: nil)
-            return ([String(localized: "D3DMetal \(version) is in use.")] + notes).joined(separator: " ")
+            return ([String(localized: "Whisky Wine uses D3DMetal \(version).")] + notes).joined(separator: " ")
         }
     }
 }
