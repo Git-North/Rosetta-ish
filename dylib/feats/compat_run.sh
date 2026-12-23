@@ -315,6 +315,7 @@ case "$verb" in
         [ -z "$changed" ] || "$lsregister" -f "$runner_app" || true
       fi
       game_name=$("$plistbuddy" -c 'Print :CFBundleName' "$info" 2> /dev/null) || game_name=""
+      game_name=${game_name%"$np_wine_sign"} # fork: the tile gets the plain name, not the menu bar title [Claude Opus 5.6, 2026-12-23]
       np_game_names
       tile="$loader_root/$bundle_name.app"
       if [ "$("$plistbuddy" -c 'Print :CFBundleIdentifier' "$tile/Contents/Info.plist" 2>/dev/null)" != "com.protonish.game.$app_id" ] ||

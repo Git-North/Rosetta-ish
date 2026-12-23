@@ -645,6 +645,8 @@ runner_fixture() (
   np_game_names
   r="$1/runner/lib/wine/x86_64-unix/wine.app/Contents"
   mkdir -p "$r/Resources" "$1/runner/lib/wine/aarch64-unix/wine.app/Contents"
+  # As a launch writes it. Breaks if the tile is named after the menu bar title, Wine sign included. [Claude Opus 5.6, 2026-12-23]
+  np_menu_name="$game_name_xml$np_wine_sign"
   bundle_plist wine "com.protonish.launcher.$3" wine "$games_arg
   <key>LSUIElement</key><true/>" > "$r/Info.plist"
   printf 'game icon' > "$r/Resources/game.icns"
