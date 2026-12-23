@@ -36,6 +36,7 @@ extension SystemStatus {
 struct MetalSharpSection: View {
     let snapshot: StatusSnapshot
     @Environment(SystemStatus.self) private var status
+    @State private var reinstall = ReinstallGate() // [Claude Sonnet 5.5, 2026-12-23]
 
     var body: some View {
         Section {
@@ -53,12 +54,14 @@ struct MetalSharpSection: View {
                     tone: copy == .ready ? .ok : (copy == .notSetUp ? .info : .warning),
                     detail: build.id,
                     trailing: copy == .notSetUp ? nil : buildSize(build.id),
-                    action: StatusAction(
+                    // A Reinstall downloads again, so it asks first; the first Download does not. [Claude Sonnet 5.5, 2026-12-23]
+                    action: reinstall.action(
                         label: copy == .notSetUp ? String(localized: "Download") : String(localized: "Reinstall"),
-                        isProminent: copy != .ready,
-                        isEnabled: status.canInstall
+                        isProminent: copy != .ready, isEnabled: status.canInstall, asks: copy != .notSetUp,
+                        prompt: { ReinstallText.metalSharp(version: build.releaseVersion) }
                     ) { Task { await status.downloadMetalSharp(replacingExisting: copy != .notSetUp) } }
                 )
+                .reinstallConfirmation(reinstall) // on the row, as a Section may repeat it for every row [Claude Opus 5.6, 2026-12-23]
                 MacOSWarningRow(build: build) // [Claude Sonnet 5.5, 2026-12-13]
             }
         } header: {
@@ -111,6 +114,7 @@ extension SystemStatus {
 struct WhiskySection: View {
     let snapshot: StatusSnapshot
     @Environment(SystemStatus.self) private var status
+    @State private var reinstall = ReinstallGate() // [Claude Sonnet 5.5, 2026-12-23]
 
     var body: some View {
         Section {
@@ -128,12 +132,14 @@ struct WhiskySection: View {
                     tone: copy == .ready ? .ok : (copy == .notSetUp ? .info : .warning),
                     detail: build.id,
                     trailing: copy == .notSetUp ? nil : forkBuildSize(build.id, status: status),
-                    action: StatusAction(
+                    // Same as the MetalSharp row. [Claude Sonnet 5.5, 2026-12-23]
+                    action: reinstall.action(
                         label: copy == .notSetUp ? String(localized: "Download") : String(localized: "Reinstall"),
-                        isProminent: copy != .ready,
-                        isEnabled: status.canInstall
+                        isProminent: copy != .ready, isEnabled: status.canInstall, asks: copy != .notSetUp,
+                        prompt: { ReinstallText.whisky(version: build.releaseVersion) }
                     ) { Task { await status.downloadWhisky(replacingExisting: copy != .notSetUp) } }
                 )
+                .reinstallConfirmation(reinstall) // on the row, as a Section may repeat it for every row [Claude Opus 5.6, 2026-12-23]
                 MacOSWarningRow(build: build) // [Claude Sonnet 5.5, 2026-12-13]
             }
         } header: {

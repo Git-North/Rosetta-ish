@@ -167,6 +167,7 @@ struct StatusView: View {
     @Environment(SystemStatus.self) private var status
     @Environment(PrefixesModel.self) private var prefixes
     @State private var licenceSheet: HighballLicenceSheet.Mode?
+    @State private var reinstall = ReinstallGate() // fork: asks before any Reinstall, Fork/ReinstallConfirm.swift [Claude Sonnet 5.5, 2026-12-23]
     // fork: which part the Parchment layout shows; .all is upstream's full list (Fork/ParchmentStatus.swift) [Claude Opus 5.5, 2026-12-12]
     var part: StatusPart = .all
 
@@ -271,6 +272,7 @@ struct StatusView: View {
             )
         }
         .task { if status.snapshot == nil { await status.refresh() } }
+        .reinstallConfirmation(reinstall) // fork [Claude Sonnet 5.5, 2026-12-23]
         .confirmationDialog(
             CrossOverLicense.notActivatedTitle,
             isPresented: asking(.toolUnlicensed),
@@ -538,7 +540,13 @@ struct StatusView: View {
                 StatusRow(
                     title: "Rosetta-ish",
                     value: String(localized: "Installed") + (version.map { " (\($0))" } ?? ""),
-                    tone: .ok
+                    tone: .ok,
+                    // fork: the Reinstall button where Install normally sits; it asks first, see Fork/ReinstallConfirm.swift
+                    // [Claude Sonnet 5.5, 2026-12-23]
+                    action: reinstall.action(label: String(localized: "Reinstall"), help: String(localized: "Install Rosetta-ish into Steam."),
+                                             isEnabled: status.canInstall, asks: true, prompt: ReinstallText.rosettaish) {
+                        Task { await status.requestInstall() }
+                    }
                 )
             } else {
                 StatusRow(
@@ -774,11 +782,11 @@ struct StatusView: View {
             tone: tone,
             detail: engine.id,
             trailing: copy == .notSetUp ? nil : buildSize(build.id),
-            action: StatusAction(
-                label: label,
-                isProminent: copy != .ready,
-                isEnabled: status.canInstall
-            ) { Task { await status.setUpHighball(engine, replacingExisting: copy == .ready) } },
+            // fork: a Reinstall asks first; Set Up and Repair start at once as before, Fork/ReinstallConfirm.swift [Claude Sonnet 5.5, 2026-12-23]
+            action: reinstall.action(label: label, isProminent: copy != .ready, isEnabled: status.canInstall, asks: copy == .ready,
+                                     prompt: { ReinstallText.highball(name: engine.displayName) }) {
+                Task { await status.setUpHighball(engine, replacingExisting: copy == .ready) }
+            },
             menu: (engine.d3dmetalAccepted ? [] : [StatusAction(
                 label: String(localized: "Enable D3DMetal\u{2026}"),
                 help: String(localized: "Accept Apple's licence so games can use D3DMetal."),
@@ -871,11 +879,12 @@ struct StatusView: View {
         var items: [StatusAction] = []
         let install = row.install
         if row.copy == .ready {
-            items.append(StatusAction(
-                label: String(localized: "Reinstall"),
-                help: String(localized: "Copy \(row.title) again."),
-                isEnabled: status.canInstall && row.canSetUp
-            ) { Task { await status.requestCompatibilityTool(from: install, replacingExisting: true) } })
+            // fork: asks first, Fork/ReinstallConfirm.swift [Claude Sonnet 5.5, 2026-12-23]
+            items.append(reinstall.action(label: String(localized: "Reinstall"), help: String(localized: "Copy \(row.title) again."),
+                                          isEnabled: status.canInstall && row.canSetUp, asks: true,
+                                          prompt: { ReinstallText.crossOver(name: row.title) }) {
+                Task { await status.requestCompatibilityTool(from: install, replacingExisting: true) }
+            })
         }
         let shown = install?.bundle
             ?? (row.copy == .none ? nil : SupportPaths.runnerRoot(forBuild: row.buildID))

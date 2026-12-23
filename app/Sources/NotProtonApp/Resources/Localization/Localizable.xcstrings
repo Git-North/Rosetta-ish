@@ -7307,6 +7307,34 @@
         }
       }
     },
+    "Download and Reinstall" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download and Reinstall"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download and Reinstall"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download and Reinstall"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download and Reinstall"
+          }
+        }
+      }
+    },
     "Download missing Valve binaries." : {
       "localizations" : {
         "de" : {
@@ -9437,6 +9465,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在安装…"
+          }
+        }
+      }
+    },
+    "It already looks installed. This puts the files from this app back into Steam, and closes Steam first if any of them need replacing. Nothing is downloaded." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It already looks installed. This puts the files from this app back into Steam, and closes Steam first if any of them need replacing. Nothing is downloaded."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It already looks installed. This puts the files from this app back into Steam, and closes Steam first if any of them need replacing. Nothing is downloaded."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It already looks installed. This puts the files from this app back into Steam, and closes Steam first if any of them need replacing. Nothing is downloaded."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It already looks installed. This puts the files from this app back into Steam, and closes Steam first if any of them need replacing. Nothing is downloaded."
           }
         }
       }
@@ -13413,6 +13469,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新安装"
+          }
+        }
+      }
+    },
+    "Reinstall %@?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reinstall %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reinstall %@?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reinstall %@?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reinstall %@?"
+          }
+        }
+      }
+    },
+    "Reinstall Rosetta-ish into Steam?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reinstall Rosetta-ish into Steam?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reinstall Rosetta-ish into Steam?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reinstall Rosetta-ish into Steam?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reinstall Rosetta-ish into Steam?"
           }
         }
       }
@@ -19001,6 +19113,62 @@
         }
       }
     },
+    "This copies CrossOver again from its app on this Mac and replaces Rosetta-ish's copy. Nothing is downloaded." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This copies CrossOver again from its app on this Mac and replaces Rosetta-ish's copy. Nothing is downloaded."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This copies CrossOver again from its app on this Mac and replaces Rosetta-ish's copy. Nothing is downloaded."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This copies CrossOver again from its app on this Mac and replaces Rosetta-ish's copy. Nothing is downloaded."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This copies CrossOver again from its app on this Mac and replaces Rosetta-ish's copy. Nothing is downloaded."
+          }
+        }
+      }
+    },
+    "This copies the engine again from Highball's folder on this Mac and replaces Rosetta-ish's copy. Nothing is downloaded." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This copies the engine again from Highball's folder on this Mac and replaces Rosetta-ish's copy. Nothing is downloaded."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This copies the engine again from Highball's folder on this Mac and replaces Rosetta-ish's copy. Nothing is downloaded."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This copies the engine again from Highball's folder on this Mac and replaces Rosetta-ish's copy. Nothing is downloaded."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This copies the engine again from Highball's folder on this Mac and replaces Rosetta-ish's copy. Nothing is downloaded."
+          }
+        }
+      }
+    },
     "This copy of Rosetta-ish cannot repair Steam. Please reinstall Rosetta-ish." : {
       "localizations" : {
         "de" : {
@@ -19025,6 +19193,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此 Rosetta-ish 副本无法修复 Steam。请重新安装 Rosetta-ish。"
+          }
+        }
+      }
+    },
+    "This downloads %@ from GitHub (%@) again and replaces Rosetta-ish's copy. It needs about %@ of free space while it unpacks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This downloads %@ from GitHub (%@) again and replaces Rosetta-ish's copy. It needs about %@ of free space while it unpacks."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This downloads %@ from GitHub (%@) again and replaces Rosetta-ish's copy. It needs about %@ of free space while it unpacks."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This downloads %@ from GitHub (%@) again and replaces Rosetta-ish's copy. It needs about %@ of free space while it unpacks."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This downloads %@ from GitHub (%@) again and replaces Rosetta-ish's copy. It needs about %@ of free space while it unpacks."
           }
         }
       }
@@ -20487,6 +20683,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用此工具不会删除游戏存档。"
+          }
+        }
+      }
+    },
+    "Your games and saves stay." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your games and saves stay."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your games and saves stay."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your games and saves stay."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your games and saves stay."
           }
         }
       }
