@@ -9105,6 +9105,34 @@
         }
       }
     },
+    "Install Steam for Mac from store.steampowered.com and open it once. If Steam is in another folder, choose it above." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Install Steam for Mac from store.steampowered.com and open it once. If Steam is in another folder, choose it above."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Install Steam for Mac from store.steampowered.com and open it once. If Steam is in another folder, choose it above."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Install Steam for Mac from store.steampowered.com and open it once. If Steam is in another folder, choose it above."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Install Steam for Mac from store.steampowered.com and open it once. If Steam is in another folder, choose it above."
+          }
+        }
+      }
+    },
     "Installation is blocked. Refresh Status and use the Rosetta-ish app that installed this build." : {
       "localizations" : {
         "de" : {
@@ -9633,6 +9661,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启动日志"
+          }
+        }
+      }
+    },
+    "Lets games with NVIDIA Streamline use DLSS Frame Generation through D3DMetal. For the frame generation switch on Whisky." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Lets games with NVIDIA Streamline use DLSS Frame Generation through D3DMetal. For the frame generation switch on Whisky."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Lets games with NVIDIA Streamline use DLSS Frame Generation through D3DMetal. For the frame generation switch on Whisky."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Lets games with NVIDIA Streamline use DLSS Frame Generation through D3DMetal. For the frame generation switch on Whisky."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Lets games with NVIDIA Streamline use DLSS Frame Generation through D3DMetal. For the frame generation switch on Whisky."
           }
         }
       }
@@ -17993,6 +18049,34 @@
         }
       }
     },
+    "The disk is full. Free up some space and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The disk is full. Free up some space and try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The disk is full. Free up some space and try again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The disk is full. Free up some space and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The disk is full. Free up some space and try again."
+          }
+        }
+      }
+    },
     "The download failed: %@" : {
       "localizations" : {
         "de" : {
@@ -18941,6 +19025,62 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "This drive cannot share data between copies, so a plain backup would take the game's whole prefix every time. With Apple's free Command Line Tools, Rosetta-ish keeps backups in git, which shares unchanged files and compresses them. Without them, each backup is a compressed .tar.xz archive. If you choose archives, Rosetta-ish won't ask again."
+          }
+        }
+      }
+    },
+    "This is an older backup copy, because the newest could not be downloaded. Try Update later." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This is an older backup copy, because the newest could not be downloaded. Try Update later."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This is an older backup copy, because the newest could not be downloaded. Try Update later."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This is an older backup copy, because the newest could not be downloaded. Try Update later."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This is an older backup copy, because the newest could not be downloaded. Try Update later."
+          }
+        }
+      }
+    },
+    "This needs about %@ of free disk space, and only %@ is free. Free up some space and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This needs about %@ of free disk space, and only %@ is free. Free up some space and try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This needs about %@ of free disk space, and only %@ is free. Free up some space and try again."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This needs about %@ of free disk space, and only %@ is free. Free up some space and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This needs about %@ of free disk space, and only %@ is free. Free up some space and try again."
           }
         }
       }
