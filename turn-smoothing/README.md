@@ -32,6 +32,40 @@ Edges the turn reveals:
    the camera direction it was drawn at. Areas seen in the last 250 ms fill revealed
    edges, fading into the stretched edge from 150 ms on.
 
+## Keeping the HUD still
+
+The world turns, the HUD should not. Two methods, picked per frame; no trained model.
+
+1. **Pre-HUD copy (exact)**, `hud_passes.m`. Wraps the Metal calls that show how the
+   final picture is built: render passes (target, load action, draw calls, fragment
+   textures), blits into the drawable, and the present. It finds the final image (the
+   drawable, or the texture blitted into it) and the last pass that overwrites it (the
+   last scene step). Passes after that one, which load the picture and draw over it, are
+   taken as the HUD. Once that structure holds for 3 frames in a row, the next frame's
+   image is copied just before its first HUD pass. The warp turns that copy and lays the
+   newest frame's HUD on top, unmoved. The mask is wherever the final frame differs from
+   the copy. Render passes are never split: a HUD drawn in the same pass as the last
+   scene step gives "no boundary found", and method 2 takes over. So does a final copy
+   made by a shader (scaling or tone mapping), since its colours and size differ.
+2. **Vision mask (fallback)**, `hud_vision.m`. Four times a second, two consecutive
+   frames go to `VNGenerateOpticalFlowRequest` at 640x360. While the camera turns, each
+   cell's flow is compared with the flow the turn predicts:
+   - stays put: HUD;
+   - moves as predicted: world;
+   - moves otherwise, in the same place again and again: HUD that moves on its own.
+
+   Evidence builds up and fades slowly. While the camera is still, `VNRecognizeTextRequest`
+   adds HUD text. Updates are skipped during the menu hold, or when over half the picture
+   ignores the turn. The world behind the HUD was never drawn: it is filled from the
+   history panorama when young, else from the nearest unmasked pixels, as at the edges.
+   Under Rosetta (x86_64) the network flow (revision 2) fails, so revision 1 is used.
+
+`ROSETTAISH_TURNSMOOTHING_LOG_PASSES=1` logs each frame's passes (also with the warp off),
+again whenever the structure changes, and every 300 frames. The log gives pass count,
+targets and sizes, load actions, draw counts and inputs, the final image, and whether a
+HUD boundary was found. It is for checking, game by game, how many games draw their HUD in
+a separate pass.
+
 Ideas from [xPoiler's FrameWarp](https://github.com/xPoiler/Reshade-Asynchronous-Reprojection)
 (GPL-3.0), taken from its README and docs only, no code: learning the
 camera's answer to the mouse from picture motion, a lower-resolution memory of seen
@@ -50,6 +84,14 @@ scenery, and edge pixels as the fallback.
 | `ROSETTAISH_TURNSMOOTHING_LATENCY_MS` | learned | fixed input-to-present latency |
 | `ROSETTAISH_TURNSMOOTHING_LOG` | 1 | stats on stderr every 2 s |
 | `ROSETTAISH_TURNSMOOTHING_DEBUG` | none | file path for learning data |
+| `ROSETTAISH_TURNSMOOTHING_HUD` | auto | `auto` (pre-HUD copy, else Vision), `vision` (Vision only), `off` |
+| `ROSETTAISH_TURNSMOOTHING_LOG_PASSES` | 0 | `1` logs the render passes; works without the warp on |
+| `ROSETTAISH_TURNSMOOTHING_VISION_COMPARE` | 0 | `1` runs Vision even where the pre-HUD copy works, and compares the masks |
+| `ROSETTAISH_TURNSMOOTHING_VISION_BENCH` | 0 | `1` times optical flow per compute device and text recognition, once |
+| `ROSETTAISH_TURNSMOOTHING_VISION_DEVICE` | auto | `gpu`, `cpu` or `ane` instead of Vision's own pick |
+| `ROSETTAISH_TURNSMOOTHING_VISION_SIZE` | 640x360 | picture size for optical flow |
+| `ROSETTAISH_TURNSMOOTHING_VISION_ACCURACY` | medium | `low`, `medium` or `high` |
+| `ROSETTAISH_TURNSMOOTHING_VISION_INTERVAL_MS` | 250 | time between Vision updates |
 
 ## Test app
 
@@ -65,9 +107,19 @@ snapshots to `out/turn-smoothing-snapshots/`. It opens a window, so it needs an 
 awake display: with the session locked, macOS turns the display off about 30 s after
 waking it, and display links stop.
 
+The stand-in game has a HUD (crosshair, a round minimap turning with the camera, text
+changing every second, a see-through panel with a solid health bar). `--hud` sets how it
+is drawn: `separate` (default, its own final pass), `shared` (in the scene's pass),
+`offscreen` (both into a texture blitted to the screen), or `none`. At 25 s the script
+scores the exact and Vision masks against a ground-truth HUD mask. `make turn-smoothing-demo`
+draws it in its own pass and runs Vision alongside. To see the Vision fallback do the
+warp, run the demo with `--hud shared`, injected the same way. `--draws N` adds N
+empty draws per frame, to time the draw-call hooks.
+
 Run it by hand to play with it (`--fps`, `--hfov`, `--gain`, `--latency` set the stand-in
 game): click to capture the mouse, Esc frees it. Keys: `w` warp on/off, `h` history,
-`t` tint, `[` `]` crop, `m` menu mode, `q` quit.
+`t` tint (blue = HUD mask, yellow = filled HUD hole), `[` `]` crop, `m` menu mode,
+`u` HUD drawing mode, `q` quit.
 
 ## Measured (M2 Max, 2560x1440 game, 120 Hz display, 2026-12-22)
 
@@ -84,13 +136,48 @@ game): click to capture the mouse, Esc frees it. Keys: `w` warp on/off, `h` hist
 | Menu detection | 0 false holds while turning; holds during the menu phase |
 | x86_64 slice under Rosetta | same results |
 
+HUD (same machine, with other work running, so times vary between runs):
+
+| What | Result |
+| --- | --- |
+| HUD in its own pass, or offscreen + blit | boundary found, pre-HUD copy armed after 3 frames, exact mask used |
+| HUD in the scene's pass | "no boundary found", Vision mask used |
+| Exact mask vs ground truth | IoU 0.99 (precision 0.99, recall 1.00) |
+| Vision mask vs ground truth (arm64) | IoU 0.54-0.58, precision 0.93-0.98, recall 0.55-0.61 |
+| ... per element | minimap 96-99%, text 12-74%, panel 22-33% (its solid bar), crosshair 0% |
+| Vision mask vs exact mask | IoU 0.53-0.58 (the agreement that stands in for training data) |
+| Vision mask vs ground truth (x86_64, flow revision 1) | IoU 0.37, precision 0.83, recall 0.40 |
+| Optical flow per update (arm64, revision 2) | 34-58 ms wall, 10-24 ms CPU on the calling thread, about 6.4 ms GPU |
+| ... same call repeated in a loop (bench) | 20-35 ms wall, 3-6 ms CPU, 2.4-5.6 ms GPU |
+| ... x86_64, revision 1 | 20 ms wall, 1.8 ms GPU |
+| Text recognition (fast, 1280x720) | 25-58 ms wall, 20-60 ms CPU, once a second at most while still |
+| Exact mask, downscales and comparison per game frame | about +0.25 ms GPU |
+| Warp GPU per refresh with the HUD laid on top | 0.25-0.35 ms average |
+| Draw-call hooks | 5,000 extra draws: 0.185 ms encode CPU without the library, 0.213 ms with it (about 6 ns a draw) |
+
+Vision offers only the GPU for optical flow here (no Neural Engine choice). The automatic
+pick was slower than forcing the GPU in the bench (31-36 ms vs 20-23 ms), but the same in
+real updates. Input size (640x360, 448x320, 224x160) did not change the cost: a sample
+showed the time in Vision's own picture conversion (VideoToolbox pixel transfers), not
+the network. Neural Engine time, if any, is not counted anywhere.
+
 ## Not done or not tested
 
 - Not tried in Wine or Steam, or with any real game. Only the stand-in test app ran.
 - Metal 4 presentation (`MTL4CommandQueue`, D3DMetal 4) and drawables presented
   directly with `-present` are not captured. The overlay shim's Metal 3 bridge may cover
   D3DMetal 4. Untested.
-- The HUD moves with the world: there is no HUD mask.
+- HUD, exact method: the world seen through a see-through panel is shown unturned
+  (the panel's whole area is in the mask). Scene steps drawn with a "load" pass after
+  the last full overwrite (transparent objects, for example) would count as HUD.
+  Render passes on a second queue, compute passes and textures reached only through
+  argument buffers are not followed.
+- HUD, Vision method: thin lines (the crosshair) are never found, because flow smooths over
+  them. See-through panels read as world. Text depends on being still long enough for
+  text recognition. It needs a few seconds of turning to learn. Where the mask misses,
+  that part of the HUD moves with the world, or shows twice. A mask cell is 8 px at
+  2560 wide, so HUD edges are soft.
+- Under Rosetta, Vision's network optical flow fails; the older flow is weaker (IoU 0.37).
 - Absolute pitch starts at 0 when the warp starts. A game that starts looking far up or
   down skews the history panorama and the pitch correction.
 - Learning needs a few seconds of turning, during which nothing is warped.

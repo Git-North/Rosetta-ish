@@ -4,6 +4,9 @@
 // not drawn yet. A pure rotation needs no depth, so this works below every engine
 // (D3DMetal, DXMT, DXVK/MoltenVK all end in a CAMetalLayer drawable). Walking is not warped.
 // Experimental and opt-in: does nothing unless ROSETTAISH_TURNSMOOTHING=1. [Claude Opus 5.5, 2026-12-22]
+// The HUD is kept still on top of the turned world by hud_passes.m (an exact pre-HUD copy
+// where the game draws its HUD in its own final passes) or hud_vision.m (a Vision mask).
+// [Claude Opus 5.5, 2026-12-22]
 //
 // Ideas taken from an existing Windows add-on, credited in README.md. Only its README and
 // docs were read, no code: learning how the camera answers the
@@ -25,6 +28,8 @@
 #import <stdlib.h>
 #import <string.h>
 
+#import "turn_smoothing.h"
+
 #pragma mark - Settings and shared state
 
 // Tunables. Why these numbers: latency in 0.5 ms steps up to 60 ms, because mouse moves
@@ -33,7 +38,6 @@
 // frames; 256x144 luminance is enough for sub-pixel picture motion and costs ~1 ms of CPU;
 // 6 px/degree history is about a quarter of a 1080p frame's density, the
 // same choice as the project credited in README.md. [Claude Opus 5.5, 2026-12-22]
-#define TS_SLOTS 4
 #define LW 256
 #define LH 144
 #define CW (LW / 4)
@@ -47,20 +51,23 @@
 #define TS_DECAY 0.995
 #define TS_PITCH_LIMIT (89.0 * M_PI / 180.0)
 
-static atomic_int ts_enabled;
+atomic_int ts_enabled;
+atomic_int ts_hud_mode = 1;         // shared flags, see turn_smoothing.h [Claude Opus 5.5, 2026-12-22]
+atomic_int ts_tracking;
+atomic_int ts_log_passes;
+atomic_int ts_vision_compare;
 static atomic_int ts_history = 1;
 static atomic_int ts_tint;
 static atomic_int ts_log_stats = 1;
 static double ts_crop = 0.03;
 static double ts_max_age = 0.25;
-static double ts_t0;
+double ts_t0;
 
 // Manual overrides; a negative value means "learn it". [Claude Opus 5.5, 2026-12-22]
 static double ov_hfov = -1, ov_gain_x = -1e9, ov_gain_y = -1e9, ov_latency = -1;
 
 // Logs to stderr, which Rosetta-ish's game logs collect. [Claude Opus 5.5, 2026-12-22]
-__attribute__((format(printf, 1, 2)))
-static void ts_log(const char *fmt, ...)
+void ts_log(const char *fmt, ...)
 {
 	va_list ap;
 	va_start(ap, fmt);
@@ -72,38 +79,58 @@ static void ts_log(const char *fmt, ...)
 }
 
 // Seconds on the same clock as CADisplayLink and Metal's GPU times. [Claude Opus 5.5, 2026-12-22]
-static double now_s(void) { return CACurrentMediaTime(); }
+double ts_now(void) { return CACurrentMediaTime(); }
 
 #pragma mark - Mouse history
 
-// One mouse sample: raw counts plus the camera angles integrated with the gain known then.
-// Why both: learning needs raw counts, the warp needs angles that saturate at the pitch
-// limit like games do. [Claude Opus 5.5, 2026-12-22]
-typedef struct {
-	double t, mx, my, yaw, pitch;
-} mouse_sample;
+// Mouse history (mouse_sample is in turn_smoothing.h): raw counts plus the camera angles
+// integrated with the gain known then. Why both: learning needs raw counts, the warp needs
+// angles that saturate at the pitch limit like games do. [Claude Opus 5.5, 2026-12-22]
 
 static os_unfair_lock mouse_lock = OS_UNFAIR_LOCK_INIT;
 static mouse_sample mouse_ring[TS_MOUSE_RING];
 static uint64_t mouse_count;
 
-// Learned (or overridden) model, read by the display tick and the mouse handler.
-typedef struct {
-	double gx, gy;      // radians per mouse count; 0 = do not warp that axis
-	double hfov;        // horizontal field of view, radians
-	double latency;     // seconds from input sample to present call
-	int active;
-} ts_model;
+// Learned (or overridden) model (ts_model is in turn_smoothing.h), read by the display tick
+// and the mouse handler.
 
 static os_unfair_lock model_lock = OS_UNFAIR_LOCK_INIT;
 static ts_model model = {0, 0, M_PI / 2, 0.008, 0};
 static double hold_until;
+void *ts_game_queue;
+static atomic_int gpu_measuring;
+static os_unfair_lock gpu_measure_lock = OS_UNFAIR_LOCK_INIT;
+static double gpu_measured;
+
+// The hold for menus, for the Vision mask (no learning while the picture ignores the mouse).
+// [Claude Opus 5.5, 2026-12-22]
+int ts_holding(void)
+{
+	return ts_now() < hold_until;
+}
+
+// GPU time of command buffers that are neither the game's nor ours, committed while
+// measuring is on: Vision's own work. Why: the task GPU counter stays 0 on Apple GPUs.
+// [Claude Opus 5.5, 2026-12-22]
+void ts_gpu_measure(int on)
+{
+	atomic_store(&gpu_measuring, on);
+}
+
+double ts_gpu_measured_ms(void)
+{
+	os_unfair_lock_lock(&gpu_measure_lock);
+	double ms = gpu_measured * 1000;
+	gpu_measured = 0;
+	os_unfair_lock_unlock(&gpu_measure_lock);
+	return ms;
+}
 static FILE *debug_file;        // ROSETTAISH_TURNSMOOTHING_DEBUG=<path>: pairs and mouse moves
 static atomic_int holds;
 
 // Copy of the model under its lock; read from the main thread and the learning queue.
 // [Claude Opus 5.5, 2026-12-22]
-static ts_model model_get(void)
+ts_model ts_model_get(void)
 {
 	os_unfair_lock_lock(&model_lock);
 	ts_model m = model;
@@ -115,8 +142,8 @@ static ts_model model_get(void)
 // Runs on the main thread from the event monitor. [Claude Opus 5.5, 2026-12-22]
 static void mouse_moved(double dx, double dy)
 {
-	ts_model m = model_get();
-	double t = now_s();
+	ts_model m = ts_model_get();
+	double t = ts_now();
 
 	os_unfair_lock_lock(&mouse_lock);
 	mouse_sample s = mouse_ring[(mouse_count - 1) % TS_MOUSE_RING];
@@ -134,7 +161,7 @@ static void mouse_moved(double dx, double dy)
 
 // Newest sample at or before t (the oldest kept one if t is older). Scans back from the
 // newest because lookups are at most ~100 ms old. [Claude Opus 5.5, 2026-12-22]
-static mouse_sample mouse_at(double t)
+mouse_sample ts_mouse_at(double t)
 {
 	os_unfair_lock_lock(&mouse_lock);
 	uint64_t n = mouse_count < TS_MOUSE_RING ? mouse_count : TS_MOUSE_RING;
@@ -166,12 +193,12 @@ static id<MTLTexture> slots[TS_SLOTS];
 static uint64_t write_count;
 
 static os_unfair_lock frame_lock = OS_UNFAIR_LOCK_INIT;
-static id<MTLTexture> latest_tex;
+static id<MTLTexture> latest_tex, latest_pre;
 static double latest_t;
 static uint64_t latest_serial;
 
-static id<MTLDevice> ts_device;
-static id<MTLCommandQueue> ts_queue;
+id<MTLDevice> ts_device;
+id<MTLCommandQueue> ts_queue;
 static dispatch_queue_t proc_queue;
 static atomic_uintptr_t warp_layer_id;
 static atomic_uintptr_t game_layer_id;
@@ -184,17 +211,29 @@ static struct {
 } acc, shown;
 static double shown_warp_hz, shown_src_hz, stats_since, log_since;
 
-static void process_frame(id<MTLTexture> tex, double t);
+static void process_frame(id<MTLTexture> tex, id<MTLTexture> pre, double t);
 static void attach_to_layer(CAMetalLayer *layer);
 
+// The slot the next capture will write; the pre-HUD copy goes into the same slot number.
+// [Claude Opus 5.5, 2026-12-22]
+int ts_peek_slot(void)
+{
+	os_unfair_lock_lock(&slot_lock);
+	int i = (int)(write_count % TS_SLOTS);
+	os_unfair_lock_unlock(&slot_lock);
+	return i;
+}
+
 // A game frame finished on the GPU: make it the newest one and queue learning and
-// history work. Runs on Metal's completion thread. [Claude Opus 5.5, 2026-12-22]
-static void frame_done(uint64_t serial, double t, id<MTLTexture> tex, CAMetalLayer *layer)
+// history work. pre is the frame's pre-HUD copy, or nil. Runs on Metal's completion
+// thread. [Claude Opus 5.5, 2026-12-22]
+static void frame_done(uint64_t serial, double t, id<MTLTexture> tex, id<MTLTexture> pre, CAMetalLayer *layer)
 {
 	os_unfair_lock_lock(&frame_lock);
 	if (serial > latest_serial) {
 		latest_serial = serial;
 		latest_tex = tex;
+		latest_pre = pre;
 		latest_t = t;
 	}
 	os_unfair_lock_unlock(&frame_lock);
@@ -206,14 +245,15 @@ static void frame_done(uint64_t serial, double t, id<MTLTexture> tex, CAMetalLay
 	if (layer != nil && (uintptr_t)(__bridge void *)layer != atomic_load(&game_layer_id))
 		dispatch_async(dispatch_get_main_queue(), ^{ attach_to_layer(layer); });
 
-	dispatch_async(proc_queue, ^{ process_frame(tex, t); });
+	dispatch_async(proc_queue, ^{ process_frame(tex, pre, t); });
 }
 
 // Copies the drawable into a private slot inside the game's own command buffer, right
 // before it commits. Why here and not at presentDrawable:: a game may call presentDrawable:
 // before it encodes the pass that draws the frame; at commit every encoder has ended, so
-// the copy is ordered after all of the game's drawing. [Claude Opus 5.5, 2026-12-22]
-static void capture(id<MTLCommandBuffer> buffer, id<CAMetalDrawable> drawable)
+// the copy is ordered after all of the game's drawing. info says whether the pass tracker
+// took a pre-HUD copy for this frame, into the same slot number. [Claude Opus 5.5, 2026-12-22]
+static void capture(id<MTLCommandBuffer> buffer, id<CAMetalDrawable> drawable, ts_pre_info info)
 {
 	static int fb_only_logged;
 	id<MTLTexture> src = drawable.texture;
@@ -246,16 +286,21 @@ static void capture(id<MTLCommandBuffer> buffer, id<CAMetalDrawable> drawable)
 	os_unfair_lock_unlock(&slot_lock);
 	if (dst == nil)
 		return;
+	id<MTLTexture> pre = info.has_pre && info.slot == index ? ts_passes_pre_texture(index) : nil;
+	if (pre != nil && (pre.width != w || pre.height != h || pre.pixelFormat != fmt))
+		pre = nil;
 
+	ts_own_encoding = 1;
 	id<MTLBlitCommandEncoder> blit = [buffer blitCommandEncoder];
 	[blit copyFromTexture:src toTexture:dst];
 	[blit endEncoding];
+	ts_own_encoding = 0;
 
-	double t = now_s();
+	double t = ts_now();
 	__weak CAMetalLayer *weak_layer = drawable.layer;
 	[buffer addCompletedHandler:^(id<MTLCommandBuffer> done) {
 		if (done.status == MTLCommandBufferStatusCompleted)
-			frame_done(serial, t, dst, weak_layer);
+			frame_done(serial, t, dst, pre, weak_layer);
 	}];
 }
 
@@ -276,7 +321,7 @@ static next_drawable_fn next_next_drawable;
 // Our own warp layer is skipped. [Claude Opus 5.5, 2026-12-22]
 static void note_present(id buffer, id drawable)
 {
-	if (!atomic_load(&ts_enabled) || drawable == nil)
+	if ((!atomic_load(&ts_enabled) && !atomic_load(&ts_tracking)) || drawable == nil)
 		return;
 	if ((uintptr_t)(__bridge void *)[(id<CAMetalDrawable>)drawable layer] == atomic_load(&warp_layer_id))
 		return;
@@ -305,17 +350,30 @@ static void hook_present_after(id buffer, SEL sel, id drawable, CFTimeInterval d
 
 static void hook_commit(id buffer, SEL sel)
 {
+	if (atomic_load(&gpu_measuring)) {
+		id<MTLCommandBuffer> cb = buffer;
+		void *q = (__bridge void *)cb.commandQueue;
+		if (q != (__bridge void *)ts_queue && q != ts_game_queue)
+			[cb addCompletedHandler:^(id<MTLCommandBuffer> done) {
+				os_unfair_lock_lock(&gpu_measure_lock);
+				gpu_measured += done.GPUEndTime - done.GPUStartTime;
+				os_unfair_lock_unlock(&gpu_measure_lock);
+			}];
+	}
 	id drawable = objc_getAssociatedObject(buffer, &present_key);
 	if (drawable != nil) {
 		objc_setAssociatedObject(buffer, &present_key, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-		capture(buffer, drawable);
+		ts_game_queue = (__bridge void *)[(id<MTLCommandBuffer>)buffer commandQueue];
+		ts_pre_info info = ts_passes_frame_end([(id<CAMetalDrawable>)drawable texture]);
+		if (atomic_load(&ts_enabled))
+			capture(buffer, drawable, info);
 	}
 	next_commit(buffer, sel);
 }
 
 // Replaces a method where it is defined. Same approach as overlay_shim.m's interpose(), so
 // hooks from either library chain through each other. [Claude Opus 5.5, 2026-12-22]
-static int interpose(Class target, const char *name, IMP replacement, IMP *previous)
+int ts_interpose(Class target, const char *name, IMP replacement, IMP *previous)
 {
 	Method m = target ? class_getInstanceMethod(target, sel_registerName(name)) : NULL;
 	if (m == NULL)
@@ -336,32 +394,42 @@ static void ensure_buffer_hooks(id<MTLDevice> device)
 		ts_queue = [device newCommandQueue];
 		ts_queue.label = @"turn_smoothing";
 		Class cls = object_getClass([ts_queue commandBuffer]);
-		int n = interpose(cls, "presentDrawable:", (IMP)hook_present, (IMP *)&next_present);
-		n += interpose(cls, "presentDrawable:atTime:", (IMP)hook_present_at, (IMP *)&next_present_at);
-		n += interpose(cls, "presentDrawable:afterMinimumDuration:", (IMP)hook_present_after,
+		int n = ts_interpose(cls, "presentDrawable:", (IMP)hook_present, (IMP *)&next_present);
+		n += ts_interpose(cls, "presentDrawable:atTime:", (IMP)hook_present_at, (IMP *)&next_present_at);
+		n += ts_interpose(cls, "presentDrawable:afterMinimumDuration:", (IMP)hook_present_after,
 		               (IMP *)&next_present_after);
-		n += interpose(cls, "commit", (IMP)hook_commit, (IMP *)&next_commit);
+		n += ts_interpose(cls, "commit", (IMP)hook_commit, (IMP *)&next_commit);
 		ts_log("command buffer class %s, %d of 4 methods hooked", class_getName(cls), n);
+		if (atomic_load(&ts_tracking))
+			ts_passes_install(device, cls);
 	});
 }
 
 static void setup_main_thread(void);
 
 // Every drawable the game asks for: make it copyable (framebufferOnly = NO) and install
-// the command buffer hooks for the layer's device. [Claude Opus 5.5, 2026-12-22]
+// the command buffer hooks for the layer's device. With only pass logging on, the layer
+// is left as it is and the drawable's texture is noted for the pass tracker.
+// [Claude Opus 5.5, 2026-12-22]
 static id hook_next_drawable(id self, SEL sel)
 {
-	if (atomic_load(&ts_enabled) && (uintptr_t)(__bridge void *)self != atomic_load(&warp_layer_id)) {
-		CAMetalLayer *layer = self;
-		if (layer.framebufferOnly)
-			layer.framebufferOnly = NO;
-		if (layer.device != nil) {
-			ensure_buffer_hooks(layer.device);
+	int enabled = atomic_load(&ts_enabled), tracking = atomic_load(&ts_tracking);
+	if (!(enabled || tracking) || (uintptr_t)(__bridge void *)self == atomic_load(&warp_layer_id))
+		return next_next_drawable(self, sel);
+	CAMetalLayer *layer = self;
+	if (enabled && layer.framebufferOnly)
+		layer.framebufferOnly = NO;
+	if (layer.device != nil) {
+		ensure_buffer_hooks(layer.device);
+		if (enabled) {
 			static dispatch_once_t once;
 			dispatch_once(&once, ^{ dispatch_async(dispatch_get_main_queue(), ^{ setup_main_thread(); }); });
 		}
 	}
-	return next_next_drawable(self, sel);
+	id<CAMetalDrawable> drawable = next_next_drawable(self, sel);
+	if (tracking && drawable != nil)
+		ts_passes_note_drawable(drawable.texture);
+	return drawable;
 }
 
 #pragma mark - GPU programs
@@ -387,6 +455,8 @@ struct WarpU {
 	float fadeStart;
 	uint history;
 	uint tint;
+	uint hudMode;      // 0 none, 1 exact mask (src is the pre-HUD copy), 2 Vision mask
+	float2 maskSize;
 };
 
 struct PanoU {
@@ -397,7 +467,12 @@ struct PanoU {
 	uint2 count;
 	float focal;
 	float time;
+	uint useMask;      // skip texels under the Vision HUD mask
 };
+
+constant float2 dirs[8] = {float2(1, 0), float2(-1, 0), float2(0, 1), float2(0, -1),
+                           float2(0.7071, 0.7071), float2(-0.7071, 0.7071), float2(0.7071, -0.7071),
+                           float2(-0.7071, -0.7071)};
 
 struct VOut { float4 pos [[position]]; float2 uv; };
 
@@ -411,12 +486,54 @@ vertex VOut ts_vs(uint vid [[vertex_id]])
 	return o;
 }
 
+// History panorama at a world direction: colour, and in .a how young it is (1 = fresh,
+// 0 = older than maxAge or never seen).
+static float4 history_at(float3 world, constant WarpU &u, texture2d<float> pano, texture2d<float> panoT)
+{
+	float yaw = atan2(world.x, world.z);
+	float pitch = asin(clamp(world.y, -1.0, 1.0));
+	float2 puv = float2(yaw / (2.0 * M_PI_F) + 0.5, 0.5 - pitch / M_PI_F);
+	uint2 tp = uint2(min(fract(puv.x) * u.panoSize.x, u.panoSize.x - 1.0),
+	                 min(clamp(puv.y, 0.0, 1.0) * u.panoSize.y, u.panoSize.y - 1.0));
+	float t = panoT.read(tp).r;
+	float w = t > 0.0 ? 1.0 - smoothstep(u.fadeStart, u.maxAge, u.now - t) : 0.0;
+	return float4(w > 0.0 ? pano.sample(panoS, puv).rgb : float3(0.0), w);
+}
+
+// World behind a HUD element that the Vision mask cut out of the source frame: the nearest
+// unmasked pixels in 8 directions (1 to 64 mask cells away), weighted by closeness, the
+// same idea as the stretched edges.
+static float4 fill_hud_hole(texture2d<float> src, texture2d<float> mask, float2 fuv, float2 cell)
+{
+	float4 acc = 0.0;
+	float wsum = 0.0;
+	for (int d = 0; d < 8; d++) {
+		float dist = 1.0;
+		for (int k = 0; k < 7; k++, dist *= 2.0) {
+			float2 p = fuv + dirs[d] * dist * cell;
+			if (any(p < 0.0) || any(p > 1.0))
+				break;
+			if (mask.sample(lin, p).r < 0.25) {
+				acc += src.sample(lin, p) / dist;
+				wsum += 1.0 / dist;
+				break;
+			}
+		}
+	}
+	return wsum > 0.0 ? acc / wsum : src.sample(lin, fuv);
+}
+
 // Rotates the newest game frame to the current camera; areas outside it come from the
-// history panorama while it is young, else from blurred, stretched edge pixels.
+// history panorama while it is young, else from blurred, stretched edge pixels. With a HUD
+// mask, the newest frame's HUD is laid on top unmoved (at its own screen place, outside the
+// crop zoom). With the exact mask src is the pre-HUD copy, so the world has no HUD in it;
+// with the Vision mask the HUD is cut out of the world and filled like an edge.
 fragment float4 ts_warp(VOut in [[stage_in]], constant WarpU &u [[buffer(0)]],
                         texture2d<float> src [[texture(0)]],
                         texture2d<float> pano [[texture(1)]],
-                        texture2d<float> panoT [[texture(2)]])
+                        texture2d<float> panoT [[texture(2)]],
+                        texture2d<float> fin [[texture(3)]],
+                        texture2d<float> mask [[texture(4)]])
 {
 	float2 px = (in.uv - 0.5) * u.srcSize * u.crop;
 	float3 ray = normalize(float3(px.x, -px.y, u.focal));
@@ -425,33 +542,43 @@ fragment float4 ts_warp(VOut in [[stage_in]], constant WarpU &u [[buffer(0)]],
 	bool front = fc.z > 1e-4;
 	float2 fuv = front ? float2(fc.x, -fc.y) / fc.z * u.focal / u.srcSize + 0.5
 	                   : float2(fc.x, -fc.y) * 1e4 + 0.5;
-	if (front && all(fuv >= 0.0) && all(fuv <= 1.0))
-		return src.sample(lin, fuv);
-
-	float2 cuv = clamp(fuv, 0.0, 1.0);
-	float outPx = min(length((fuv - cuv) * u.srcSize), 1e5);
-	float2 texel = min(1.5 + outPx * 0.08, 12.0) / u.srcSize;
-	float4 col = 0.0;
-	for (int j = -1; j <= 1; j++)
-		for (int i = -1; i <= 1; i++)
-			col += src.sample(lin, clamp(cuv + float2(i, j) * texel, 0.0, 1.0));
-	col /= 9.0;
-
-	float wHist = 0.0;
-	if (u.history != 0) {
-		float yaw = atan2(world.x, world.z);
-		float pitch = asin(clamp(world.y, -1.0, 1.0));
-		float2 puv = float2(yaw / (2.0 * M_PI_F) + 0.5, 0.5 - pitch / M_PI_F);
-		uint2 tp = uint2(min(fract(puv.x) * u.panoSize.x, u.panoSize.x - 1.0),
-		                 min(clamp(puv.y, 0.0, 1.0) * u.panoSize.y, u.panoSize.y - 1.0));
-		float t = panoT.read(tp).r;
-		if (t > 0.0)
-			wHist = 1.0 - smoothstep(u.fadeStart, u.maxAge, u.now - t);
-		if (wHist > 0.0)
-			col = mix(col, float4(pano.sample(panoS, puv).rgb, 1.0), wHist);
+	float4 col;
+	float wHist = 0.0, hole = 0.0;
+	if (front && all(fuv >= 0.0) && all(fuv <= 1.0)) {
+		col = src.sample(lin, fuv);
+		if (u.hudMode == 2) {
+			hole = smoothstep(0.25, 0.6, mask.sample(lin, fuv).r);
+			if (hole > 0.0) {
+				float4 h = u.history != 0 ? history_at(world, u, pano, panoT) : float4(0.0);
+				float4 fill = mix(fill_hud_hole(src, mask, fuv, 1.0 / u.maskSize), float4(h.rgb, 1.0), h.a);
+				col = mix(col, fill, hole);
+			}
+		}
+	} else {
+		float2 cuv = clamp(fuv, 0.0, 1.0);
+		float outPx = min(length((fuv - cuv) * u.srcSize), 1e5);
+		float2 texel = min(1.5 + outPx * 0.08, 12.0) / u.srcSize;
+		col = 0.0;
+		for (int j = -1; j <= 1; j++)
+			for (int i = -1; i <= 1; i++)
+				col += src.sample(lin, clamp(cuv + float2(i, j) * texel, 0.0, 1.0));
+		col /= 9.0;
+		if (u.history != 0) {
+			float4 h = history_at(world, u, pano, panoT);
+			wHist = h.a;
+			col = mix(col, float4(h.rgb, 1.0), wHist);
+		}
+		if (u.tint != 0)
+			col.rgb = mix(col.rgb, mix(float3(1.0, 0.2, 0.2), float3(0.2, 1.0, 0.2), wHist), 0.35);
 	}
-	if (u.tint != 0)
-		col.rgb = mix(col.rgb, mix(float3(1.0, 0.2, 0.2), float3(0.2, 1.0, 0.2), wHist), 0.35);
+	if (u.tint != 0 && hole > 0.0)
+		col.rgb = mix(col.rgb, float3(1.0, 0.9, 0.1), 0.35 * hole);
+	if (u.hudMode != 0) {
+		float m = mask.sample(lin, in.uv).r;
+		col = mix(col, fin.sample(lin, in.uv), m);
+		if (u.tint != 0)
+			col.rgb = mix(col.rgb, float3(0.2, 0.4, 1.0), 0.35 * m);
+	}
 	col.a = 1.0;
 	return col;
 }
@@ -460,6 +587,7 @@ fragment float4 ts_warp(VOut in [[stage_in]], constant WarpU &u [[buffer(0)]],
 kernel void ts_pano(constant PanoU &u [[buffer(0)]], texture2d<float> src [[texture(0)]],
                     texture2d<float, access::write> pano [[texture(1)]],
                     texture2d<float, access::write> panoT [[texture(2)]],
+                    texture2d<float> mask [[texture(3)]],
                     uint2 gid [[thread_position_in_grid]])
 {
 	if (any(gid >= u.count))
@@ -477,12 +605,66 @@ kernel void ts_pano(constant PanoU &u [[buffer(0)]], texture2d<float> src [[text
 	float2 uv = float2(c.x, -c.y) / c.z * u.focal / u.srcSize + 0.5;
 	if (any(uv < 0.0) || any(uv > 1.0))
 		return;
+	if (u.useMask != 0 && mask.sample(lin, uv).r > 0.25)
+		return;
 	// four taps a quarter panorama texel apart, so the denser frame does not alias
 	float2 foot = (2.0 * M_PI_F / u.panoSize.x) * u.focal / u.srcSize * 0.25;
 	float4 col = src.sample(lin, uv + float2(-foot.x, -foot.y)) + src.sample(lin, uv + float2(foot.x, -foot.y)) +
 	             src.sample(lin, uv + float2(-foot.x, foot.y)) + src.sample(lin, uv + float2(foot.x, foot.y));
 	pano.write(float4(col.rgb * 0.25, 1.0), uint2(px, py));
 	panoT.write(float4(u.time), uint2(px, py));
+}
+
+// Exact HUD mask at half size: 1 where the final frame differs from the pre-HUD copy in
+// any of the 4x4 full-size pixels around it (a one-pixel dilation), by more than 2/255.
+kernel void ts_hud_exact(texture2d<float> pre [[texture(0)]], texture2d<float> fin [[texture(1)]],
+                         texture2d<float, access::write> out [[texture(2)]], uint2 gid [[thread_position_in_grid]])
+{
+	if (gid.x >= out.get_width() || gid.y >= out.get_height())
+		return;
+	int2 base = int2(gid) * 2 - 1;
+	int2 lim = int2(pre.get_width(), pre.get_height()) - 1;
+	float m = 0.0;
+	for (int j = 0; j < 4; j++)
+		for (int i = 0; i < 4; i++) {
+			uint2 p = uint2(clamp(base + int2(i, j), int2(0), lim));
+			float3 d = abs(fin.read(p).rgb - pre.read(p).rgb);
+			m = max(m, max(d.r, max(d.g, d.b)));
+		}
+	out.write(float4(m > 0.008 ? 1.0 : 0.0), gid);
+}
+
+// Share of each grid cell where the final frame differs from the pre-HUD copy (64 samples),
+// to compare the Vision mask with the exact one.
+kernel void ts_hud_grid(texture2d<float> pre [[texture(0)]], texture2d<float> fin [[texture(1)]],
+                        device float *out [[buffer(0)]], constant uint2 &gs [[buffer(1)]],
+                        uint2 gid [[thread_position_in_grid]])
+{
+	if (any(gid >= gs))
+		return;
+	float2 cell = float2(pre.get_width(), pre.get_height()) / float2(gs);
+	int hits = 0;
+	for (int j = 0; j < 8; j++)
+		for (int i = 0; i < 8; i++) {
+			uint2 p = uint2((float2(gid) + (float2(i, j) + 0.5) / 8.0) * cell);
+			float3 d = abs(fin.read(p).rgb - pre.read(p).rgb);
+			hits += max(d.r, max(d.g, d.b)) > 0.008 ? 1 : 0;
+		}
+	out[gid.y * gs.x + gid.x] = float(hits) / 64.0;
+}
+
+// Downscale (2x2 bilinear taps per pixel) into a BGRA8 picture for Vision.
+kernel void ts_down(texture2d<float> src [[texture(0)]], texture2d<float, access::write> dst [[texture(1)]],
+                    uint2 gid [[thread_position_in_grid]])
+{
+	if (gid.x >= dst.get_width() || gid.y >= dst.get_height())
+		return;
+	float2 size = float2(dst.get_width(), dst.get_height());
+	float4 c = 0.0;
+	for (int j = 0; j < 2; j++)
+		for (int i = 0; i < 2; i++)
+			c += src.sample(lin, (float2(gid) + (float2(i, j) + 0.5) / 2.0) / size);
+	dst.write(float4(clamp(c.rgb / 4.0, 0.0, 1.0), 1.0), gid);
 }
 
 kernel void ts_clear(texture2d<float, access::write> panoT [[texture(0)]], uint2 gid [[thread_position_in_grid]])
@@ -515,7 +697,8 @@ typedef struct {
 	simd_float2 src_size;
 	simd_float2 pano_size;
 	float focal, crop, now, max_age, fade_start;
-	uint32_t history, tint;
+	uint32_t history, tint, hud_mode;
+	simd_float2 mask_size;
 } warp_uniforms;
 
 typedef struct {
@@ -525,11 +708,14 @@ typedef struct {
 	simd_uint2 origin;
 	simd_uint2 count;
 	float focal, time;
+	uint32_t use_mask;
 } pano_uniforms;
 
 static atomic_int gpu_ready;
-static id<MTLLibrary> library;
-static id<MTLComputePipelineState> lum_pipe, pano_pipe, clear_pipe;
+id<MTLLibrary> ts_library;
+static id<MTLComputePipelineState> lum_pipe, pano_pipe, clear_pipe, exact_pipe;
+static id<MTLTexture> hud_exact;          // exact HUD mask of the newest frame with a pre-HUD copy
+static atomic_int hud_used;               // what the last refresh used: 0 none, 1 exact, 2 Vision
 static id<MTLBuffer> lum_buffer;
 static id<MTLTexture> pano_tex, pano_time;
 
@@ -538,7 +724,7 @@ static id<MTLComputePipelineState> compute_pipe(NSString *name)
 {
 	NSError *err = nil;
 	id<MTLComputePipelineState> p =
-		[ts_device newComputePipelineStateWithFunction:[library newFunctionWithName:name] error:&err];
+		[ts_device newComputePipelineStateWithFunction:[ts_library newFunctionWithName:name] error:&err];
 	if (p == nil)
 		ts_log("pipeline %s failed: %s", name.UTF8String, err.localizedDescription.UTF8String);
 	return p;
@@ -550,14 +736,15 @@ static id<MTLComputePipelineState> compute_pipe(NSString *name)
 static int setup_gpu(void)
 {
 	NSError *err = nil;
-	library = [ts_device newLibraryWithSource:shader_source options:nil error:&err];
-	if (library == nil) {
+	ts_library = [ts_device newLibraryWithSource:shader_source options:nil error:&err];
+	if (ts_library == nil) {
 		ts_log("shader compile failed: %s", err.localizedDescription.UTF8String);
 		return 0;
 	}
 	lum_pipe = compute_pipe(@"ts_lum");
 	pano_pipe = compute_pipe(@"ts_pano");
 	clear_pipe = compute_pipe(@"ts_clear");
+	exact_pipe = compute_pipe(@"ts_hud_exact");
 	lum_buffer = [ts_device newBufferWithLength:LW * LH * sizeof(float) options:MTLResourceStorageModeShared];
 
 	NSUInteger pw = (NSUInteger)(360 * TS_PANO_PPD), ph = (NSUInteger)(180 * TS_PANO_PPD);
@@ -570,7 +757,7 @@ static int setup_gpu(void)
 	pano_tex = [ts_device newTextureWithDescriptor:d];
 	d.pixelFormat = MTLPixelFormatR32Float;
 	pano_time = [ts_device newTextureWithDescriptor:d];
-	if (!lum_pipe || !pano_pipe || !clear_pipe || !pano_tex || !pano_time)
+	if (!lum_pipe || !pano_pipe || !clear_pipe || !exact_pipe || !pano_tex || !pano_time)
 		return 0;
 
 	id<MTLCommandBuffer> cb = [ts_queue commandBuffer];
@@ -588,7 +775,7 @@ static int setup_gpu(void)
 // Camera to world rotation: yaw about world up, then pitch about the camera's right axis.
 // x right, y up, z forward; positive yaw turns right, positive pitch looks up.
 // [Claude Opus 5.5, 2026-12-22]
-static simd_float3x3 cam_rot(double yaw, double pitch)
+simd_float3x3 ts_cam_rot(double yaw, double pitch)
 {
 	float cy = (float)cos(yaw), sy = (float)sin(yaw), cp = (float)cos(pitch), sp = (float)sin(pitch);
 	simd_float3x3 ry = simd_matrix(simd_make_float3(cy, 0, -sy), simd_make_float3(0, 1, 0),
@@ -738,7 +925,7 @@ static shift match_region(int x0, int x1, int y0, int y1)
 static double rotation_err(double t, double dyaw, double pitch_a, double pitch_b, double aspect)
 {
 	// previous camera <- current camera: Rx(-pitch_a) * Ry(dyaw) * Rx(pitch_b)
-	simd_float3x3 rel = simd_mul(simd_transpose(cam_rot(0, pitch_a)), cam_rot(dyaw, pitch_b));
+	simd_float3x3 rel = simd_mul(simd_transpose(ts_cam_rot(0, pitch_a)), ts_cam_rot(dyaw, pitch_b));
 	double sum = 0;
 	int n = 0;
 	for (int y = 8; y < LH - 8; y += 2)
@@ -864,14 +1051,14 @@ static void learn_pair(double ta, double tb, NSUInteger src_w, NSUInteger src_h)
 	// Pitch of both frames from the integrated mouse; skip steep views, where the
 	// unknown pitch zero matters most. [Claude Opus 5.5, 2026-12-22]
 	double lat = L.lat_index * TS_LAT_STEP;
-	double pb = mouse_at(tb - lat).pitch;
+	double pb = ts_mouse_at(tb - lat).pitch;
 	if (fabs(pb) > M_PI / 3)
 		return;
 	double cos_b = cos(pb);
 
 	double dmx[TS_LAT_N], dmy[TS_LAT_N];
 	for (int k = 0; k < TS_LAT_N; k++) {
-		mouse_sample a = mouse_at(ta - k * TS_LAT_STEP), b = mouse_at(tb - k * TS_LAT_STEP);
+		mouse_sample a = ts_mouse_at(ta - k * TS_LAT_STEP), b = ts_mouse_at(tb - k * TS_LAT_STEP);
 		dmx[k] = b.mx - a.mx;
 		dmy[k] = b.my - a.my;
 	}
@@ -928,9 +1115,11 @@ static void learn_pair(double ta, double tb, NSUInteger src_w, NSUInteger src_h)
 
 #pragma mark - Per game frame work
 
-// Per game frame, on our own queue: luminance for learning, then the history write with
-// the camera direction the frame was drawn at. [Claude Opus 5.5, 2026-12-22]
-static void process_frame(id<MTLTexture> tex, double t)
+// Per game frame, on our own queue: luminance for learning, the exact HUD mask when there
+// is a pre-HUD copy, the history write with the camera direction the frame was drawn at
+// (from the HUD-free picture, or skipping the Vision mask), and the Vision intake.
+// [Claude Opus 5.5, 2026-12-22]
+static void process_frame(id<MTLTexture> tex, id<MTLTexture> pre, double t)
 {
 	static int setup_state;
 	if (setup_state == 0)
@@ -939,18 +1128,20 @@ static void process_frame(id<MTLTexture> tex, double t)
 		return;
 	atomic_store(&gpu_ready, 1);
 
-	ts_model m = model_get();
+	ts_model m = ts_model_get();
+	id<MTLTexture> world = pre ?: tex;
+	id<MTLTexture> vmask = pre == nil && atomic_load(&ts_hud_mode) != 0 ? ts_vision_mask() : nil;
 	id<MTLCommandBuffer> cb = [ts_queue commandBuffer];
 	id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
 	simd_uint2 lsize = {LW, LH};
 	[enc setComputePipelineState:lum_pipe];
-	[enc setTexture:tex atIndex:0];
+	[enc setTexture:world atIndex:0];
 	[enc setBuffer:lum_buffer offset:0 atIndex:0];
 	[enc setBytes:&lsize length:sizeof lsize atIndex:1];
 	[enc dispatchThreads:MTLSizeMake(LW, LH, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
 
 	if (atomic_load(&ts_history) && m.active && t >= hold_until) {
-		mouse_sample s = mouse_at(t - m.latency);
+		mouse_sample s = ts_mouse_at(t - m.latency);
 		double w = tex.width, h = tex.height;
 		double focal = (w / 2) / tan(m.hfov / 2);
 		double hf = atan(w / 2 / focal), diag = atan(hypot(w, h) / 2 / focal);
@@ -962,7 +1153,7 @@ static void process_frame(id<MTLTexture> tex, double t)
 		long ox = (long)floor((s.yaw - yh + M_PI) * ppd);
 		ox = ((ox % (long)pw) + (long)pw) % (long)pw;
 		pano_uniforms pu = {
-			.frame_inv = simd_transpose(cam_rot(s.yaw, s.pitch)),
+			.frame_inv = simd_transpose(ts_cam_rot(s.yaw, s.pitch)),
 			.src_size = {(float)w, (float)h},
 			.pano_size = {(float)pw, (float)ph},
 			.origin = {(uint32_t)ox, (uint32_t)fmax(0, floor((M_PI / 2 - hi) * ppd))},
@@ -970,19 +1161,40 @@ static void process_frame(id<MTLTexture> tex, double t)
 			.focal = (float)focal,
 			.time = (float)(t - ts_t0),
 		};
+		pu.use_mask = vmask != nil;
 		[enc setComputePipelineState:pano_pipe];
 		[enc setBytes:&pu length:sizeof pu atIndex:0];
-		[enc setTexture:tex atIndex:0];
+		[enc setTexture:world atIndex:0];
 		[enc setTexture:pano_tex atIndex:1];
 		[enc setTexture:pano_time atIndex:2];
+		[enc setTexture:vmask ?: world atIndex:3];
 		[enc dispatchThreads:MTLSizeMake(pu.count.x, pu.count.y, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
 	}
+	if (pre != nil) {
+		NSUInteger mw = (tex.width + 1) / 2, mh = (tex.height + 1) / 2;
+		if (hud_exact == nil || hud_exact.width != mw || hud_exact.height != mh) {
+			MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR8Unorm
+			                                                                            width:mw
+			                                                                           height:mh
+			                                                                        mipmapped:NO];
+			d.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+			d.storageMode = MTLStorageModePrivate;
+			hud_exact = [ts_device newTextureWithDescriptor:d];
+		}
+		[enc setComputePipelineState:exact_pipe];
+		[enc setTexture:pre atIndex:0];
+		[enc setTexture:tex atIndex:1];
+		[enc setTexture:hud_exact atIndex:2];
+		[enc dispatchThreads:MTLSizeMake(mw, mh, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
+	}
 	[enc endEncoding];
+	ts_vision_frame(cb, tex, pre, t);
 	[cb commit];
 	[cb waitUntilCompleted];
+	ts_vision_after_frame();
 
 	double gpu = (cb.GPUEndTime - cb.GPUStartTime) * 1000;
-	double c0 = now_s();
+	double c0 = ts_now();
 	memcpy(lum_cur, lum_buffer.contents, sizeof lum_cur);
 	make_coarse(lum_cur, coarse_cur);
 	if (have_prev && t - lum_prev_t < 0.2 && t > lum_prev_t)
@@ -991,7 +1203,7 @@ static void process_frame(id<MTLTexture> tex, double t)
 	memcpy(coarse_prev, coarse_cur, sizeof coarse_prev);
 	lum_prev_t = t;
 	have_prev = 1;
-	double cpu = (now_s() - c0) * 1000;
+	double cpu = (ts_now() - c0) * 1000;
 
 	os_unfair_lock_lock(&stats_lock);
 	acc.proc_n++;
@@ -1108,8 +1320,8 @@ static id<MTLRenderPipelineState> pipeline_for(MTLPixelFormat fmt)
 	if (warp_pipe != nil && warp_pipe_format == fmt)
 		return warp_pipe;
 	MTLRenderPipelineDescriptor *d = [MTLRenderPipelineDescriptor new];
-	d.vertexFunction = [library newFunctionWithName:@"ts_vs"];
-	d.fragmentFunction = [library newFunctionWithName:@"ts_warp"];
+	d.vertexFunction = [ts_library newFunctionWithName:@"ts_vs"];
+	d.fragmentFunction = [ts_library newFunctionWithName:@"ts_warp"];
 	d.colorAttachments[0].pixelFormat = fmt;
 	NSError *err = nil;
 	warp_pipe = [ts_device newRenderPipelineStateWithDescriptor:d error:&err];
@@ -1151,7 +1363,7 @@ static void log_stats(void);
 // [Claude Opus 5.5, 2026-12-22]
 - (void)tick:(CADisplayLink *)link
 {
-	double now = now_s();
+	double now = ts_now();
 	if (stats_since == 0)
 		ts_log("first display tick");
 	if (now - stats_since >= 1.0)
@@ -1164,11 +1376,24 @@ static void log_stats(void);
 		return;
 	}
 	os_unfair_lock_lock(&frame_lock);
-	id<MTLTexture> src = latest_tex;
+	id<MTLTexture> src = latest_tex, pre = latest_pre;
 	double frame_t = latest_t;
 	os_unfair_lock_unlock(&frame_lock);
 	if (src == nil)
 		return;
+
+	// HUD source: the exact mask with the pre-HUD copy as the world, else the Vision mask
+	int hud = atomic_load(&ts_hud_mode);
+	id<MTLTexture> mask = nil;
+	uint32_t hud_mode = 0;
+	if (hud == 1 && pre != nil && hud_exact != nil) {
+		mask = hud_exact;
+		hud_mode = 1;
+	} else if (hud != 0 && (mask = ts_vision_mask()) != nil) {
+		hud_mode = 2;
+	}
+	id<MTLTexture> world = hud_mode == 1 ? pre : src;
+	atomic_store(&hud_used, (int)hud_mode);
 
 	match_game_layer(game);
 	id<MTLRenderPipelineState> pipe = pipeline_for(warp_layer.pixelFormat);
@@ -1184,14 +1409,14 @@ static void log_stats(void);
 		[CATransaction commit];
 	}
 
-	ts_model m = model_get();
-	mouse_sample f = mouse_at(frame_t - m.latency), c = mouse_newest();
+	ts_model m = ts_model_get();
+	mouse_sample f = ts_mouse_at(frame_t - m.latency), c = mouse_newest();
 	if (!m.active || now < hold_until)
 		c = f;
 	double w = src.width, h = src.height;
 	warp_uniforms u = {
-		.cur = cam_rot(c.yaw, c.pitch),
-		.frame_inv = simd_transpose(cam_rot(f.yaw, f.pitch)),
+		.cur = ts_cam_rot(c.yaw, c.pitch),
+		.frame_inv = simd_transpose(ts_cam_rot(f.yaw, f.pitch)),
 		.src_size = {(float)w, (float)h},
 		.pano_size = {(float)pano_tex.width, (float)pano_tex.height},
 		.focal = (float)((w / 2) / tan(m.hfov / 2)),
@@ -1201,6 +1426,8 @@ static void log_stats(void);
 		.fade_start = (float)(ts_max_age * 0.6),
 		.history = (uint32_t)(atomic_load(&ts_history) && m.active),
 		.tint = (uint32_t)atomic_load(&ts_tint),
+		.hud_mode = hud_mode,
+		.mask_size = {mask ? (float)mask.width : 1, mask ? (float)mask.height : 1},
 	};
 
 	id<MTLCommandBuffer> cb = [ts_queue commandBuffer];
@@ -1211,9 +1438,11 @@ static void log_stats(void);
 	id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
 	[enc setRenderPipelineState:pipe];
 	[enc setFragmentBytes:&u length:sizeof u atIndex:0];
-	[enc setFragmentTexture:src atIndex:0];
+	[enc setFragmentTexture:world atIndex:0];
 	[enc setFragmentTexture:pano_tex atIndex:1];
 	[enc setFragmentTexture:pano_time atIndex:2];
+	[enc setFragmentTexture:src atIndex:3];
+	[enc setFragmentTexture:mask ?: src atIndex:4];
 	[enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
 	[enc endEncoding];
 
@@ -1259,7 +1488,7 @@ static void log_stats(void);
 // [Claude Opus 5.5, 2026-12-22]
 static void log_stats(void)
 {
-	double now = now_s();
+	double now = ts_now();
 	double span = stats_since > 0 ? now - stats_since : 1;
 	os_unfair_lock_lock(&stats_lock);
 	shown = acc;
@@ -1271,13 +1500,14 @@ static void log_stats(void)
 	if (!atomic_load(&ts_log_stats) || now - log_since < 2.0)
 		return;
 	log_since = now;
-	ts_model m = model_get();
+	ts_model m = ts_model_get();
+	static const char *hud_names[] = {"none", "exact", "Vision"};
 	ts_log("warp %.1f Hz, game %.1f fps | warp GPU %.3f ms avg %.3f max | per-frame GPU %.3f ms, CPU %.2f ms | "
-	       "gain x %.4f y %.4f deg/count, hfov %.1f, latency %.0f ms, active %d, holds %d",
+	       "gain x %.4f y %.4f deg/count, hfov %.1f, latency %.0f ms, active %d, holds %d | HUD %s",
 	       shown_warp_hz, shown_src_hz, shown.warp_n ? shown.warp_ms / shown.warp_n : 0, shown.warp_max,
 	       shown.proc_n ? shown.proc_ms / shown.proc_n : 0, shown.proc_n ? shown.learn_ms / shown.proc_n : 0,
 	       m.gx * 180 / M_PI, m.gy * 180 / M_PI, m.hfov * 180 / M_PI, m.latency * 1000, m.active,
-	       atomic_load(&holds));
+	       atomic_load(&holds), hud_names[atomic_load(&hud_used) % 3]);
 }
 
 // Mouse deltas in-process, from the same AppKit events Wine turns into game input.
@@ -1318,6 +1548,10 @@ __attribute__((visibility("default"))) void turn_smoothing_set(const char *key, 
 		ov_gain_y = value;
 	else if (!strcmp(key, "latency_ms"))
 		ov_latency = value < 0 ? -1 : value / 1000;
+	else if (!strcmp(key, "hud"))
+		atomic_store(&ts_hud_mode, (int)value);
+	else if (!strcmp(key, "vision_compare"))
+		atomic_store(&ts_vision_compare, value != 0);
 	else
 		ts_log("unknown option %s", key);
 }
@@ -1325,7 +1559,7 @@ __attribute__((visibility("default"))) void turn_smoothing_set(const char *key, 
 // Reads one value by name; NAN for an unknown name. [Claude Opus 5.5, 2026-12-22]
 __attribute__((visibility("default"))) double turn_smoothing_get(const char *key)
 {
-	ts_model m = model_get();
+	ts_model m = ts_model_get();
 	if (!strcmp(key, "gain_x"))
 		return m.gx * 180 / M_PI;
 	if (!strcmp(key, "gain_y"))
@@ -1356,7 +1590,19 @@ __attribute__((visibility("default"))) double turn_smoothing_get(const char *key
 		return atomic_load(&ts_history);
 	if (!strcmp(key, "enabled"))
 		return atomic_load(&ts_enabled);
-	return NAN;
+	if (!strcmp(key, "hud_used"))
+		return atomic_load(&hud_used);
+	if (!strcmp(key, "boundary"))
+		return ts_passes_armed();
+	return ts_vision_stat(key);
+}
+
+// Copies a HUD mask grid (320x180 bytes, 255 = HUD): "vision" or "exact" (from the pre-HUD
+// copy). Returns 0 when that mask does not exist yet. For the test app's comparisons.
+// [Claude Opus 5.5, 2026-12-22]
+__attribute__((visibility("default"))) int turn_smoothing_hud_grid(const char *which, uint8_t *out)
+{
+	return ts_vision_grid(which, out);
 }
 
 // Asks for a PNG of the next warp output. [Claude Opus 5.5, 2026-12-22]
@@ -1375,20 +1621,23 @@ static double env_num(const char *name, double fallback)
 	return v && *v ? atof(v) : fallback;
 }
 
-// Opt-in: nothing is hooked unless ROSETTAISH_TURNSMOOTHING=1. Only CAMetalLayer's
+// Opt-in: nothing is hooked unless ROSETTAISH_TURNSMOOTHING=1, or
+// ROSETTAISH_TURNSMOOTHING_LOG_PASSES=1 for the pass log alone (turn smoothing stays off then). Only CAMetalLayer's
 // nextDrawable is hooked here; the rest waits for the game's first drawable.
 // [Claude Opus 5.5, 2026-12-22]
 __attribute__((constructor)) static void turn_smoothing_load(void)
 {
 	const char *on = getenv("ROSETTAISH_TURNSMOOTHING");
-	if (on == NULL || strcmp(on, "1") != 0)
+	int enable = on != NULL && strcmp(on, "1") == 0;
+	int log_passes = env_num("ROSETTAISH_TURNSMOOTHING_LOG_PASSES", 0) != 0;
+	if (!enable && !log_passes)
 		return;
 	Class layer = objc_getClass("CAMetalLayer");
-	if (layer == Nil || !interpose(layer, "nextDrawable", (IMP)hook_next_drawable, (IMP *)&next_next_drawable)) {
+	if (layer == Nil || !ts_interpose(layer, "nextDrawable", (IMP)hook_next_drawable, (IMP *)&next_next_drawable)) {
 		ts_log("CAMetalLayer nextDrawable not found, not loaded");
 		return;
 	}
-	ts_t0 = now_s() - 1.0;
+	ts_t0 = ts_now() - 1.0;
 	mouse_ring[0] = (mouse_sample){0, 0, 0, 0, 0};
 	mouse_count = 1;
 	proc_queue = dispatch_queue_create("turn_smoothing.process", DISPATCH_QUEUE_SERIAL);
@@ -1405,7 +1654,18 @@ __attribute__((constructor)) static void turn_smoothing_load(void)
 	const char *dbg = getenv("ROSETTAISH_TURNSMOOTHING_DEBUG");
 	if (dbg && *dbg)
 		debug_file = fopen(dbg, "w");
-	atomic_store(&ts_enabled, 1);
-	ts_log("loaded in pid %d (%s), crop %.0f%%, history %d", getpid(), getprogname(), ts_crop * 100,
-	       atomic_load(&ts_history));
+	const char *hud = getenv("ROSETTAISH_TURNSMOOTHING_HUD");
+	int hud_mode = 1;
+	if (hud && (!strcmp(hud, "off") || !strcmp(hud, "0")))
+		hud_mode = 0;
+	else if (hud && (!strcmp(hud, "vision") || !strcmp(hud, "2")))
+		hud_mode = 2;
+	atomic_store(&ts_hud_mode, hud_mode);
+	atomic_store(&ts_vision_compare, env_num("ROSETTAISH_TURNSMOOTHING_VISION_COMPARE", 0) != 0);
+	atomic_store(&ts_log_passes, log_passes);
+	atomic_store(&ts_tracking, log_passes || (enable && hud_mode == 1));
+	atomic_store(&ts_enabled, enable);
+	ts_log("loaded in pid %d (%s), warp %s, crop %.0f%%, history %d, HUD %s%s", getpid(), getprogname(),
+	       enable ? "on" : "off", ts_crop * 100, atomic_load(&ts_history),
+	       hud_mode == 0 ? "off" : hud_mode == 1 ? "auto" : "Vision only", log_passes ? ", logging passes" : "");
 }
