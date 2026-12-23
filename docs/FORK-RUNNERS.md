@@ -530,11 +530,31 @@ downloads nothing itself: the user gets the disk image from Apple in the app and
   **Untested with real files**: whether `libd3dshared.dylib` loaded as four separate clones (not one image through links)
   and finding the framework through the fallback paths works is exactly what the first real test must show. If it does not,
   the fix is to link the four names to one file in the variant runner after it is built.
-- **Highball** (`D3DMetalStore.stageHighball`): a clone as the engine's own `renderers/d3dmetal` (Highball prefers it over
-  `frameworks/renderer/d3dmetal`, which stays as the backup), only for an engine that already accepted Apple's licence in
-  Highball's own flow, and only when the engine's own copy has the same major version (3.0 here), because the engine's
-  `d3dmetal-tsshim` was written for 3.0 and a newer copy has not been tried behind it. Otherwise the engine keeps its own
-  copy and Status says why. Highball's own layout uses links to the shared library inside the engine; that is kept.
+- **Highball** (`D3DMetalStore.stageHighball`, `Fork/HighballD3DMetal.swift`): a clone as the engine's own
+  `renderers/d3dmetal`, and only when its major version is the one the engine's `d3dmetal-tsshim` was written for (3, from
+  the engine's own copy when it has one, else `D3DMetalReleases.highballDefaultMajor`). Otherwise Status says why. Since
+  2026-12-23 the engine download carries no D3DMetal of its own (see "Highball engines without D3DMetal" below), so the
+  import is the only source. The import window showed Apple's licence and got the user's yes, so after the clone is in,
+  `highball-env accept --engine <id>` records that acceptance on the engine (the licence is what makes Highball serve
+  D3DMetal); a copy of the wrong major leaves the engine unaccepted. Highball's own layout uses links to the shared
+  library inside the engine; that is kept. An engine installed before 2026-12-23 keeps its own `frameworks/renderer/d3dmetal`
+  and its acceptance as they were; the "Enable D3DMetal…" menu item is hidden now (`HighballD3DMetal.offersEnable`).
+
+### Highball engines without D3DMetal (added 2026-12-23)
+
+Highball's `runtime` component is Sikarugir's Template archive, which holds Apple's D3DMetal under
+`Contents/Frameworks/renderer/d3dmetal` (and `apple_gptk`, a link to it). `highball-env install` now downloads and checks
+that archive as before, then copies it, entry by entry, without those entries (`HighballEnvCore/D3DMetalFilter.swift`:
+`tar -cf out.tar --exclude … @archive`) and has HighballKit install from the copy. HighballKit's own unpacking has no exclude
+hook (`EngineStore.extract` runs a fixed `tar -xf`), which is why the copy comes first. The excluded entries are never
+written to disk; the copy is a temporary file, deleted at the end, and a copy that still holds an entry named like D3DMetal
+stops the install. The engine's `manifest.json` is written back with Highball's own url and checksum for that component, so
+it looks like any other engine. The full archive in Highball's shared `downloads` folder (which holds D3DMetal compressed) is
+deleted when this install fetched it, and left alone when it was there before (the Highball app's own cache).
+Checked on the real Template 1.0.11: 1033 of 1074 entries copied, every regular file and link byte for byte the same as a
+normal unpack, only `renderer/d3dmetal` and `renderer/apple_gptk` missing. The whole archive is still downloaded.
+The `d3dmetal-tsshim` component stays: it is MIT code of Highball's that sits in front of D3DMetal's `d3d12.dll`, so it is
+what the user's own copy runs behind.
 - CrossOver's `lib/apple_gptk*/external` copies belong to CodeWeavers and are never copied into other engines.
 
 ## CrossOver's CrossArchitecture (flavor `crossarch`, added 2026-12-12)

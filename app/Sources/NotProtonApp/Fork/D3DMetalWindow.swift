@@ -505,7 +505,7 @@ struct D3DMetalRows: View {
         StatusRow(
             title: String(localized: "D3DMetal (from Apple)"),
             value: source.map {
-                String(localized: "Imported: D3DMetal \($0.version) from \($0.dmg). Whisky Wine uses it through its Graphics choice, and Highball engines that accepted Apple's licence take a clone when their own copy has the same major version.")
+                String(localized: "Imported: D3DMetal \($0.version) from \($0.dmg). Whisky Wine uses it through its Graphics choice, and Highball engines take a clone when its major version fits their timestamp shim (3).")
             } ?? String(localized: "Not imported. Apple's DirectX 12 translator, which Rosetta-ish cannot bundle: you download it from Apple with your Apple ID, right here in the app, and accept Apple's licence."),
             tone: source == nil ? .info : .ok,
             secondaryAction: StatusAction(label: String(localized: "Choose a .dmg…")) { D3DMetalWindow.show(choosingFile: true) },

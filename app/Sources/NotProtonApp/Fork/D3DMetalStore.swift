@@ -198,14 +198,18 @@ enum D3DMetalStore {
         }
         let fm = FileManager.default
         let own = engineDirectory.appending(path: "frameworks/renderer/d3dmetal/external")
-        guard let ownVersion = frameworkVersion(inExternal: own) else {
-            return String(localized: "The engine has no D3DMetal of its own to compare with.")
-        }
-        guard major(of: ownVersion) == major(of: version) else {
+        // fork: an engine installed without D3DMetal has no copy to compare with, so the shim's own major
+        // decides (3, Highball's default). [Claude Sonnet 5.5, 2026-12-23]
+        let ownVersion = frameworkVersion(inExternal: own)
+        let wantedMajor = ownVersion.flatMap(major(of:)) ?? D3DMetalReleases.highballDefaultMajor
+        guard major(of: version) == wantedMajor else {
             // A copy staged earlier from another version would still sit in front, so it goes; the engine falls
             // back to its own. Only ours, which carries source.json. [Claude Opus 5.5, 2026-12-12]
             let staged = engineDirectory.appending(path: "renderers/d3dmetal")
             if fm.fileExists(atPath: staged.appending(path: "source.json").path(percentEncoded: false)) { try? fm.removeItem(at: staged) }
+            guard let ownVersion else {
+                return String(localized: "The imported D3DMetal is \(version), but the engine's timestamp shim was made for D3DMetal \(wantedMajor). Import a \(wantedMajor).x release to use it with this engine.")
+            }
             return String(localized: "The engine's own D3DMetal is \(ownVersion) and the imported one is \(version). Its timestamp shim was made for the engine's own, so it keeps that copy.")
         }
         let target = engineDirectory.appending(path: "renderers/d3dmetal")
@@ -226,15 +230,15 @@ enum D3DMetalStore {
         return nil
     }
 
-    /// The imported copy for Highball engines that accepted Apple's licence, after one is downloaded or enabled
-    /// (an import shares it at once, but an engine that comes later did not get it). "" when nothing was
+    /// The imported copy for every usable Highball engine, after one is downloaded (an import shares it at once,
+    /// but an engine that comes later did not get it). "" when nothing was
     /// imported; else one sentence per engine, to add to the step's outcome. [Claude Opus 5.5, 2026-12-12]
     static func shareWithHighball(engines: [HighballEngine] = HighballSource.discover()) -> String {
         guard isComplete(folder) else { return "" }
         var notes: [String] = []
-        for engine in engines where engine.isUsable && engine.d3dmetalAccepted {
+        for engine in engines where engine.isUsable { // fork: an engine that has not accepted takes the import too, see HighballD3DMetal.swift
             do {
-                if let why = try stageHighball(engineDirectory: engine.directory) {
+                if let why = try HighballD3DMetal.share(engine) {
                     notes.append("\(engine.displayName): \(why)")
                 } else {
                     notes.append(String(localized: "\(engine.displayName) uses the imported D3DMetal."))
@@ -244,8 +248,8 @@ enum D3DMetalStore {
         return notes.isEmpty ? "" : " " + notes.joined(separator: " ")
     }
 
-    /// Lays the store into every installed Whisky runner and every Highball engine that already accepted Apple's
-    /// licence there. One line per thing it did or left alone, for the Status screen and the log.
+    /// Lays the store into every installed Whisky runner and every usable Highball engine, recording Apple's
+    /// licence on an engine that takes it (HighballD3DMetal.share). One line per thing it did or left alone, for the Status screen and the log.
     static func shareEverywhere(runners: URL = SupportPaths.runners, engines: [HighballEngine] = HighballSource.discover()) -> [String] {
         var notes: [String] = []
         let fm = FileManager.default
@@ -257,12 +261,9 @@ enum D3DMetalStore {
             } catch { notes.append(String(localized: "Whisky Wine: \(error.localizedDescription)")) }
         }
         for engine in engines where engine.isUsable {
-            guard engine.d3dmetalAccepted else {
-                notes.append(String(localized: "\(engine.displayName): Apple's licence is not accepted for this engine yet (Enable D3DMetal), so it keeps its own copy."))
-                continue
-            }
+            // fork: no "not accepted yet" branch; the import records the licence, see HighballD3DMetal.swift [Claude Sonnet 5.5, 2026-12-23]
             do {
-                if let why = try stageHighball(engineDirectory: engine.directory) {
+                if let why = try HighballD3DMetal.share(engine) {
                     notes.append("\(engine.displayName): \(why)")
                 } else {
                     notes.append(String(localized: "\(engine.displayName): uses the imported D3DMetal."))

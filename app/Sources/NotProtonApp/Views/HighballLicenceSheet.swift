@@ -33,6 +33,8 @@ struct HighballLicenceSheet: View {
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            // fork: the download carries no D3DMetal, so there is no licence to show before it [Claude Sonnet 5.5, 2026-12-23]
+            if case .enable = mode {
             Text("Apple's licence for D3DMetal").font(.subheadline.weight(.semibold))
             ScrollView {
                 Text(licence)
@@ -43,13 +45,11 @@ struct HighballLicenceSheet: View {
             }
             .frame(minHeight: 240)
             .background(.background.secondary, in: .rect(cornerRadius: 6))
+            }
             HStack {
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                if case .download = mode {
-                    Button("Download without D3DMetal") { finish(.decline) }
-                }
                 Button(acceptLabel) { finish(.accept) }
                     .keyboardShortcut(.defaultAction)
             }
@@ -68,7 +68,7 @@ struct HighballLicenceSheet: View {
     private var intro: String {
         switch mode {
         case .download(let bytes):
-            String(localized: "Rosetta-ish downloads Highball's free Wine engine (\(bytes.formatted(.byteCount(style: .file)))) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, comes with it and is used only if you accept Apple's licence below. Without it, games use DXMT or DXVK and DirectX 12-only games will not start.")
+            String(localized: "Rosetta-ish downloads Highball's free Wine engine (\(bytes.formatted(.byteCount(style: .file)))) from Highball's releases on GitHub, with Highball's own installer, into Highball's folder. D3DMetal, Apple's DirectX 12 translator, is left out: it comes only from the copy you import from Apple under Add-ons. Until you import it, games use DXMT or DXVK and DirectX 12-only games will not start.")
         case .enable(let engine):
             String(localized: "D3DMetal is already part of \(engine.displayName). Accepting Apple's licence below lets games use it.")
         }
@@ -86,7 +86,7 @@ struct HighballLicenceSheet: View {
 
     private var acceptLabel: String {
         switch mode {
-        case .download: String(localized: "Accept and Download")
+        case .download: String(localized: "Download") // fork: was "Accept and Download" [Claude Sonnet 5.5, 2026-12-23]
         case .enable: String(localized: "Accept")
         }
     }
