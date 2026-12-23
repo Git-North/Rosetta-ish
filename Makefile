@@ -527,9 +527,12 @@ SPAWN_LIVE := dylib/tests/spawn-live
 # fork: the last two checks cover a steam_osx child that already has another insert (Millennium's
 # hook), which must get rosettaish.dylib merged in, and the exported notproton_insert_merges marker
 # Millennium looks up. [Claude Opus 5.5, 2026-12-12]
+# fork: runs with a throwaway HOME. Why: the library writes its Steam tools and log on load, so every run replaced the
+# launch scripts in the developer's own Steam with those of the branch being tested. [Claude Opus 5.6, 2026-12-22]
 spawn-live: $(TARGET)
 	@if [ ! -d $(SPAWN_LIVE) ]; then $(call SKIP,spawn-live,$(SPAWN_LIVE)); exit 0; fi; \
-	tmp=$$(mktemp -d); trap 'rm -rf $$tmp' EXIT; mkdir -p $$tmp/sub; \
+	tmp=$$(mktemp -d); trap 'rm -rf $$tmp' EXIT; mkdir -p $$tmp/sub $$tmp/home; \
+	export HOME=$$tmp/home; \
 	$(CC) -arch $(ARCH) -mmacosx-version-min=$(MIN_VER) -std=c17 -O1 -Wall -Wextra \
 	  -o $$tmp/child $(SPAWN_LIVE)/child.c || exit 1; \
 	$(CC) -arch $(ARCH) -mmacosx-version-min=$(MIN_VER) -std=c17 -O1 -Wall -Wextra \
