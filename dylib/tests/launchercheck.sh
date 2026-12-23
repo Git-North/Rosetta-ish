@@ -97,9 +97,20 @@ is "own WINEDLLPATH has no runner plist" "no" "$([ -e "$r" ] && echo yes || echo
 # A sealed loader's runner plist names the game itself and points at no icon file, as its copy gets no Resources.
 # Breaks if the plist still asks for InfoPlist.strings or game.icns, which would break CodeWeavers' signature. [Claude Opus 5.5, 2026-12-12]
 (np_keep_seal=1 bundle_icon="  <key>CFBundleIconFile</key><string>game</string>"; bundles 27.1 runner "" Game)
-is "sealed runner plist" "Game|Game|-|-|true|true" \
+is "sealed runner plist" "Game$np_wine_sign|Game|-|-|true|true" \
   "$(key "$r" CFBundleName)|$(key "$r" CFBundleDisplayName)|$(key "$r" CFBundleIconFile)|$(key "$r" LSHasLocalizedDisplayName)|$(key "$r" LSSupportsGameMode)|$(key "$r" LSUIElement)"
 is "sealed runner keeps the tile's icon" "game" "$(key "$t" CFBundleIconFile)"
+# The menu bar title (CFBundleName) is the game and the Wine sign, the Dock name (CFBundleDisplayName) is the game alone, and the
+# tile that opens the game keeps the plain name. Breaks if the sign leaks into the Dock or the tile, or goes missing from the menu bar.
+# [Claude Sonnet 5.5, 2026-12-23]
+bundles 27.1 runner "" Game
+is "runner: sign in the menu bar title only" "Game$np_wine_sign|Game|Game|Game" \
+  "$(key "$r" CFBundleName)|$(key "$r" CFBundleDisplayName)|$(key "$t" CFBundleName)|$(key "$t" CFBundleDisplayName)"
+bundles 27.1 "" "" Game
+is "own bundle hosting Wine: sign in the menu bar title only" "Game$np_wine_sign|Game" "$(key "$t" CFBundleName)|$(key "$t" CFBundleDisplayName)"
+is "the sign is a space and one wine glass, in valid UTF-8" "yes|1" \
+  "$(printf '%s' "$np_wine_sign" | iconv -f UTF-8 -t UTF-8 > /dev/null 2>&1 && echo yes || echo no)|$(printf '%s' "$np_wine_sign" | LC_ALL=en_US.UTF-8 wc -m | tr -d ' ' | awk '{ print $1 - 1 }')"
+is "no name is left over after the call" "" "$np_menu_name"
 loader_launcher() (
   WINELOADER="$T/wine" loader_root="$T/plists" steam_url="steam://rungameid/100"
   eval "cat <<LAUNCHER
@@ -450,6 +461,16 @@ if [ -d "$cx_loader" ]; then
     > "$T/cx.plist"
   ( runner_plist="$T/cx.plist"; : > "$log"; np_seal_plist "$T/cxcopy.app/Contents" )
   is "CrossOver's signature checks with our Info.plist" "game's wine.app updated, its signature still checks" "$(cat "$log")"
+  # The plist a game really gets (menu bar title with the sign, display name, game mode), on a fresh copy, checked with
+  # codesign --strict. Breaks if the name or the sign makes CodeWeavers' signature fail. [Claude Sonnet 5.5, 2026-12-23]
+  cp -cR "$cx_loader" "$T/cxreal.app"
+  (np_keep_seal=1 bundle_icon=""; bundles 27.1 runner "" Game)
+  ( runner_plist="$r"; : > "$log"; np_seal_plist "$T/cxreal.app/Contents" )
+  is "CrossOver's signature passes --strict with a game's real Info.plist" "game's wine.app updated, its signature still checks" "$(cat "$log")"
+  /usr/bin/codesign -v --strict "$T/cxreal.app" 2> /dev/null && strict=yes || strict=no
+  is "codesign --strict on that copy" yes "$strict"
+  is "the real plist carries the sign in CFBundleName" "Game$np_wine_sign" "$(key "$T/cxreal.app/Contents/Info.plist" CFBundleName)"
+  rm -rf "$T/cxreal.app"
   rm -rf "$T/cxcopy.app"
 else
   echo "  skip  CrossOver Preview is not installed, the real-signature checks did not run"
@@ -624,6 +645,8 @@ runner_fixture() (
   np_game_names
   r="$1/runner/lib/wine/x86_64-unix/wine.app/Contents"
   mkdir -p "$r/Resources" "$1/runner/lib/wine/aarch64-unix/wine.app/Contents"
+  # As a launch writes it. Breaks if the tile is named after the menu bar title, Wine sign included. [Claude Opus 5.6, 2026-12-23]
+  np_menu_name="$game_name_xml$np_wine_sign"
   bundle_plist wine "com.protonish.launcher.$3" wine "$games_arg
   <key>LSUIElement</key><true/>" > "$r/Info.plist"
   printf 'game icon' > "$r/Resources/game.icns"
