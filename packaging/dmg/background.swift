@@ -1,5 +1,5 @@
 // Draws the disk image's window background: parchment paper, an ink arrow from the app to the Applications link,
-// a drag hint and, below it, the install script as the other way. Run: swift packaging/dmg/background.swift <out dir>;
+// a drag hint and, below it, the install script run from Terminal as the other way. Run: swift packaging/dmg/background.swift <out dir>;
 // writes background.png (640x460)
 // and background@2x.png. Why drawn in code: the picture stays in step with the window layout in make-dmg.sh and
 // the app's Parchment colours (ParchmentTheme.swift), with no image editor. [Claude Opus 5.5, 2026-12-13]
@@ -65,15 +65,17 @@ func render(scale: CGFloat, to url: URL) throws {
     hint.draw(in: NSRect(x: 0, y: -12, width: width, height: 24))
     NSGraphicsContext.restoreGraphicsState()
 
-    // Second line: the install script, for those who prefer Terminal (the user asked for it in the window).
+    // Second line: the install script run from Terminal. Why not double-click: macOS blocks the script the first
+    // time, because it is not notarized, while a script started from Terminal runs (checked on a quarantined
+    // image, 2026-12-22). The user asked for this hint and for the Terminal link. [Claude Opus 5.5, 2026-12-22]
     let small = NSFont.systemFont(ofSize: 13)
     let smallSerif = small.fontDescriptor.withDesign(.serif).flatMap { NSFont(descriptor: $0, size: 13) } ?? small
     let mono = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-    let or = NSMutableAttributedString(string: "or double-click ",
+    let or = NSMutableAttributedString(string: "or open Terminal, drag ",
                                        attributes: [.font: smallSerif, .foregroundColor: ink])
     or.append(NSAttributedString(string: "install.command",
                                  attributes: [.font: mono, .foregroundColor: ink]))
-    or.append(NSAttributedString(string: " to install it for you",
+    or.append(NSAttributedString(string: " into its window and press Return",
                                  attributes: [.font: smallSerif, .foregroundColor: ink]))
     or.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: or.length))
     NSGraphicsContext.saveGraphicsState()

@@ -1,6 +1,7 @@
 #!/bin/bash
-# Builds the release disk image: Rosetta-ish.app, an Applications link, README.md and install.command, in a Finder window
-# with the parchment background and drag hint from background.swift. Writes both an LZFSE and an LZMA image and
+# Builds the release disk image: Rosetta-ish.app, an Applications link, README.md, install.command and a Terminal
+# link (added 2026-12-22, Claude Opus 5.5), in a Finder window with the parchment background and drag hint from
+# background.swift. Writes both an LZFSE and an LZMA image and
 # keeps LZFSE unless LZMA is more than 7% smaller.
 # Why a read-write image first: Finder can only store the window layout (.DS_Store) on a writable volume; the
 # compressed images are converted from it afterwards. [Claude Opus 5.5, 2026-12-13]
@@ -22,6 +23,9 @@ swift "$here/background.swift" "$work"
 tiffutil -cathidpicheck "$work/background.png" "$work/background@2x.png" -out "$work/stage/.background/background.tiff"
 ditto "$app" "$work/stage/Rosetta-ish.app"
 ln -s /Applications "$work/stage/Applications"
+# A link to Terminal for the second way, so nobody has to find it in Utilities. Named without .app, like the
+# Applications link; Finder shows Terminal's icon. [Claude Opus 5.5, 2026-12-22]
+ln -s /System/Applications/Utilities/Terminal.app "$work/stage/Terminal"
 cp "$readme" "$work/stage/README.md"
 cp "$here/install.command" "$work/stage/install.command"
 chmod 755 "$work/stage/install.command"
@@ -62,8 +66,9 @@ tell application "Finder"
     set background picture of opts to file ".background:background.tiff"
     set position of item "Rosetta-ish.app" of container window to {160, 150}
     set position of item "Applications" of container window to {480, 150}
-    set position of item "README.md" of container window to {240, 360}
-    set position of item "install.command" of container window to {400, 360}
+    set position of item "README.md" of container window to {120, 360}
+    set position of item "install.command" of container window to {320, 360}
+    set position of item "Terminal" of container window to {520, 360}
     -- Set again last: Finder can grow the window while it lays out the icons.
     set bounds of container window to {200, 120, 840, 608}
     update without registering applications

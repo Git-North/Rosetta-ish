@@ -2,9 +2,9 @@
 # Ships inside the Rosetta-ish disk image. Copies the app to /Applications, replacing an older copy, and removes
 # macOS's quarantine flag, so the app opens without the System Settings "Open Anyway" step.
 # Why a script: Rosetta-ish is not notarized, and the user asked for the xattr step to ship with the image.
-# Named .command so a double-click runs it in Terminal, which is what the user wants people to do. macOS blocks
-# the first double-click like any unnotarized download (Open Anyway once); `sh install.command` skips that.
-# [Claude Opus 5.5, 2026-12-13]
+# Named .command so Finder treats it as a Terminal script. The disk image tells people to drag it into Terminal: macOS blocks
+# the first double-click like any unnotarized download (Open Anyway once), and Terminal skips that.
+# [Claude Opus 5.5, 2026-12-13; hint changed by Claude Opus 5.6, 2026-12-23]
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 app=/Applications/Rosetta-ish.app
