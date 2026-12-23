@@ -81,7 +81,7 @@ DEPS := $(OBJS:.o=.d)
         featcheck featstagecheck runnervariantcheck conf-fixtures confcheck \
         tests-list overlay-shim overlay-shim-install overlay-shim-tests \
         plugin-host plugin-host-install plugin-host-tests patchcheck npload \
-        overlay-shim-bench iconmaker icon \
+        overlay-shim-bench iconmaker icon turn-smoothing turn-smoothing-demo \
         appinfo ownlaunch ownlaunch-check helpers-install ntdll-resolve bridge runcheck compatcheck envpasscheck \
         compatsvc-check prefixstate-check defaults-check compatpage-check defaults-drift shortcutcheck scriptcheck envcheck buildcheck settingscheck routecheck bridgecheck gamedrivecheck extdrivecheck launchercheck bundlecheck launch-shell pluginlaunch-check activatecheck access-check nativecheck FORCE
 
@@ -673,6 +673,40 @@ endef
 overlay-shim-install: $(OVERLAY_SHIM)
 	$(call install_atomically,$(OVERLAY_SHIM),$(SUPPORT_DIR)/overlay-shim.dylib)
 	@echo "==> Installed: $(SUPPORT_DIR)/overlay-shim.dylib"
+
+# Experimental turn smoothing, opt-in with ROSETTAISH_TURNSMOOTHING=1; not installed or
+# shipped yet. turn-smoothing-demo runs the scripted test app with it injected; it opens a
+# window, so it needs a logged-in desktop. [Claude Opus 5.5, 2026-12-22]
+TURN_SMOOTHING_SRC   := turn-smoothing/turn_smoothing.m
+TURN_SMOOTHING       := $(OUT_DIR)/turn-smoothing.dylib
+TURN_SMOOTHING_FLAGS := -mmacosx-version-min=$(MIN_VER) $(AVAIL) -fobjc-arc -dynamiclib -O2 -Wall -Wextra \
+                        -Wno-unused-parameter -install_name @rpath/turn-smoothing.dylib \
+                        -framework Metal -framework QuartzCore -framework AppKit -framework ImageIO \
+                        -framework CoreGraphics -framework Foundation
+TURN_SMOOTHING_DEMO  := $(OUT_DIR)/turn-smoothing-demo
+TURN_SMOOTHING_SNAPS := $(OUT_DIR)/turn-smoothing-snapshots
+
+turn-smoothing: $(TURN_SMOOTHING)
+
+$(TURN_SMOOTHING): $(TURN_SMOOTHING_SRC)
+	@mkdir -p $(OUT_DIR)
+	$(CC) -arch arm64 $(TURN_SMOOTHING_FLAGS) -o $(OUT_DIR)/turn-smoothing.arm64.dylib $<
+	$(CC) -arch x86_64 $(TURN_SMOOTHING_FLAGS) -o $(OUT_DIR)/turn-smoothing.x86_64.dylib $<
+	lipo -create $(OUT_DIR)/turn-smoothing.arm64.dylib $(OUT_DIR)/turn-smoothing.x86_64.dylib -output $@
+	codesign -fs - $@
+	@lipo -info $@
+
+$(TURN_SMOOTHING_DEMO): turn-smoothing/tests/turndemo.m
+	@mkdir -p $(OUT_DIR)
+	$(CC) -arch arm64 -arch x86_64 -mmacosx-version-min=$(MIN_VER) $(AVAIL) -fobjc-arc -O2 -Wall -Wextra \
+		-Wno-unused-parameter -framework Metal -framework QuartzCore -framework AppKit -framework ImageIO \
+		-framework CoreGraphics -framework Foundation -o $@ $<
+	codesign -fs - $@
+
+turn-smoothing-demo: $(TURN_SMOOTHING) $(TURN_SMOOTHING_DEMO)
+	@mkdir -p $(TURN_SMOOTHING_SNAPS)
+	DYLD_INSERT_LIBRARIES="$(CURDIR)/$(TURN_SMOOTHING)" ROSETTAISH_TURNSMOOTHING=1 \
+		$(TURN_SMOOTHING_DEMO) --auto 28 --snap "$(CURDIR)/$(TURN_SMOOTHING_SNAPS)"
 
 PLUGIN_HOST_SRC   := plugin-host/plugin_host.c
 PLUGIN_HOST_HDR   := plugin-host/notproton_plugin.h
