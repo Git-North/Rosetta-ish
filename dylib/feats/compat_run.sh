@@ -138,6 +138,14 @@ plistbuddy=/usr/libexec/PlistBuddy
 lsappinfo=/usr/bin/lsappinfo
 osascript=/usr/bin/osascript
 games_arg="  <key>LSApplicationCategoryType</key><string>public.app-category.games</string>"
+# fork: The small sign after the game's name in the menu bar, so a game that runs through Wine can be told from a
+# Mac app. The single place to change it. Why this and not " - NT" or a window symbol: picked from the three
+# drawn side by side, it stays readable in light and dark and is short (the window symbol turns dark and faint in
+# dark mode, " - NT" reads like part of the title). To change it: " - NT" is ' - NT', the window is
+# ' \360\237\252\237'. Written as octal bytes so the script stays plain ASCII. The menu bar takes CFBundleName
+# while the Dock, Cmd-Tab and Activity Monitor take CFBundleDisplayName, so the sign shows in the menu bar only.
+# [Claude Sonnet 5.5, 2026-12-23]
+np_wine_sign=$(printf ' \360\237\215\267')
 # display name, bundle ID, executable, extra keys
 # UIDesignRequiresCompatibility: Wine's title bar is transparent when built with the macOS 26 SDK
 bundle_plist() {
@@ -146,7 +154,7 @@ bundle_plist() {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>$game_name_xml</string>
+  <key>CFBundleName</key><string>${np_menu_name:-$game_name_xml}</string>
   <key>CFBundleDisplayName</key><string>$1</string>
   <key>CFBundleIdentifier</key><string>$2</string>
   <key>CFBundleExecutable</key><string>$3</string>
@@ -213,7 +221,8 @@ np_seal_plist() {
     return 0
   fi
   cp "$runner_plist" "$1/Info.plist" || return 1
-  if /usr/bin/codesign -v "${1%/Contents}" 2>/dev/null; then
+  # fork: --strict, the check CrossOver's own loader must keep passing with a changed Info.plist [Claude Sonnet 5.5, 2026-12-23]
+  if /usr/bin/codesign -v --strict "${1%/Contents}" 2>/dev/null; then
     echo "game's wine.app updated, its signature still checks" >> "$log" 2>&1 || true
   else
     echo "game's wine.app updated, but its signature no longer checks" >> "$log" 2>&1 || true
@@ -4204,17 +4213,24 @@ if [ -n "$game_runner" ]; then
   runner_games_arg=$games_arg
   if np_game_mode_by_key; then runner_games_arg="  <key>LSSupportsGameMode</key><true/>"; fi
   runner_plist="$loader_work/runner.plist"
+  # fork: the running game's menu bar title is the game's name and the Wine sign; the Dock keeps the plain name
+  # (display_name_xml). Set and cleared around the call because the tile plist uses the same function. [Claude Sonnet 5.5, 2026-12-23]
+  np_menu_name="$game_name_xml$np_wine_sign"
   bundle_plist "$display_name_xml" "com.protonish.launcher.$app_id" wine \
     "$runner_games_arg
 $uielement_arg
 $localized_arg" > "$runner_plist"
+  np_menu_name=""
   # fork: A sealed copy has no Resources for the icon file; Wine sets the Dock icon from the game's exe instead. [Claude Opus 5.5, 2026-12-12]
   [ -z "$np_keep_seal" ] || /usr/libexec/PlistBuddy -c 'Delete :CFBundleIconFile' "$runner_plist" > /dev/null 2>&1 || true
   np_tile "$loader_contents" "$app_id" "$steam_url"
 else
+  # fork: this bundle hosts Wine itself (a Highball engine, or the user's own WINEDLLPATH), so it gets the sign too [Claude Sonnet 5.5, 2026-12-23]
+  np_menu_name="$game_name_xml$np_wine_sign"
   bundle_plist "$display_name_xml" "com.protonish.launcher.$app_id" launcher \
     "$games_arg
 $uielement_arg" > "$loader_contents/Info.plist"
+  np_menu_name=""
 fi
 
 # Invokes macOS Game Mode

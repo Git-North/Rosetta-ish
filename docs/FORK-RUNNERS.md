@@ -591,6 +591,24 @@ How Rosetta-ish runs it:
   wine.app) keep upstream's path. Not tested in Steam or a game: the Dock name and icon, Game Mode turning on,
   and `NOTPROTON_GAME_MODE=0`, which sets a resource value on the bundle that might count against `--strict`.
 
+### The game's name for a running game (added 2026-12-23)
+
+Why: without an `Info.plist` beside it, CrossOver's loaders show CodeWeavers' own name "CrossOver-Hosted Application"
+(it is the `CFBundleName` compiled into the `wine` binaries, "CrossOver Hack 10913"), and a Highball engine's loader shows
+"wine". macOS names a running app from two keys: `CFBundleDisplayName` is what the Dock, Cmd-Tab and Activity Monitor
+show (read back with `lsappinfo` on a stand-in app: its name was the display name), and `CFBundleName` is the menu bar title
+and the "Hide …" and "Quit …" items (documented behaviour, and what Chrome and VS Code rely on; not photographed here).
+So the game's `compat_run.sh` runner plist has `CFBundleDisplayName` = the game and `CFBundleName` = the game plus
+`np_wine_sign` (a space and a wine glass; the one place to change it, with the alternatives in the comment above it).
+The sign is in the runner plist and in the bundle that hosts Wine itself (a Highball engine, or the user's own
+WINEDLLPATH); the tile that opens the game keeps the plain name.
+What macOS does not allow: the Dock and Activity Monitor take the same key, so "Dock: the game alone" and "Activity
+Monitor: the game and CrossOver" cannot both hold; the Dock won. The helper processes (`wineserver`, `services.exe`, the
+preloader) and `ps` keep the executable's name, and tool windows (winecfg, installers) that run from the plain runner
+have no per-game copy and keep the engine's own name. `np_seal_plist` now checks `codesign -v --strict`; `launchercheck`
+runs it on a copy of CodeWeavers' real loader with a game's real plist, the sign included, and it passes.
+Not tested in Steam or a game: the Dock name and the menu bar title of a real game process, for any engine.
+
 Not yet done: plugins with no `compatible_with` apply to `rosetta` and `fex` only (`conf.c` fallback and the panel's
 `cw`), so they skip crossarch tools, as they skip aarchx ones. Nothing has been run in Steam or a game.
 
