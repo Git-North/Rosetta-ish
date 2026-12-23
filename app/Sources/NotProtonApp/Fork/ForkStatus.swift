@@ -157,7 +157,7 @@ extension SystemStatus {
 
 // The fork's add-ons on the Status screen: download or update each one, and x87sidecar's switch that turns
 // it on for every Highball game. Per-game switches for all of them are in each game's properties in Steam
-// (Fork/ForkPlugins.swift), which this section also writes when it appears. Hook: StatusView's list, after
+// (Fork/ForkPlugins.swift), written at each app start and again when this section appears. Hook: StatusView's list, after
 // the MetalSharp section. Why a revision counter: the state lives on disk, which SwiftUI doesn't watch.
 // Why x87sidecar is off by default: it relies on Rosetta's internals and a few x87 state instructions run
 // slower, so Highball itself turns it on per game. [Claude Opus 5.5, 2026-12-12]
