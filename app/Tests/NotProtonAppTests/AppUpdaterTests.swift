@@ -24,6 +24,15 @@ struct AppUpdaterTests {
         #expect(AppUpdater(info: [:]).menuTitle == "Releases on GitHub")
     }
 
+    // Fails if a click does nothing without a feed, or opens another page than the fork's releases.
+    // [Claude Opus 5.6, 2026-12-23]
+    @Test("without a feed a click opens the fork's releases")
+    @MainActor func opensReleases() {
+        var opened: [URL] = []
+        AppUpdater(info: [:], open: { opened.append($0) }).check()
+        #expect(opened.map(\.absoluteString) == ["https://github.com/Git-North/Rosetta-ish/releases"])
+    }
+
     // Fails if a feed address comes back into Info.plist without anyone publishing the feed. When there is a real feed,
     // change this test with it. [Claude Opus 5.6, 2026-12-23]
     @Test("the app ships without a feed address or upstream's key")

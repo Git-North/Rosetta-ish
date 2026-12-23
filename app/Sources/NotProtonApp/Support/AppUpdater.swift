@@ -9,8 +9,11 @@ import Sparkle
 final class AppUpdater {
 
     private let controller: SPUStandardUpdaterController?
+    private let open: (URL) -> Void
 
-    init(info: [String: Any] = Bundle.main.infoDictionary ?? [:]) {
+    // `open` is replaced in tests, so none opens a browser. [Claude Opus 5.6, 2026-12-23]
+    init(info: [String: Any] = Bundle.main.infoDictionary ?? [:], open: @escaping (URL) -> Void = { NSWorkspace.shared.open($0) }) {
+        self.open = open
         #if DEBUG
         let scheduling = false
         #else
@@ -35,7 +38,7 @@ final class AppUpdater {
 
     func check() {
         guard let controller else {
-            NSWorkspace.shared.open(ProjectLinks.releases)
+            open(ProjectLinks.releases)
             return
         }
         #if !DEBUG
