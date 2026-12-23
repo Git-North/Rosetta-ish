@@ -17,6 +17,10 @@ struct NotProtonApp: App {
         if let executable = Bundle.main.executableURL {
             RebuildPrefixCommand.refreshExecutableRecord(executable, in: SupportPaths.support)
         }
+        // fork: the switches and Wine variants the launch script reads. Why at every start: they were written only when an
+        // add-on's page was opened, and until then Whisky ignored the Graphics choice in Steam and games ran on Wine's
+        // own slow Direct3D. [Claude Opus 5.6, 2026-12-23]
+        ForkPlugins.write()
     }
 
     var body: some Scene {
