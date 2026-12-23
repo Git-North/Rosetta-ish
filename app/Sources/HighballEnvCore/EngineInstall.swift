@@ -33,7 +33,13 @@ public enum EngineInstall {
         // fails (the next try downloads 84 MB again, which beats keeping Apple's files); one that was already
         // there belongs to the Highball app's own cache and stays.
         defer { for archive in fetchedHere { try? FileManager.default.removeItem(at: archive) } }
-        for (name, component) in manifest.components where D3DMetalFilter.applies(to: component) {
+        // A component that is D3DMetal itself is left out whole; the record below still lists it, which tells the app
+        // the version the engine's shim was made for. [Claude Opus 5.6, 2026-12-23]
+        for (name, component) in manifest.components where D3DMetalFilter.isD3DMetal(name, component) {
+            originals[name] = component
+            filtered.components[name] = nil
+        }
+        for (name, component) in filtered.components where D3DMetalFilter.applies(to: component) {
             let cache = try store.downloadFile(for: component.url)
             let hadIt = FileManager.default.fileExists(atPath: cache.path)
             let archive = try await store.download(component, name: name, progress: progress)

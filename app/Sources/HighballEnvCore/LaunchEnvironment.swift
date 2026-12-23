@@ -78,7 +78,10 @@ public enum LaunchEnvironment {
                    programNeedsDirect3D12: { ProgramNeeds.direct3D12Only(program: exe) }) {
                 // Highball would ask for Apple's licence here; a Steam launch cannot, so it stays as it is
                 if let why = takeOver.unavailableReason(in: engine) {
-                    notes.append("\(exe.lastPathComponent) only has Direct3D 12, but \(why) Use Enable D3DMetal in Rosetta-ish.")
+                    // fork: D3DMetal comes from the user's import, and Highball's words name its own settings [Claude Opus 5.6, 2026-12-23]
+                    let reason = takeOver == .d3dmetal
+                        ? "engine \(engine.id) has no D3DMetal it can use. Import it from Apple in Rosetta-ish under Add-ons." : why
+                    notes.append("\(exe.lastPathComponent) only has Direct3D 12, but \(reason)")
                 } else {
                     notes.append("\(exe.lastPathComponent) only has Direct3D 12, running with \(Renderer.displayName(takeOver))")
                     resolved = (takeOver, nil)

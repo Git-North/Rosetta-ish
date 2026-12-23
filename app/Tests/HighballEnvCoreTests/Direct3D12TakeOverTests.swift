@@ -108,6 +108,6 @@ struct Direct3D12TakeOverTests {
             prefix: hb.prefix, engineID: Self.engineID, appID: nil, environment: [:],
             exe: hb.exe, paths: HighballPaths(home: hb.home)))
         #expect(lines.contains("# note: renderer dxmt"))
-        #expect(lines.contains { $0.hasPrefix("# note: Game.exe only has Direct3D 12, but") && $0.contains("Enable D3DMetal") })
+        #expect(lines.contains { $0.hasPrefix("# note: Game.exe only has Direct3D 12, but") && $0.contains("Import it from Apple in Rosetta-ish") })
     }
 }

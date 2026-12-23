@@ -196,6 +196,47 @@ struct D3DMetalFilterTests {
         #expect(!D3DMetalFilter.applies(to: try component(into: "renderers/dxmt/wine")))
     }
 
+    // The bundled engines r26 and r28 pin D3DMetal as a component of its own, beside the Template's copy. Fails if one
+    // is unpacked, or Highball's own shim or another part is dropped with it. [Claude Opus 5.6, 2026-12-23]
+    @Test("Of all bundled engines, only r26 and r28 have a D3DMetal component, and only that one is left out")
+    func bundledManifests() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appending(path: "../../Sources/NotProtonApp/Resources/payload/highball-engines").standardizedFileURL
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "json" }
+        #expect(files.count >= 9)
+        for file in files {
+            let manifest = try EngineManifest.load(from: file)
+            let left = manifest.components.filter { D3DMetalFilter.isD3DMetal($0.key, $0.value) }.map(\.key)
+            let pinned = ["x64-crossover26.3-r26", "x64-crossover26.3-r28"].contains(manifest.id)
+            #expect(left == (pinned ? ["d3dmetal"] : []), "\(manifest.id)")
+            #expect(manifest.components["d3dmetal-tsshim"] != nil, "\(manifest.id)")
+        }
+    }
+
+    // The component's file doesn't exist, so the install would fail if it were fetched. [Claude Opus 5.6, 2026-12-23]
+    @Test("A D3DMetal component is neither fetched nor unpacked, and the engine's record still names it")
+    func skipsTheComponent() async throws {
+        let work = try scratch()
+        defer { try? FileManager.default.removeItem(at: work) }
+        let url = try manifest(archive: try template(in: work), in: work)
+        var json = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        var components = try #require(json["components"] as? [String: Any])
+        components["d3dmetal"] = [
+            "kind": "renderer", "url": work.appending(path: "missing.tar.xz").absoluteString, "sha256": "0",
+            "license": "apple-gptk-license-2023-08-17", "version": "D3DMetal-4.0b3 (test)", "order": 1,
+            "extract": ["subpath": "renderers/d3dmetal", "into": "renderers/d3dmetal"],
+        ]
+        json["components"] = components
+        try JSONSerialization.data(withJSONObject: json).write(to: url)
+        let paths = HighballPaths(home: work.appending(path: "Highball"))
+        _ = try await EngineInstall.install(manifest: url, acceptD3DMetal: false, paths: paths) { _ in }
+        let engine = paths.engine("x64-test-r1")
+        #expect(everythingUnder(engine).filter { $0.lowercased().contains("d3dmetal") }.isEmpty)
+        #expect(exists(engine.appending(path: "frameworks/renderer/dxmt")))
+        let saved = try EngineManifest.load(from: engine.appending(path: "manifest.json"))
+        #expect(saved.components["d3dmetal"]?.version == "D3DMetal-4.0b3 (test)")
+    }
+
     @Test("An engine without D3DMetal serves none until the user's own copy is in and the licence is accepted")
     func importedCopyOnSuchAnEngine() async throws {
         let work = try scratch()

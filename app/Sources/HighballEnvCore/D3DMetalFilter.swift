@@ -28,6 +28,15 @@ public enum D3DMetalFilter {
         component.extract?.into == "frameworks"
     }
 
+    /// True for a component that is D3DMetal itself, which r26 and r28 pin beside the Template. Nothing else is in it,
+    /// so it is not even downloaded. By place and licence too, in case a later manifest names it differently. The
+    /// `d3dmetal-tsshim` component is Highball's own MIT code and stays. [Claude Opus 5.6, 2026-12-23]
+    public static func isD3DMetal(_ name: String, _ component: EngineManifest.Component) -> Bool {
+        let into = component.extract?.into ?? ""
+        return name == "d3dmetal" || into == "renderers/d3dmetal" || into.hasPrefix("renderers/d3dmetal/")
+            || component.license?.hasPrefix("apple-gptk-license") == true
+    }
+
     /// Entry names in `listing` that the filter should have removed. Pure, so a test can drive it.
     public static func leftovers(in listing: [String]) -> [String] {
         listing.filter { entry in
