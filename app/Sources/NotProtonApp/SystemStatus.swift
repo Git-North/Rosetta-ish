@@ -461,6 +461,7 @@ final class SystemStatus {
             }.value
 
             return runnerOutcome(result) + adoptHighballAsDefault()
+                + D3DMetalStore.shareWithHighball() // fork: an engine set up later gets the import too, Fork/HighballD3DMetal.swift [Claude Opus 5.6, 2026-12-23]
         }
     }
 

@@ -531,8 +531,13 @@ downloads nothing itself: the user gets the disk image from Apple in the app and
   and finding the framework through the fallback paths works is exactly what the first real test must show. If it does not,
   the fix is to link the four names to one file in the variant runner after it is built.
 - **Highball** (`D3DMetalStore.stageHighball`, `Fork/HighballD3DMetal.swift`): a clone as the engine's own
-  `renderers/d3dmetal`, and only when its major version is the one the engine's `d3dmetal-tsshim` was written for (3, from
-  the engine's own copy when it has one, else `D3DMetalReleases.highballDefaultMajor`). Otherwise Status says why. Since
+  `renderers/d3dmetal`, and only when its major version is the one the engine's `d3dmetal-tsshim` was written for
+  (`highballMajor`: the `d3dmetal` component in the engine's manifest, which is 4 for r26 and r28, else the engine's own
+  copy, else `D3DMetalReleases.highballDefaultMajor`, 3). The engine gets the newest import of that major from
+  `addons/d3dmetal-versions`; the version picked in the window (`addons/d3dmetal`) is only Whisky's. Without a fitting
+  import, Status says what to import. A copy Highball
+  put there itself (no `source.json`) is never replaced. `HighballD3DMetal.shareAll` is the one path for an import, a
+  switch and an engine set up later, and writes Steam's renderer list at its end. [Claude Opus 5.6, 2026-12-23] Since
   2026-12-23 the engine download carries no D3DMetal of its own (see "Highball engines without D3DMetal" below), so the
   import is the only source. The import window showed Apple's licence and got the user's yes, so after the clone is in,
   `highball-env accept --engine <id>` records that acceptance on the engine (the licence is what makes Highball serve
@@ -555,6 +560,9 @@ Checked on the real Template 1.0.11: 1033 of 1074 entries copied, every regular 
 normal unpack, only `renderer/d3dmetal` and `renderer/apple_gptk` missing. The whole archive is still downloaded.
 The `d3dmetal-tsshim` component stays: it is MIT code of Highball's that sits in front of D3DMetal's `d3d12.dll`, so it is
 what the user's own copy runs behind.
+r26 and r28 also pin D3DMetal 4 as a component of its own (`d3dmetal`). It holds nothing else, so it is neither downloaded
+nor unpacked (`D3DMetalFilter.isD3DMetal`); the engine's `manifest.json` still lists it. The app only offers r29 for
+download today. [Claude Opus 5.6, 2026-12-23]
 - CrossOver's `lib/apple_gptk*/external` copies belong to CodeWeavers and are never copied into other engines.
 
 ## CrossOver's CrossArchitecture (flavor `crossarch`, added 2026-12-12)

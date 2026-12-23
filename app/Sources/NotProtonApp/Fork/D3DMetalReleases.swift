@@ -38,14 +38,10 @@ enum D3DMetalReleases {
     // [Claude Opus 5.5, 2026-12-12]
     static let highballDefaultMajor = 3
 
-    // The major versions Highball engines here would take: each installed engine's own D3DMetal, or the default
-    // when there is none yet. Why from the engines: that is what stageHighball compares with. [Claude Opus 5.5, 2026-12-12]
+    // The major versions Highball engines here would take, or the default when there is no engine yet. Why from the
+    // engines: that is what stageHighball compares with. [Claude Opus 5.6, 2026-12-23]
     static func highballMajors(engines: [HighballEngine] = HighballSource.discover()) -> Set<Int> {
-        let own = engines.compactMap { engine in
-            D3DMetalStore.frameworkVersion(inExternal: engine.directory.appending(path: "frameworks/renderer/d3dmetal/external"))
-                .flatMap(D3DMetalStore.major(of:))
-        }
-        return own.isEmpty ? [highballDefaultMajor] : Set(own)
+        engines.isEmpty ? [highballDefaultMajor] : Set(engines.map { D3DMetalStore.highballMajor(engineDirectory: $0.directory) })
     }
 
     static func matchesHighball(_ release: D3DMetalRelease, majors: Set<Int>) -> Bool {

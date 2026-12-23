@@ -109,14 +109,28 @@ enum D3DMetalStore {
 
     // MARK: Versions
 
-    /// Every version the user imported, each kept whole: `addons/d3dmetal-versions/<version>`. The copy in use stays
-    /// at `folder`, so the engines and everything else read it where they always did. Why keep old ones: the user
+    /// Every version the user imported, each kept whole: `addons/d3dmetal-versions/<version>`. The one picked for Whisky
+    /// is also at `folder`, where Whisky always read it; Highball engines take theirs from here. [Claude Opus 5.6, 2026-12-23] Why keep old ones: the user
     /// wanted to pick the Game Porting Toolkit version from a menu. [Claude Opus 5.5, 2026-12-12]
     static var library: URL { SupportPaths.support.appending(path: "addons/d3dmetal-versions") }
 
     /// A version as a folder name: "3.0", "4.0b2"; anything that is not a letter, digit, dot or dash becomes "_".
     static func slotName(_ version: String) -> String {
         String(version.map { $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" ? $0 : "_" })
+    }
+
+    /// "3.0" before "3.1", and "4.0b3" before "4.0". Why not a plain numeric compare: it takes the longer name for the
+    /// newer one, so a beta would win over the release, and Highball takes the newest that fits. [Claude Opus 5.6, 2026-12-23]
+    static func isOlder(_ a: String, _ b: String) -> Bool {
+        func parts(_ version: String) -> (number: String, beta: String) {
+            let number = String(version.prefix { $0.isNumber || $0 == "." })
+            return (number, String(version.dropFirst(number.count)))
+        }
+        let (a, b) = (parts(a), parts(b))
+        let order = a.number.compare(b.number, options: .numeric)
+        if order != .orderedSame { return order == .orderedAscending }
+        if a.beta.isEmpty || b.beta.isEmpty { return !a.beta.isEmpty && b.beta.isEmpty }
+        return a.beta.compare(b.beta, options: .numeric) == .orderedAscending
     }
 
     /// The kept versions, oldest first by version number.
@@ -127,7 +141,7 @@ enum D3DMetalStore {
             .map { library.appending(path: $0) }
             .filter { isComplete($0) }
             .compactMap { source(in: $0) }
-            .sorted { $0.version.compare($1.version, options: .numeric) == .orderedAscending }
+            .sorted { isOlder($0.version, $1.version) }
     }
 
     /// Clones everything in one folder into a new one (files, folders and links as they are).
@@ -147,12 +161,14 @@ enum D3DMetalStore {
         try replace(slot) { staging in try cloneContents(of: store, into: staging) }
     }
 
-    /// Makes a kept version the copy in use. Call shareEverywhere afterwards so the engines get it.
+    /// Makes a kept version the one Whisky uses. Call shareEverywhere afterwards so the runner gets it.
     static func use(version: String, store: URL = folder, library: URL = library) throws {
         let slot = library.appending(path: slotName(version))
         guard isComplete(slot) else {
             throw StepFailure(step: step, detail: String(localized: "D3DMetal \(version) is not kept any more. Import it again."))
         }
+        // An import by an app version without the library sits only in `store`, which is replaced now [Claude Opus 5.6, 2026-12-23]
+        try keepInLibrary(store: store, library: library)
         try replace(store) { staging in try cloneContents(of: slot, into: staging) }
     }
 
@@ -188,44 +204,77 @@ enum D3DMetalStore {
 
     // MARK: Highball
 
-    /// Puts a clone of the store into a Highball engine as its own `renderers/d3dmetal`, which Highball prefers
-    /// over the copy inside the engine's frameworks (that one stays where it is, as the backup). Only when the
-    /// engine's own copy has the same major version, because the engine's timestamp shim was written for
-    /// D3DMetal 3.0 and a newer copy has not been tried behind it. Returns why it did nothing, or nil when staged.
-    static func stageHighball(engineDirectory: URL, store: URL = folder) throws -> String? {
-        guard isComplete(store), let version = source(in: store)?.version else {
-            return String(localized: "There is no imported D3DMetal yet.")
+    /// The D3DMetal major version an engine's timestamp shim was made for: what its manifest pins (r26 and r28 pin
+    /// D3DMetal 4), else its own copy's, else Highball's default. Why the manifest first: those two also carry the
+    /// Template's 3.0 when Highball installed them, and nothing at all when Rosetta-ish did. [Claude Opus 5.6, 2026-12-23]
+    static func highballMajor(engineDirectory: URL) -> Int {
+        if let data = try? Data(contentsOf: engineDirectory.appending(path: "manifest.json")),
+           let manifest = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let component = (manifest["components"] as? [String: Any])?["d3dmetal"] as? [String: Any],
+           let version = component["version"] as? String, let name = version.range(of: "D3DMetal-"),
+           let pinned = major(of: String(version[name.upperBound...])) { return pinned }
+        return frameworkVersion(inExternal: engineDirectory.appending(path: "frameworks/renderer/d3dmetal/external"))
+            .flatMap(major(of:)) ?? D3DMetalReleases.highballDefaultMajor
+    }
+
+    /// The D3DMetal version an engine's games get: the copy in front, else the one in its frameworks, else none. [Claude Opus 5.6, 2026-12-23]
+    static func versionUsed(byEngine directory: URL) -> String? {
+        let front = directory.appending(path: "renderers/d3dmetal")
+        return source(in: front)?.version ?? frameworkVersion(inExternal: front.appending(path: "external"))
+            ?? frameworkVersion(inExternal: directory.appending(path: "frameworks/renderer/d3dmetal/external"))
+    }
+
+    /// Which version each program uses, for the Status screen: Whisky the picked one, each Highball engine its own. [Claude Opus 5.6, 2026-12-23]
+    static func usage(engines: [HighballEngine] = HighballSource.discover(), store: URL = folder) -> [String] {
+        let whisky = source(in: store).map { String(localized: "Whisky Wine: D3DMetal \($0.version)") }
+        return [whisky].compactMap { $0 } + engines.filter(\.isUsable).map { engine in
+            // Without the recorded licence Highball doesn't use a copy that is there [Claude Opus 5.6, 2026-12-23]
+            if engine.d3dmetalAccepted, let version = versionUsed(byEngine: engine.directory) { return String(localized: "\(engine.displayName): D3DMetal \(version)") }
+            return String(localized: "\(engine.displayName): none, import a \(highballMajor(engineDirectory: engine.directory)).x release")
         }
+    }
+
+    /// Puts a clone of an imported D3DMetal into a Highball engine as its own `renderers/d3dmetal`, which Highball
+    /// prefers over the copy inside the engine's frameworks (that one stays where it is, as the backup). It is the
+    /// newest imported version of the major the engine's timestamp shim was made for. Why not the version picked in the
+    /// window: that pick is Whisky's, and 4.x there must not take 3.x away here (the user asked to keep the versions
+    /// apart). Returns why it did nothing, or nil when a fitting copy is in. [Claude Opus 5.6, 2026-12-23]
+    static func stageHighball(engineDirectory: URL, library: URL = library) throws -> String? {
         let fm = FileManager.default
-        let own = engineDirectory.appending(path: "frameworks/renderer/d3dmetal/external")
-        // fork: an engine installed without D3DMetal has no copy to compare with, so the shim's own major
-        // decides (3, Highball's default). [Claude Sonnet 5.5, 2026-12-23]
-        let ownVersion = frameworkVersion(inExternal: own)
-        let wantedMajor = ownVersion.flatMap(major(of:)) ?? D3DMetalReleases.highballDefaultMajor
-        guard major(of: version) == wantedMajor else {
-            // A copy staged earlier from another version would still sit in front, so it goes; the engine falls
-            // back to its own. Only ours, which carries source.json. [Claude Opus 5.5, 2026-12-12]
-            let staged = engineDirectory.appending(path: "renderers/d3dmetal")
-            if fm.fileExists(atPath: staged.appending(path: "source.json").path(percentEncoded: false)) { try? fm.removeItem(at: staged) }
-            guard let ownVersion else {
-                return String(localized: "The imported D3DMetal is \(version), but the engine's timestamp shim was made for D3DMetal \(wantedMajor). Import a \(wantedMajor).x release to use it with this engine.")
-            }
-            return String(localized: "The engine's own D3DMetal is \(ownVersion) and the imported one is \(version). Its timestamp shim was made for the engine's own, so it keeps that copy.")
-        }
+        func there(_ url: URL) -> Bool { fm.fileExists(atPath: url.path(percentEncoded: false)) }
         let target = engineDirectory.appending(path: "renderers/d3dmetal")
-        if source(in: target)?.dmgSHA256 == source(in: store)?.dmgSHA256, fm.fileExists(atPath: target.appending(path: "wine").path(percentEncoded: false)) {
-            return nil
+        let ours = there(target.appending(path: "source.json"))
+        // A copy Highball put there itself (r26 and r28) has no backup, so it is not replaced. [Claude Opus 5.6, 2026-12-23]
+        if !ours, there(target.appending(path: "wine")) {
+            return String(localized: "The engine brought its own D3DMetal, so it keeps that copy.")
         }
+        let wanted = highballMajor(engineDirectory: engineDirectory)
+        let imported = versions(in: library)
+        guard let fitting = imported.last(where: { major(of: $0.version) == wanted }) else {
+            // An earlier import that fits and is no longer kept stays: it is the only copy left. [Claude Opus 5.6, 2026-12-23]
+            if isComplete(target), source(in: target).flatMap({ major(of: $0.version) }) == wanted { return nil }
+            // A copy staged earlier for another version would still sit in front, so it goes. Only ours, which
+            // carries source.json. [Claude Opus 5.5, 2026-12-12]
+            if ours { try? fm.removeItem(at: target) }
+            guard !imported.isEmpty else { return String(localized: "There is no imported D3DMetal yet.") }
+            let have = imported.map(\.version).joined(separator: ", ")
+            if let own = versionUsed(byEngine: engineDirectory) {
+                return String(localized: "It needs D3DMetal \(wanted).x and you imported \(have), so it keeps its own \(own).")
+            }
+            return String(localized: "It needs D3DMetal \(wanted).x and you imported \(have), so its games have no D3DMetal. Import a \(wanted).x release too; Rosetta-ish keeps both.")
+        }
+        let from = library.appending(path: slotName(fitting.version))
+        if source(in: target)?.dmgSHA256 == fitting.dmgSHA256, there(target.appending(path: "wine")) { return nil }
         try replace(target) { staging in
             try fm.createDirectory(at: staging.appending(path: "wine/x86_64-unix"), withIntermediateDirectories: true)
-            try clone(windowsFolder(in: store), to: staging.appending(path: "wine/x86_64-windows"))
-            for dll in dllNames(in: store) {
+            try clone(windowsFolder(in: from), to: staging.appending(path: "wine/x86_64-windows"))
+            for dll in dllNames(in: from) {
                 // Highball's own layout: links to the shared library, the way its engine ships them
                 try fm.createSymbolicLink(atPath: staging.appending(path: "wine/x86_64-unix/\(dll.dropLast(4)).so").path(percentEncoded: false),
                                           withDestinationPath: "../../external/libd3dshared.dylib")
             }
-            try clone(external(in: store), to: staging.appending(path: "external"))
-            try? fm.copyItem(at: store.appending(path: "source.json"), to: staging.appending(path: "source.json"))
+            try clone(external(in: from), to: staging.appending(path: "external"))
+            try? fm.copyItem(at: from.appending(path: "source.json"), to: staging.appending(path: "source.json"))
         }
         return nil
     }
@@ -233,24 +282,18 @@ enum D3DMetalStore {
     /// The imported copy for every usable Highball engine, after one is downloaded (an import shares it at once,
     /// but an engine that comes later did not get it). "" when nothing was
     /// imported; else one sentence per engine, to add to the step's outcome. [Claude Opus 5.5, 2026-12-12]
-    static func shareWithHighball(engines: [HighballEngine] = HighballSource.discover()) -> String {
-        guard isComplete(folder) else { return "" }
-        var notes: [String] = []
-        for engine in engines where engine.isUsable { // fork: an engine that has not accepted takes the import too, see HighballD3DMetal.swift
-            do {
-                if let why = try HighballD3DMetal.share(engine) {
-                    notes.append("\(engine.displayName): \(why)")
-                } else {
-                    notes.append(String(localized: "\(engine.displayName) uses the imported D3DMetal."))
-                }
-            } catch { notes.append("\(engine.displayName): \(error.localizedDescription)") }
-        }
+    /// `store` and `share` are replaced in tests. [Claude Opus 5.6, 2026-12-23]
+    static func shareWithHighball(engines: [HighballEngine] = HighballSource.discover(), store: URL = folder,
+                                  share: ([HighballEngine]) -> [String] = { HighballD3DMetal.shareAll($0) }) -> String {
+        guard isComplete(store) else { return "" }
+        let notes = share(engines) // fork: an engine that has not accepted takes the import too, see HighballD3DMetal.swift
         return notes.isEmpty ? "" : " " + notes.joined(separator: " ")
     }
 
     /// Lays the store into every installed Whisky runner and every usable Highball engine, recording Apple's
     /// licence on an engine that takes it (HighballD3DMetal.share). One line per thing it did or left alone, for the Status screen and the log.
-    static func shareEverywhere(runners: URL = SupportPaths.runners, engines: [HighballEngine] = HighballSource.discover()) -> [String] {
+    static func shareEverywhere(runners: URL = SupportPaths.runners, engines: [HighballEngine] = HighballSource.discover(),
+                                share: ([HighballEngine]) -> [String] = { HighballD3DMetal.shareAll($0) }) -> [String] {
         var notes: [String] = []
         let fm = FileManager.default
         let names = (try? fm.contentsOfDirectory(atPath: runners.path(percentEncoded: false))) ?? []
@@ -260,17 +303,8 @@ enum D3DMetalStore {
                 if try stageWhisky(runnerRoot: root) { notes.append(String(localized: "Whisky Wine: D3DMetal is in \(name).")) }
             } catch { notes.append(String(localized: "Whisky Wine: \(error.localizedDescription)")) }
         }
-        for engine in engines where engine.isUsable {
-            // fork: no "not accepted yet" branch; the import records the licence, see HighballD3DMetal.swift [Claude Sonnet 5.5, 2026-12-23]
-            do {
-                if let why = try HighballD3DMetal.share(engine) {
-                    notes.append("\(engine.displayName): \(why)")
-                } else {
-                    notes.append(String(localized: "\(engine.displayName): uses the imported D3DMetal."))
-                }
-            } catch { notes.append("\(engine.displayName): \(error.localizedDescription)") }
-        }
-        return notes
+        // fork: no "not accepted yet" branch; the import records the licence, see HighballD3DMetal.swift [Claude Sonnet 5.5, 2026-12-23]
+        return notes + share(engines)
     }
 }
 
