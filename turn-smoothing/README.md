@@ -147,6 +147,30 @@ The world turns, the HUD should not. Two methods, picked per frame; no trained m
    history panorama when young, else from the nearest unmasked pixels, as at the edges.
    Under Rosetta (x86_64) the network flow (revision 2) fails, so revision 1 is used.
 
+### The crosshair
+
+The crosshair stays exactly where the game drew it, with either HUD method and with none.
+`crosshair.m` finds it by itself, because method 1 misses a crosshair drawn in the scene's
+pass, and optical flow smooths over thin lines.
+
+- A window around the middle, a quarter of the picture's height, is compared at full
+  resolution with up to eight earlier pictures between which the world moved. A pixel is
+  crosshair when what was there before is still there and is not where the turn would have
+  carried it. Flat areas and lines along the turn, such as a horizon, fit both and are left
+  to the world.
+- The turn is measured from the picture itself, so the crosshair is learned while the camera
+  still is. Nothing is turned before both are ready.
+- Its pixels are shown at their own place. They are cut out of the turned world, the hole is
+  filled from the pixels beside it, and they are left out of the history panorama. The world
+  right next to them turns.
+- A crosshair that changes is found again within a few frames, see "Measured".
+- **Weapons and characters** that reach the window's edge, or fill over 15% of it, are left
+  to the world, as before: holding only the part inside the window would tear them.
+- **Anything smaller that stays put in the window** is held like a crosshair: a floating
+  sight, a hit marker, a small text. An iron sight joined to a weapon counts as the weapon.
+- **A scope's lines** that run across the whole picture reach the window's edge too, so they
+  still move with the world.
+
 `ROSETTAISH_TURNSMOOTHING_LOG_PASSES=1` logs each frame's passes, `only` does so without the
 warp. Both hook the game, so both need turn smoothing to be allowed for it. The passes are logged
 again whenever the structure changes, and every 300 frames. The log gives pass count,
@@ -173,6 +197,7 @@ scenery, and edge pixels as the fallback.
 | `ROSETTAISH_TURNSMOOTHING_LOG` | 1 | stats on stderr every 2 s |
 | `ROSETTAISH_TURNSMOOTHING_DEBUG` | none | start of a file path for learning data; each process creates its own new `<path>.<pid>` |
 | `ROSETTAISH_TURNSMOOTHING_HUD` | auto | `auto` (pre-HUD copy, else Vision), `vision` (Vision only), `off` |
+| `ROSETTAISH_TURNSMOOTHING_CROSSHAIR` | 1 | `0` lets the crosshair turn with the world |
 | `ROSETTAISH_TURNSMOOTHING_LOG_PASSES` | 0 | `1` logs the render passes, `only` does so without the warp |
 | `ROSETTAISH_TURNSMOOTHING_VISION_COMPARE` | 0 | `1` runs Vision even where the pre-HUD copy works, and compares the masks |
 | `ROSETTAISH_TURNSMOOTHING_VISION_BENCH` | 0 | `1` times optical flow per compute device and text recognition, once |
@@ -205,16 +230,22 @@ warp, run the demo with `--hud shared`, injected the same way. `--draws N` adds 
 empty draws per frame, to time the draw-call hooks.
 
 ```bash
-make turn-smoothing-check
+make -j2 turn-smoothing-check
 ```
 
-This checks the per-game switch and the folder check on arm64 and x86_64, without a window,
-so it also works with the display asleep. It makes stand-in game folders (clean, Easy
+This checks the per-game switch, the folder check and the crosshair on arm64 and x86_64,
+without a window, so it also works with the display asleep. It takes a bit over a minute. It makes stand-in game folders (clean, Easy
 Anti-Cheat, BattlEye, odd upper and lower case, unreadable, link loop, too many files). It
 then starts copies of the test app with the library loaded, draws 30 frames and looks for
 hooked methods, warp layers and mouse monitors: none may exist for an "off" game, and all
 three must for an "on" game. One copy also goes through slow processing, size changes, a game
 that stops presenting, and new layers in place of freed ones.
+
+Another copy checks the crosshair (`tests/crosshair_check.m`): a stand-in game draws it in
+the scene's pass, turns its camera, and the library's turned picture is compared pixel by
+pixel with what it must be. It covers lines of 1, 2 and 3 pixels, a dot, an outline, a
+see-through one, a circle, smooth edges and none, over a detailed and a plain world, in every
+HUD mode, and while the crosshair changes. With the detector off, the same comparison must fail.
 
 Run by hand, the test app needs `STEAM_COMPAT_INSTALL_PATH` set to a folder without
 anti-cheat files, or turn smoothing stays off. `--fps`, `--hfov`, `--gain` and `--latency` set the
@@ -261,6 +292,25 @@ HUD (same machine, with other work running, so times vary between runs):
 | Warp GPU per refresh with the HUD laid on top | 0.25-0.35 ms average |
 | Draw-call hooks | 5,000 extra draws: 0.185 ms encode CPU without the library, 0.213 ms with it (about 6 ns a draw) |
 
+Crosshair (2026-12-24, 2560x1440, no window, the same numbers on arm64 and x86_64):
+
+| What | Result |
+| --- | --- |
+| Crosshair found, every kind and both worlds | 100% of its pixels, in the first turned picture and 30 frames later |
+| Moved, with the turned picture 25 px away | 0 px, and every pixel exactly as the game drew it |
+| ... with the detector off | moves the full 27 px, for every kind |
+| World wrongly held still | 0% of the window; at most 0.01% with smooth edges (faint edge pixels) |
+| A second crosshair in the turned world | none; with the detector off, most of its pixels |
+| Error of the world within 12 px of it | 1 to 3 of 255; up to 5.5 with the HUD masks |
+| It grows or shrinks by 12 px | right again (over 90% of its pixels) after 4 frames, 7 at worst (a line along the turn) |
+| It changes colour / disappears | 1 frame / 3 frames |
+| Film grain, view 40° up, slow turning | 100% found, 0 px moved |
+| 1920x1080, 3440x1440, 3840x2160 (arm64) | all of these checks pass |
+| Floating iron sight / weapon reaching the window's edge | held still / turned with the world |
+| GPU per game frame | about +0.19 ms (0.13-0.16 ms before, 0.32-0.35 ms with it) |
+| CPU per game frame, background queue | +0.1 to +0.8 ms |
+| GPU per refresh | no clear difference (0.18-0.39 ms, varies more between runs) |
+
 Vision offers only the GPU for optical flow here (no Neural Engine choice). The automatic
 pick was slower than forcing the GPU in the bench (31-36 ms vs 20-23 ms), but the same in
 real updates. Input size (640x360, 448x320, 224x160) did not change the cost: a sample
@@ -278,8 +328,12 @@ the network. Neural Engine time, if any, is not counted anywhere.
   the last full overwrite (transparent objects, for example) would count as HUD.
   Render passes on a second queue, compute passes and textures reached only through
   argument buffers are not followed.
-- HUD, Vision method: thin lines (the crosshair) are never found, because flow smooths over
-  them. See-through panels read as world. Text depends on being still long enough for
+- Crosshair: only tested with the stand-in game, whose world turns but has no depth. Not
+  tested: walking, moving objects behind it, motion blur, temporal anti-aliasing, HDR, and
+  one that sways. A crosshair away from the middle of the picture is not looked for. One in
+  nearly the world's own colour can't be told from it, but then a mistake hardly shows either.
+- HUD, Vision method: thin lines are never found, because flow smooths over them (the
+  crosshair has its own detector). See-through panels read as world. Text depends on being still long enough for
   text recognition. It needs a few seconds of turning to learn. Where the mask misses,
   that part of the HUD moves with the world, or shows twice. A mask cell is 8 px at
   2560 wide, so HUD edges are soft.

@@ -522,6 +522,22 @@ static int frames_check(void)
 	return failures != 0;
 }
 
+// Waits until the policy has said yes, then runs crosshair_check.m in this process.
+// [Claude Opus 5.6, 2026-12-24]
+static int crosshair_process(void)
+{
+	library lib;
+	void *read = dlsym(RTLD_DEFAULT, "turn_smoothing_test_read");
+	if (!find_library(&lib) || !read)
+		return 1;
+	for (int i = 0; i < 500 && lib.get("policy") == TS_POLICY_CHECKING; i++)
+		run_main_loop(0.01);
+	id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+	int failed = crosshair_check(check, device, bare_layer(device), (void *)lib.set, (void *)lib.get, read);
+	fflush(stdout);
+	return failed || failures != 0;
+}
+
 // Draws frames into a layer without a window, waits for the policy's answer, draws some
 // more, then looks for traces. expect: "off" (no trace at all), "on" (hooks, layer and
 // mouse, which proves the search finds them), "log" (hooks only) or "frames" (see
@@ -530,6 +546,8 @@ int hooks_check(const char *expect)
 {
 	if (!strcmp(expect, "frames"))
 		return frames_check();
+	if (!strcmp(expect, "crosshair"))
+		return crosshair_process();
 	double start = CACurrentMediaTime(), first_frame = 0;
 	count_mouse_monitors();
 	library lib;
@@ -632,6 +650,7 @@ static void check_processes(const char *app, const char *dylib)
 	expect_process(app, dylib, @"game on, program can't be found", "off", @"S:\\none.exe",
 	               @{id: @"730", path: clean, games: @"730=1"});
 	expect_process(app, dylib, @"frames, sizes and layers", "frames", plain, @{id: @"730", path: clean, games: @"730=1"});
+	expect_process(app, dylib, @"the crosshair stays still", "crosshair", plain, @{id: @"730", path: clean, games: @"730=1"});
 	expect_process(app, dylib, @"pass log only, Easy Anti-Cheat", "off", plain,
 	               @{id: @"730", path: eac, games: @"730=1", log: @"only"});
 }

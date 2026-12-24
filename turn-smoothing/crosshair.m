@@ -1,0 +1,404 @@
+// Finds the crosshair, so that the turned world never takes it along. Why its own detector:
+// the pre-HUD copy misses a crosshair drawn in the scene's pass, and optical flow (the
+// Vision mask) smooths over lines a few pixels wide. [Claude Opus 5.6, 2026-12-24]
+//
+// How: a window around the middle of the picture is compared at full resolution with up to
+// eight earlier ones, between which the world moved. What was seen at a pixel then is
+// either still there (part of the screen) or where the turn has carried it (part of the
+// world). A pixel counts as crosshair only when "still there" fits and "carried along"
+// does not. Flat areas and lines along the turn, such as a horizon, fit both, so they are
+// left to the world. The turn is measured from the picture, so this works while the camera
+// model is still being learned. [Claude Opus 5.6, 2026-12-24]
+
+#import <Metal/Metal.h>
+#import <math.h>
+#import <os/lock.h>
+#import <stdatomic.h>
+#import <string.h>
+
+#import "turn_smoothing.h"
+
+// Why these numbers: eight pictures at least 8 px apart (at 1440 lines) span more than the
+// arms of usual crosshairs, so a line along the turn is still told from the world. The
+// window is a quarter of the height. 64x64 cells are enough to tell separate shapes apart
+// and cost microseconds on the CPU. [Claude Opus 5.6, 2026-12-24]
+#define XH_N 8
+#define XH_CELLS 64
+#define XH_STEP 8.0
+#define XH_MAX_SHARE 0.15
+
+static NSString *const cross_source = @R"MSL(
+#include <metal_stdlib>
+using namespace metal;
+constexpr sampler lin(filter::linear, address::clamp_to_edge);
+
+struct Past { float3x3 fwd; float2 fix; float layer; float pad; };
+struct CrossU {
+	float2 srcSize;
+	float2 origin;
+	float side;
+	float focal;
+	uint count;
+	uint cells;
+};
+
+static float apart(float3 a, float3 b) { float3 d = abs(a - b); return max(d.r, max(d.g, d.b)); }
+
+constant float2 near[9] = {float2(0, 0), float2(-1.5, 0), float2(1.5, 0), float2(0, -1.5), float2(0, 1.5),
+                           float2(-1.5, -1.5), float2(1.5, -1.5), float2(-1.5, 1.5), float2(1.5, 1.5)};
+
+// One step per pixel of the window: rgb is the crosshair's colour when last confirmed, a is
+// 1 when confirmed and falls by a third per frame once it no longer fits. "carried" looks
+// both ways: where the old pixel's content is now, and where this pixel's content was then.
+// Only one way would leave a trail beside the crosshair on a flat background. The nine
+// samples allow for 2 px of error in the measured turn. The three newest pictures are enough
+// when they agree, so a crosshair that grows or changes is followed quickly; otherwise
+// "still there" needs 3 of 5 answers, for lines along a slow turn.
+kernel void ts_cross(constant CrossU &u [[buffer(0)]], constant Past *past [[buffer(1)]],
+                     texture2d<float> src [[texture(0)]], texture2d_array<float> old [[texture(1)]],
+                     texture2d<float> before [[texture(2)]], texture2d<float, access::write> after [[texture(3)]],
+                     uint2 gid [[thread_position_in_grid]])
+{
+	if (any(gid >= uint2(u.side)))
+		return;
+	float2 p = u.origin + float2(gid) + 0.5;
+	float3 now = src.read(uint2(p)).rgb;
+	float2 c = p - u.srcSize * 0.5;
+	float3 ray = float3(c.x, -c.y, u.focal);
+	int still = 0, carriedN = 0, newest = 0;
+	float4 s = before.read(gid);
+	for (uint k = 0; k < u.count; k++) {
+		float3 then = old.read(gid, uint(past[k].layer)).rgb;
+		float stay = apart(now, then);
+		float3 f = past[k].fwd * ray, b = ray * past[k].fwd;
+		if (f.z <= 1e-3 || b.z <= 1e-3)
+			continue;
+		float2 to = float2(f.x, -f.y) / f.z * u.focal + u.srcSize * 0.5 + past[k].fix;
+		float2 from = float2(b.x, -b.y) / b.z * u.focal + u.srcSize * 0.5 - past[k].fix - u.origin;
+		if (any(to < 0.0) || any(to >= u.srcSize))
+			continue;
+		bool seen = all(from >= 2.0) && all(from < u.side - 2.0);
+		float carried = 1e3;
+		for (int i = 0; i < 9 && carried >= 0.05; i++) {
+			carried = min(carried, apart(then, src.sample(lin, (to + near[i]) / u.srcSize).rgb));
+			if (seen)
+				carried = min(carried, apart(now, old.sample(lin, (from + near[i]) / u.side, uint(past[k].layer)).rgb));
+		}
+		if (carried < 0.05)
+			carriedN++;
+		else if (stay < 0.5 * carried && carried > stay + 0.05)
+			still++;
+		if (still + carriedN <= 3)
+			newest = still;
+		// clearly world, which is nearly every pixel: no need to look further back
+		if (s.a <= 0.0 && carriedN >= 4 && newest < 3)
+			break;
+	}
+	if (newest >= 3 || (still >= 3 && 2 * still >= 3 * carriedN))
+		s = float4(now, 1.0);
+	else if (s.a > 0.0 && (apart(now, s.rgb) > 0.12 || (still == 0 && carriedN >= 5)))
+		s.a = s.a > 0.4 ? s.a - 0.334 : 0.0;
+	after.write(s, gid);
+}
+
+// The mask for the warp: r is what is shown at its own place, g (one pixel wider, because
+// the warp reads between pixels) is what is cut out of the world. keep is the CPU's answer
+// for each cell from the frame before; cells receives the pixel counts for the next one.
+kernel void ts_cross_out(constant CrossU &u [[buffer(0)]], device atomic_uint *cells [[buffer(1)]],
+                         constant uint8_t *keep [[buffer(2)]], texture2d<float> state [[texture(0)]],
+                         texture2d<float, access::write> out [[texture(1)]], uint2 gid [[thread_position_in_grid]])
+{
+	int side = int(u.side);
+	if (any(int2(gid) >= side))
+		return;
+	float shown = 0.0, cut = 0.0;
+	for (int j = -1; j <= 1; j++)
+		for (int i = -1; i <= 1; i++) {
+			int2 q = int2(gid) + int2(i, j);
+			if (any(q < 0) || any(q >= side) || state.read(uint2(q)).a <= 0.0)
+				continue;
+			uint2 cell = uint2(q) * u.cells / uint(side);
+			uint n = cell.y * u.cells + cell.x;
+			if (i == 0 && j == 0)
+				atomic_fetch_add_explicit(&cells[n], 1, memory_order_relaxed);
+			if (keep[n] == 0)
+				continue;
+			cut = 1.0;
+			if (i == 0 && j == 0)
+				shown = 1.0;
+		}
+	out.write(float4(shown, cut, 0.0, 0.0), gid);
+}
+)MSL";
+
+typedef struct {
+	simd_float3x3 fwd;
+	simd_float2 fix;
+	float layer, pad;
+} past_uniforms;
+
+typedef struct {
+	simd_float2 src_size, origin;
+	float side, focal;
+	uint32_t count, cells;
+} cross_uniforms;
+
+// One earlier picture: how far the world has moved since, in luminance pixels, the mouse's
+// camera then, and its small picture for measuring. [Claude Opus 5.6, 2026-12-24]
+typedef struct {
+	int layer;
+	double dx, dy;
+	mouse_sample cam;
+	float lum[TS_LW * TS_LH];
+} past_picture;
+
+atomic_int ts_cross_on = 1;
+static id<MTLComputePipelineState> find_pipe, out_pipe;
+static id<MTLTexture> old_tex, state_tex[2], out_tex;
+static id<MTLBuffer> cell_buf, keep_buf;
+static int side, state_cur, past_count;
+static NSUInteger src_w, src_h;
+static past_picture past[XH_N], *order[XH_N];   // order[0] is the newest
+static mouse_sample last_cam;
+
+// What the display tick reads, under its own lock because the processing queue replaces it
+// when the size changes. [Claude Opus 5.6, 2026-12-24]
+static os_unfair_lock out_lock = OS_UNFAIR_LOCK_INIT;
+static ts_cross_mask shared;
+static int shared_ready;
+
+// The newest mask, as one consistent copy: the size and the texture belong together. [Claude Opus 5.6, 2026-12-24]
+ts_cross_mask ts_cross_get(void)
+{
+	os_unfair_lock_lock(&out_lock);
+	ts_cross_mask m = shared;
+	os_unfair_lock_unlock(&out_lock);
+	return m;
+}
+
+// Whether the detector has seen enough turning to answer. Until then nothing is turned, so
+// the first turned picture already has its crosshair still. [Claude Opus 5.6, 2026-12-24]
+int ts_cross_ready(void)
+{
+	os_unfair_lock_lock(&out_lock);
+	int ready = shared_ready;
+	os_unfair_lock_unlock(&out_lock);
+	return ready || !atomic_load(&ts_cross_on);
+}
+
+// Hands the mask to the display tick; any is how many pixels it holds. Under the lock, see
+// above. [Claude Opus 5.6, 2026-12-24]
+static void publish(int any, int ready)
+{
+	os_unfair_lock_lock(&out_lock);
+	shared = (ts_cross_mask){.tex = out_tex, .side = side, .pixels = any,
+	                         .x = (int)(src_w - (NSUInteger)side) / 2, .y = (int)(src_h - (NSUInteger)side) / 2};
+	shared_ready = ready;
+	os_unfair_lock_unlock(&out_lock);
+}
+
+// Forgets everything, for the tests; on the processing queue. [Claude Opus 5.6, 2026-12-24]
+void ts_cross_reset(void)
+{
+	publish(0, 0);
+	src_w = src_h = 0;
+}
+
+// A window-sized texture; with layers an array that only the GPU copies into. [Claude Opus 5.6, 2026-12-24]
+static id<MTLTexture> make_texture(MTLPixelFormat format, int layers)
+{
+	MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format
+	                                                                            width:(NSUInteger)side
+	                                                                           height:(NSUInteger)side
+	                                                                        mipmapped:NO];
+	if (layers) {
+		d.textureType = MTLTextureType2DArray;
+		d.arrayLength = (NSUInteger)layers;
+	}
+	d.usage = layers ? MTLTextureUsageShaderRead : MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+	d.storageMode = MTLStorageModePrivate;
+	return [ts_device newTextureWithDescriptor:d];
+}
+
+// Pipelines once, textures per picture size. New textures are zero, which means "no
+// crosshair". Returns 0 when the detector can't run. [Claude Opus 5.6, 2026-12-24]
+static int prepare(id<MTLTexture> world)
+{
+	static int state;
+	if (state == 0) {
+		NSError *err = nil;
+		id<MTLLibrary> lib = [ts_device newLibraryWithSource:cross_source options:nil error:&err];
+		if (lib) {
+			find_pipe = [ts_device newComputePipelineStateWithFunction:[lib newFunctionWithName:@"ts_cross"] error:&err];
+			out_pipe = [ts_device newComputePipelineStateWithFunction:[lib newFunctionWithName:@"ts_cross_out"] error:&err];
+		}
+		cell_buf = [ts_device newBufferWithLength:XH_CELLS * XH_CELLS * 4 options:MTLResourceStorageModeShared];
+		keep_buf = [ts_device newBufferWithLength:XH_CELLS * XH_CELLS options:MTLResourceStorageModeShared];
+		state = find_pipe && out_pipe && cell_buf && keep_buf ? 1 : -1;
+		if (state < 0) {
+			ts_log("crosshair detector failed: %s", err.localizedDescription.UTF8String);
+			atomic_store(&ts_cross_on, 0);
+		}
+	}
+	if (state < 0)
+		return 0;
+	if (world.width == src_w && world.height == src_h && old_tex.pixelFormat == world.pixelFormat)
+		return 1;
+	src_w = world.width;
+	src_h = world.height;
+	side = (int)fmin(fmin(fmax(src_h / 4.0, 128), 640), fmin(src_w, src_h)) & ~1;
+	old_tex = make_texture(world.pixelFormat, XH_N);
+	state_tex[0] = make_texture(MTLPixelFormatRGBA16Float, 0);
+	state_tex[1] = make_texture(MTLPixelFormatRGBA16Float, 0);
+	out_tex = make_texture(MTLPixelFormatRG8Unorm, 0);
+	memset(keep_buf.contents, 1, XH_CELLS * XH_CELLS);
+	past_count = 0;
+	publish(0, 0);
+	return old_tex && state_tex[0] && state_tex[1] && out_tex;
+}
+
+// The turn since an earlier picture as a rotation plus what it leaves over at the centre.
+// From the picture's own motion when there is one, else from the mouse. Why a rotation and
+// not a plain shift: with the camera pitched, a yaw also rolls the picture, several pixels
+// at the window's corners. [Claude Opus 5.6, 2026-12-24]
+static past_uniforms turn_since(const past_picture *p, mouse_sample cam, ts_model m, int measured)
+{
+	double t = tan(m.hfov / 2), focal = src_w / 2.0 / t;
+	double sx = p->dx * src_w / TS_LW, sy = p->dy * src_h / TS_LH;
+	double dyaw = measured ? atan(-sx / focal) / cos(cam.pitch) : cam.yaw - p->cam.yaw;
+	double dpitch = measured ? atan(sy / focal) : cam.pitch - p->cam.pitch;
+	past_uniforms u = {.layer = (float)p->layer};
+	u.fwd = simd_mul(simd_transpose(ts_cam_rot(dyaw, cam.pitch)), ts_cam_rot(0, cam.pitch - dpitch));
+	simd_float3 c = simd_mul(u.fwd, simd_make_float3(0, 0, 1));
+	if (measured && c.z > 1e-3f)
+		u.fix = simd_make_float2((float)(sx - c.x / c.z * focal), (float)(sy + c.y / c.z * focal));
+	return u;
+}
+
+// Decides which shapes are kept, from the pixel counts per cell: a shape that reaches the
+// window's edge or fills too much of it is a weapon, a character or a cockpit. Holding only
+// the part inside the window would tear it, so it stays with the world, as before.
+// Returns the pixels kept. [Claude Opus 5.6, 2026-12-24]
+static int choose_shapes(void)
+{
+	const uint32_t *count = cell_buf.contents;
+	uint8_t *keep = keep_buf.contents;
+	static uint8_t seen[XH_CELLS * XH_CELLS];
+	static int stack[XH_CELLS * XH_CELLS];
+	int kept = 0;
+	memset(seen, 0, sizeof seen);
+	memset(keep, 1, sizeof seen);
+	for (int start = 0; start < XH_CELLS * XH_CELLS; start++) {
+		if (!count[start] || seen[start])
+			continue;
+		int n = 1, edge = 0, pixels = 0;
+		stack[0] = start;
+		seen[start] = 1;
+		for (int i = 0; i < n; i++) {
+			int x = stack[i] % XH_CELLS, y = stack[i] / XH_CELLS;
+			pixels += (int)count[stack[i]];
+			edge |= x == 0 || y == 0 || x == XH_CELLS - 1 || y == XH_CELLS - 1;
+			for (int j = -1; j <= 1; j++)
+				for (int k = -1; k <= 1; k++) {
+					int qx = x + k, qy = y + j, q = qy * XH_CELLS + qx;
+					if (qx < 0 || qy < 0 || qx >= XH_CELLS || qy >= XH_CELLS || seen[q] || !count[q])
+						continue;
+					seen[q] = 1;
+					stack[n++] = q;
+				}
+		}
+		if (edge || pixels > XH_MAX_SHARE * side * side)
+			for (int i = 0; i < n; i++)
+				keep[stack[i]] = 0;
+		else
+			kept += pixels;
+	}
+	return kept;
+}
+
+// One processed frame: updates how far the world moved since each earlier picture, runs the
+// detector in cb, and keeps this picture as well once the world has moved far enough. moved
+// is the measured motion since the last frame; when it is not ok the learned mouse turn is
+// used, and without that either the earlier pictures are useless and dropped.
+// [Claude Opus 5.6, 2026-12-24]
+void ts_cross_frame(id<MTLCommandBuffer> cb, id<MTLTexture> world, const float *lum, ts_shift moved, double t)
+{
+	if (!prepare(world))
+		return;
+	ts_model m = ts_model_get();
+	mouse_sample cam = ts_mouse_at(t - m.latency);
+	double lx = (double)src_w / TS_LW, ly = (double)src_h / TS_LH;
+	double step = fmax(4, XH_STEP * src_h / 1440.0);
+	if (!moved.ok && m.active) {
+		moved.dx = -tan(remainder(cam.yaw - last_cam.yaw, 2 * M_PI) * cos(cam.pitch)) / tan(m.hfov / 2) * TS_LW / 2;
+		moved.dy = tan(cam.pitch - last_cam.pitch) / tan(m.hfov / 2) * (src_w / 2.0) / ly;
+	} else if (!moved.ok) {
+		past_count = 0;
+	}
+	last_cam = cam;
+
+	past_uniforms u[XH_N];
+	int used = 0;
+	for (int k = 0; k < past_count; k++) {
+		past_picture *p = order[k];
+		p->dx += moved.dx;
+		p->dy += moved.dy;
+		int measured = ts_lum_refine(p->lum, lum, &p->dx, &p->dy);
+		if (hypot(p->dx * lx, p->dy * ly) >= fmax(3, step / 2))
+			u[used++] = turn_since(p, cam, m, measured || !m.active);
+	}
+	cross_uniforms cu = {
+		.src_size = {(float)src_w, (float)src_h},
+		.origin = {(float)((src_w - (NSUInteger)side) / 2), (float)((src_h - (NSUInteger)side) / 2)},
+		.side = (float)side,
+		.focal = (float)(src_w / 2.0 / tan(m.hfov / 2)),
+		.count = (uint32_t)used,
+		.cells = XH_CELLS,
+	};
+	memset(cell_buf.contents, 0, cell_buf.length);
+	MTLSize grid = MTLSizeMake((NSUInteger)side, (NSUInteger)side, 1), group = MTLSizeMake(16, 16, 1);
+	id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
+	[enc setComputePipelineState:find_pipe];
+	[enc setBytes:&cu length:sizeof cu atIndex:0];
+	[enc setBytes:u length:sizeof u atIndex:1];
+	[enc setTexture:world atIndex:0];
+	[enc setTexture:old_tex atIndex:1];
+	[enc setTexture:state_tex[state_cur] atIndex:2];
+	[enc setTexture:state_tex[state_cur ^ 1] atIndex:3];
+	[enc dispatchThreads:grid threadsPerThreadgroup:group];
+	state_cur ^= 1;
+	[enc setComputePipelineState:out_pipe];
+	[enc setBuffer:cell_buf offset:0 atIndex:1];
+	[enc setBuffer:keep_buf offset:0 atIndex:2];
+	[enc setTexture:state_tex[state_cur] atIndex:0];
+	[enc setTexture:out_tex atIndex:1];
+	[enc dispatchThreads:grid threadsPerThreadgroup:group];
+	[enc endEncoding];
+
+	if (past_count > 0 && hypot(order[0]->dx * lx, order[0]->dy * ly) < step)
+		return;
+	past_picture *p = past_count < XH_N ? &past[past_count] : order[XH_N - 1];
+	p->layer = (int)(p - past);
+	memmove(&order[1], &order[0], sizeof order[0] * (size_t)(past_count < XH_N ? past_count : XH_N - 1));
+	order[0] = p;
+	past_count += past_count < XH_N;
+	p->dx = p->dy = 0;
+	p->cam = cam;
+	memcpy(p->lum, lum, sizeof p->lum);
+	id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
+	[blit copyFromTexture:world sourceSlice:0 sourceLevel:0
+	         sourceOrigin:MTLOriginMake((NSUInteger)cu.origin.x, (NSUInteger)cu.origin.y, 0) sourceSize:grid
+	            toTexture:old_tex destinationSlice:(NSUInteger)p->layer destinationLevel:0
+	    destinationOrigin:MTLOriginMake(0, 0, 0)];
+	[blit endEncoding];
+}
+
+// After that command buffer has finished. [Claude Opus 5.6, 2026-12-24]
+void ts_cross_after_frame(void)
+{
+	int ready;
+	os_unfair_lock_lock(&out_lock);
+	ready = shared_ready;
+	os_unfair_lock_unlock(&out_lock);
+	publish(choose_shapes(), ready || past_count == XH_N);
+}

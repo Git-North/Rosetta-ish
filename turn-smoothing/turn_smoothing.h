@@ -1,6 +1,6 @@
 // Shared between turn smoothing's parts: turn_smoothing.m (capture, learning, warp),
-// hud_passes.m (render pass tracking and the pre-HUD copy) and hud_vision.m (Vision
-// HUD mask). Why a header: the HUD work doubled the code, and one 2,500-line file was
+// hud_passes.m (render pass tracking and the pre-HUD copy), hud_vision.m (Vision
+// HUD mask) and crosshair.m (the crosshair). Why a header: the HUD work doubled the code, and one 2,500-line file was
 // hard to follow. Everything here is hidden from other libraries by -fvisibility=hidden.
 // [Claude Opus 5.5, 2026-12-22]
 
@@ -28,6 +28,24 @@ typedef struct {
 typedef struct {
 	double t, mx, my, yaw, pitch;
 } mouse_sample;
+
+// The small luminance picture used for measuring motion. [Claude Opus 5.6, 2026-12-24]
+#define TS_LW 256
+#define TS_LH 144
+
+// How far the picture moved, in luminance pixels, and whether that could be measured.
+typedef struct {
+	double dx, dy;
+	int ok;
+} ts_shift;
+
+// The crosshair mask: a square of the picture, side pixels wide with its corner at x, y.
+// Red is shown at its own place, green is cut out of the world. pixels is 0 when there is
+// no crosshair. [Claude Opus 5.6, 2026-12-24]
+typedef struct {
+	id<MTLTexture> tex;
+	int x, y, side, pixels;
+} ts_cross_mask;
 
 // What the pass tracker did in the frame that is being presented.
 typedef struct {
@@ -60,6 +78,16 @@ int ts_holding(void);                    // the menu hold is on
 void ts_gpu_measure(int on);             // sum GPU time of other code's command buffers
 double ts_gpu_measured_ms(void);         // ... and take the sum
 extern _Atomic(void *) ts_game_queue;    // the queue that presents the game's drawable; only compared
+
+int ts_lum_refine(const float *old, const float *now, double *dx, double *dy);
+
+// crosshair.m. All but the first three run on the processing queue. [Claude Opus 5.6, 2026-12-24]
+extern atomic_int ts_cross_on;
+ts_cross_mask ts_cross_get(void);
+int ts_cross_ready(void);
+void ts_cross_frame(id<MTLCommandBuffer> cb, id<MTLTexture> world, const float *lum, ts_shift moved, double t);
+void ts_cross_after_frame(void);
+void ts_cross_reset(void);
 
 // hud_passes.m
 void ts_passes_install(id<MTLDevice> device, Class command_buffer_class);

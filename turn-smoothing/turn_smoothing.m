@@ -45,8 +45,8 @@
 // wrong side of a burst; 256x144 luminance is enough for sub-pixel picture motion and costs
 // ~1 ms of CPU; 6 px/degree history is about a quarter of a 1080p frame's density, the
 // same choice as the project credited in README.md. [Claude Opus 5.5, 2026-12-22]
-#define LW 256
-#define LH 144
+#define LW TS_LW
+#define LH TS_LH
 #define CW (LW / 4)
 #define CH (LH / 4)
 #define TS_LAT_N 121
@@ -225,7 +225,8 @@ static __weak CAMetalLayer *game_layer;
 // Why only one: a game faster than the processing would otherwise pile up frames without
 // end, and overwrite the slots of the waiting ones. [Claude Opus 5.6, 2026-12-23]
 static int busy_slot = -1, skip_capture;
-static atomic_int proc_waiting, proc_waiting_max, frames_skipped, test_slow_ms;
+static _Atomic double last_gpu_ms, last_cpu_ms, last_warp_ms;
+static atomic_int proc_waiting, proc_waiting_max, frames_skipped, frames_processed, test_slow_ms;
 
 // The slot the next capture will write; the pre-HUD copy goes into the same slot number.
 // -1 when that slot is still being processed: then the whole frame is left out, because a
@@ -519,6 +520,8 @@ struct WarpU {
 	uint tint;
 	uint hudMode;      // 0 none, 1 exact mask (src is the pre-HUD copy), 2 Vision mask
 	float2 maskSize;
+	float2 crossAt;    // the crosshair window's corner, in pixels
+	float crossSide;   // ... and its side; 0 when there is no crosshair
 };
 
 struct PanoU {
@@ -530,6 +533,8 @@ struct PanoU {
 	float focal;
 	float time;
 	uint useMask;      // skip texels under the Vision HUD mask
+	float crossSide;   // crosshair window as in WarpU, skipped too
+	float2 crossAt;
 };
 
 constant float2 dirs[8] = {float2(1, 0), float2(-1, 0), float2(0, 1), float2(0, -1),
@@ -585,6 +590,31 @@ static float4 fill_hud_hole(texture2d<float> src, texture2d<float> mask, float2 
 	return wsum > 0.0 ? acc / wsum : src.sample(lin, fuv);
 }
 
+// How much of a picture position (in pixels) is cut out for the crosshair, 0 to 1.
+static float cross_cut(texture2d<float> cross, float2 px, float2 at, float side)
+{
+	float2 q = px - at;
+	return any(q <= 0.0) || any(q >= side) ? 0.0 : cross.sample(lin, q / side).g;
+}
+
+// World behind the crosshair: the nearest pixels beside it in 8 directions, weighted by
+// closeness. Why not the history: its texels are about 15 pixels wide, crosshair lines 1 to 6.
+static float4 fill_cross(texture2d<float> src, texture2d<float> cross, float2 px, constant WarpU &u)
+{
+	float4 acc = 0.0;
+	float wsum = 0.0;
+	for (int d = 0; d < 8; d++)
+		for (float dist = 1.0; dist < 65.0; dist *= 1.5) {
+			float2 p = px + dirs[d] * dist;
+			if (cross_cut(cross, p, u.crossAt, u.crossSide) > 0.0)
+				continue;
+			acc += src.sample(lin, p / u.srcSize) / dist;
+			wsum += 1.0 / dist;
+			break;
+		}
+	return wsum > 0.0 ? acc / wsum : src.sample(lin, px / u.srcSize);
+}
+
 // Rotates the newest game frame to the current camera; areas outside it come from the
 // history panorama while it is young, else from blurred, stretched edge pixels. With a HUD
 // mask, the newest frame's HUD is laid on top unmoved (at its own screen place, outside the
@@ -595,7 +625,8 @@ fragment float4 ts_warp(VOut in [[stage_in]], constant WarpU &u [[buffer(0)]],
                         texture2d<float> pano [[texture(1)]],
                         texture2d<float> panoT [[texture(2)]],
                         texture2d<float> fin [[texture(3)]],
-                        texture2d<float> mask [[texture(4)]])
+                        texture2d<float> mask [[texture(4)]],
+                        texture2d<float> cross [[texture(5)]])
 {
 	float2 px = (in.uv - 0.5) * u.srcSize * u.crop;
 	float3 ray = normalize(float3(px.x, -px.y, u.focal));
@@ -615,6 +646,11 @@ fragment float4 ts_warp(VOut in [[stage_in]], constant WarpU &u [[buffer(0)]],
 				float4 fill = mix(fill_hud_hole(src, mask, fuv, 1.0 / u.maskSize), float4(h.rgb, 1.0), h.a);
 				col = mix(col, fill, hole);
 			}
+		}
+		if (u.crossSide > 0.0) {
+			float cut = cross_cut(cross, fuv * u.srcSize, u.crossAt, u.crossSide);
+			if (cut > 0.0)
+				col = mix(col, fill_cross(src, cross, fuv * u.srcSize, u), cut);
 		}
 	} else {
 		float2 cuv = clamp(fuv, 0.0, 1.0);
@@ -641,6 +677,13 @@ fragment float4 ts_warp(VOut in [[stage_in]], constant WarpU &u [[buffer(0)]],
 		if (u.tint != 0)
 			col.rgb = mix(col.rgb, float3(0.2, 0.4, 1.0), 0.35 * m);
 	}
+	// the crosshair's own pixels, at their own place, whatever the HUD mode
+	float2 cp = in.uv * u.srcSize - u.crossAt;
+	if (u.crossSide > 0.0 && all(cp >= 0.0) && all(cp < u.crossSide) && cross.read(uint2(cp)).r > 0.5) {
+		col = fin.sample(lin, in.uv);
+		if (u.tint != 0)
+			col.rgb = mix(col.rgb, float3(1.0, 0.2, 1.0), 0.35);
+	}
 	col.a = 1.0;
 	return col;
 }
@@ -649,7 +692,7 @@ fragment float4 ts_warp(VOut in [[stage_in]], constant WarpU &u [[buffer(0)]],
 kernel void ts_pano(constant PanoU &u [[buffer(0)]], texture2d<float> src [[texture(0)]],
                     texture2d<float, access::write> pano [[texture(1)]],
                     texture2d<float, access::write> panoT [[texture(2)]],
-                    texture2d<float> mask [[texture(3)]],
+                    texture2d<float> mask [[texture(3)]], texture2d<float> cross [[texture(4)]],
                     uint2 gid [[thread_position_in_grid]])
 {
 	if (any(gid >= u.count))
@@ -671,6 +714,12 @@ kernel void ts_pano(constant PanoU &u [[buffer(0)]], texture2d<float> src [[text
 		return;
 	// four taps a quarter panorama texel apart, so the denser frame does not alias
 	float2 foot = (2.0 * M_PI_F / u.panoSize.x) * u.focal / u.srcSize * 0.25;
+	if (u.crossSide > 0.0)
+		for (int i = 0; i < 4; i++) {
+			float2 tap = uv + float2(i & 1 ? foot.x : -foot.x, i & 2 ? foot.y : -foot.y);
+			if (cross_cut(cross, tap * u.srcSize, u.crossAt, u.crossSide) > 0.0)
+				return;
+		}
 	float4 col = src.sample(lin, uv + float2(-foot.x, -foot.y)) + src.sample(lin, uv + float2(foot.x, -foot.y)) +
 	             src.sample(lin, uv + float2(-foot.x, foot.y)) + src.sample(lin, uv + float2(foot.x, foot.y));
 	pano.write(float4(col.rgb * 0.25, 1.0), uint2(px, py));
@@ -761,6 +810,8 @@ typedef struct {
 	float focal, crop, now, max_age, fade_start;
 	uint32_t history, tint, hud_mode;
 	simd_float2 mask_size;
+	simd_float2 cross_at;
+	float cross_side;
 } warp_uniforms;
 
 typedef struct {
@@ -771,6 +822,8 @@ typedef struct {
 	simd_uint2 count;
 	float focal, time;
 	uint32_t use_mask;
+	float cross_side;
+	simd_float2 cross_at;
 } pano_uniforms;
 
 static atomic_int gpu_ready;
@@ -872,10 +925,7 @@ static struct {
 	int lat_index, active_x, active_y;
 } L;
 
-typedef struct {
-	double dx, dy;
-	int ok;
-} shift;
+typedef ts_shift shift;
 
 // Quarter-size luminance for the coarse search (4x4 box). [Claude Opus 5.5, 2026-12-22]
 static void make_coarse(const float *src, float *dst)
@@ -977,6 +1027,45 @@ static shift match_region(int x0, int x1, int y0, int y1)
 	r.dy = 4 * by + fy + oy;
 	r.ok = 1;
 	return r;
+}
+
+// Like region_err() for the centre band, from every other pixel both ways: a quarter of the
+// work, because this runs 200 times per game frame. [Claude Opus 5.6, 2026-12-24]
+static double band_err(const float *now, const float *old, int sx, int sy)
+{
+	if (102 - sx < 0 || 154 - sx > LW || 36 - sy < 0 || 108 - sy > LH)
+		return INFINITY;
+	float sum = 0;
+	for (int y = 36; y < 108; y += 2)
+		for (int x = 102; x < 154; x += 2)
+			sum += fabsf(now[y * LW + x] - old[(y - sy) * LW + x - sx]);
+	return sum / (36 * 26);
+}
+
+// Measures the motion since an older picture again, within 2 luminance pixels of the given
+// one, and corrects it. Why: adding up the motion from frame to frame adds up the errors as
+// well, and the crosshair detector needs a pixel or two over eight pictures. Returns 0 and
+// changes nothing where the picture gives no clear answer. [Claude Opus 5.6, 2026-12-24]
+int ts_lum_refine(const float *old, const float *now, double *dx, double *dy)
+{
+	int bx = (int)lround(*dx), by = (int)lround(*dy), ix = 0, iy = 0;
+	double e[5][5], best = INFINITY, sum = 0;
+	for (int j = 0; j < 5; j++)
+		for (int i = 0; i < 5; i++) {
+			e[j][i] = band_err(now, old, bx + i - 2, by + j - 2);
+			sum += e[j][i];
+			if (e[j][i] < best) {
+				best = e[j][i];
+				ix = i;
+				iy = j;
+			}
+		}
+	if (!isfinite(sum) || best > 0.8 * sum / 25 || sum / 25 < 0.004 || ix == 0 || ix == 4 || iy == 0 || iy == 4)
+		return 0;
+	double cx = e[iy][ix - 1] - 2 * best + e[iy][ix + 1], cy = e[iy - 1][ix] - 2 * best + e[iy + 1][ix];
+	*dx = bx + ix - 2 + (cx > 1e-9 ? 0.5 * (e[iy][ix - 1] - e[iy][ix + 1]) / cx : 0);
+	*dy = by + iy - 2 + (cy > 1e-9 ? 0.5 * (e[iy - 1][ix] - e[iy + 1][ix]) / cy : 0);
+	return 1;
 }
 
 // Mean absolute difference between the new frame and the previous frame rotated by a world
@@ -1098,11 +1187,8 @@ static double band_mean_sq(int lo, int hi, int n, double scale)
 // Learns from one pair of consecutive frames. Also the menu gate: when the model is sure
 // the mouse should have turned the picture and it did not (a cursor menu, a map), the warp
 // holds still for 300 ms. [Claude Opus 5.5, 2026-12-22]
-static void learn_pair(double ta, double tb, NSUInteger src_w, NSUInteger src_h)
+static void learn_pair(shift sc, double ta, double tb, NSUInteger src_w, NSUInteger src_h)
 {
-	// the centre band, 20% of the width across the middle half of the height; narrow so the
-	// shift barely varies across it (a 40% band read gains 3-5% off) [Claude Opus 5.5, 2026-12-22]
-	shift sc = match_region(102, 154, 36, 108);
 	if (!sc.ok)
 		return;
 
@@ -1180,10 +1266,52 @@ static void learn_pair(double ta, double tb, NSUInteger src_w, NSUInteger src_h)
 
 #pragma mark - Per game frame work
 
+// Writes a frame into the history panorama with the camera direction it was drawn at, from
+// the HUD-free picture or skipping the Vision mask, and without the crosshair.
+// [Claude Opus 5.6, 2026-12-24]
+static void write_history(id<MTLCommandBuffer> cb, id<MTLTexture> world, id<MTLTexture> vmask, ts_model m, double t)
+{
+	mouse_sample s = ts_mouse_at(t - m.latency);
+	double w = world.width, h = world.height;
+	double focal = (w / 2) / tan(m.hfov / 2);
+	double hf = atan(w / 2 / focal), diag = atan(hypot(w, h) / 2 / focal);
+	double lo = fmax(s.pitch - diag, -M_PI / 2), hi = fmin(s.pitch + diag, M_PI / 2);
+	double edge = fmax(fabs(lo), fabs(hi));
+	double yh = edge > 80 * M_PI / 180 ? M_PI : fmin(M_PI, hf / cos(edge) + 2 * M_PI / 180);
+	double ppd = TS_PANO_PPD * 180 / M_PI;  // texels per radian
+	double pw = pano_tex.width, ph = pano_tex.height;
+	long ox = (long)floor((s.yaw - yh + M_PI) * ppd);
+	ox = ((ox % (long)pw) + (long)pw) % (long)pw;
+	pano_uniforms pu = {
+		.frame_inv = simd_transpose(ts_cam_rot(s.yaw, s.pitch)),
+		.src_size = {(float)w, (float)h},
+		.pano_size = {(float)pw, (float)ph},
+		.origin = {(uint32_t)ox, (uint32_t)fmax(0, floor((M_PI / 2 - hi) * ppd))},
+		.count = {(uint32_t)fmin(pw, ceil(2 * yh * ppd) + 1), (uint32_t)ceil((hi - lo) * ppd) + 1},
+		.focal = (float)focal,
+		.time = (float)(t - ts_t0),
+	};
+	pu.use_mask = vmask != nil;
+	ts_cross_mask cross = ts_cross_get();
+	pu.cross_side = cross.tex ? (float)cross.side : 0;
+	pu.cross_at = simd_make_float2((float)cross.x, (float)cross.y);
+	id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
+	[enc setComputePipelineState:pano_pipe];
+	[enc setBytes:&pu length:sizeof pu atIndex:0];
+	[enc setTexture:world atIndex:0];
+	[enc setTexture:pano_tex atIndex:1];
+	[enc setTexture:pano_time atIndex:2];
+	[enc setTexture:vmask ?: world atIndex:3];
+	[enc setTexture:cross.tex ?: world atIndex:4];
+	[enc dispatchThreads:MTLSizeMake(pu.count.x, pu.count.y, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
+	[enc endEncoding];
+}
+
 // Per game frame, on our own queue: luminance for learning, the exact HUD mask when there
-// is a pre-HUD copy, the history write with the camera direction the frame was drawn at
-// (from the HUD-free picture, or skipping the Vision mask), and the Vision intake.
-// [Claude Opus 5.5, 2026-12-22]
+// is a pre-HUD copy, and the Vision intake; then, once the luminance has shown how far the
+// picture moved, the crosshair detector and the history. Why two command buffers: the
+// detector needs that motion, and the history must not take in the crosshair.
+// [Claude Opus 5.6, 2026-12-24]
 static void process_frame(id<MTLTexture> tex, id<MTLTexture> pre, double t)
 {
 	static int setup_state;
@@ -1193,7 +1321,6 @@ static void process_frame(id<MTLTexture> tex, id<MTLTexture> pre, double t)
 		return;
 	atomic_store(&gpu_ready, 1);
 
-	ts_model m = ts_model_get();
 	id<MTLTexture> world = pre ?: tex;
 	id<MTLTexture> vmask = pre == nil && atomic_load(&ts_hud_mode) != 0 ? ts_vision_mask() : nil;
 	id<MTLCommandBuffer> cb = [ts_queue commandBuffer];
@@ -1205,36 +1332,6 @@ static void process_frame(id<MTLTexture> tex, id<MTLTexture> pre, double t)
 	[enc setBytes:&lsize length:sizeof lsize atIndex:1];
 	[enc dispatchThreads:MTLSizeMake(LW, LH, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
 
-	if (atomic_load(&ts_history) && m.active && t >= hold_until) {
-		mouse_sample s = ts_mouse_at(t - m.latency);
-		double w = tex.width, h = tex.height;
-		double focal = (w / 2) / tan(m.hfov / 2);
-		double hf = atan(w / 2 / focal), diag = atan(hypot(w, h) / 2 / focal);
-		double lo = fmax(s.pitch - diag, -M_PI / 2), hi = fmin(s.pitch + diag, M_PI / 2);
-		double edge = fmax(fabs(lo), fabs(hi));
-		double yh = edge > 80 * M_PI / 180 ? M_PI : fmin(M_PI, hf / cos(edge) + 2 * M_PI / 180);
-		double ppd = TS_PANO_PPD * 180 / M_PI;  // texels per radian
-		double pw = pano_tex.width, ph = pano_tex.height;
-		long ox = (long)floor((s.yaw - yh + M_PI) * ppd);
-		ox = ((ox % (long)pw) + (long)pw) % (long)pw;
-		pano_uniforms pu = {
-			.frame_inv = simd_transpose(ts_cam_rot(s.yaw, s.pitch)),
-			.src_size = {(float)w, (float)h},
-			.pano_size = {(float)pw, (float)ph},
-			.origin = {(uint32_t)ox, (uint32_t)fmax(0, floor((M_PI / 2 - hi) * ppd))},
-			.count = {(uint32_t)fmin(pw, ceil(2 * yh * ppd) + 1), (uint32_t)ceil((hi - lo) * ppd) + 1},
-			.focal = (float)focal,
-			.time = (float)(t - ts_t0),
-		};
-		pu.use_mask = vmask != nil;
-		[enc setComputePipelineState:pano_pipe];
-		[enc setBytes:&pu length:sizeof pu atIndex:0];
-		[enc setTexture:world atIndex:0];
-		[enc setTexture:pano_tex atIndex:1];
-		[enc setTexture:pano_time atIndex:2];
-		[enc setTexture:vmask ?: world atIndex:3];
-		[enc dispatchThreads:MTLSizeMake(pu.count.x, pu.count.y, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
-	}
 	if (pre != nil) {
 		NSUInteger mw = (tex.width + 1) / 2, mh = (tex.height + 1) / 2;
 		os_unfair_lock_lock(&frame_lock);
@@ -1268,13 +1365,35 @@ static void process_frame(id<MTLTexture> tex, id<MTLTexture> pre, double t)
 	double c0 = ts_now();
 	memcpy(lum_cur, lum_buffer.contents, sizeof lum_cur);
 	make_coarse(lum_cur, coarse_cur);
+	// the centre band, 20% of the width across the middle half of the height; narrow so the
+	// shift barely varies across it (a 40% band read gains 3-5% off) [Claude Opus 5.5, 2026-12-22]
+	shift moved = {0, 0, 0};
+	if (have_prev && t > lum_prev_t)
+		moved = match_region(102, 154, 36, 108);
 	if (have_prev && t - lum_prev_t < 0.2 && t > lum_prev_t)
-		learn_pair(lum_prev_t, t, tex.width, tex.height);
+		learn_pair(moved, lum_prev_t, t, tex.width, tex.height);
 	memcpy(lum_prev, lum_cur, sizeof lum_prev);
 	memcpy(coarse_prev, coarse_cur, sizeof coarse_prev);
 	lum_prev_t = t;
 	have_prev = 1;
+	ts_model m = ts_model_get();
+	int find = atomic_load(&ts_cross_on), keep = atomic_load(&ts_history) && m.active && t >= hold_until && ts_cross_ready();
+	id<MTLCommandBuffer> second = find || keep ? [ts_queue commandBuffer] : nil;
+	if (find)
+		ts_cross_frame(second, world, lum_cur, moved, t);
 	double cpu = (ts_now() - c0) * 1000;
+	if (keep)
+		write_history(second, world, vmask, m, t);
+	if (second != nil) {
+		[second commit];
+		[second waitUntilCompleted];
+		gpu += (second.GPUEndTime - second.GPUStartTime) * 1000;
+	}
+	if (find)
+		ts_cross_after_frame();
+	last_gpu_ms = gpu;
+	last_cpu_ms = cpu;
+	atomic_fetch_add(&frames_processed, 1);
 
 	os_unfair_lock_lock(&stats_lock);
 	acc.proc_n++;
@@ -1424,6 +1543,20 @@ static void write_png(id<MTLBuffer> buf, NSUInteger w, NSUInteger h, char *path)
 }
 
 static void log_stats(void);
+double turn_smoothing_get(const char *key);
+
+// For the tests: a texture's pixels into a buffer, rows packed. test_picture is set only
+// while a test asks for a refresh's picture, on the main thread. [Claude Opus 5.6, 2026-12-24]
+static id<MTLBuffer> test_picture;
+static int pictures_drawn;
+static void copy_out(id<MTLCommandBuffer> cb, id<MTLTexture> tex, id<MTLBuffer> out)
+{
+	id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
+	[blit copyFromTexture:tex sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
+	           sourceSize:MTLSizeMake(tex.width, tex.height, 1) toBuffer:out destinationOffset:0
+	  destinationBytesPerRow:out.length / tex.height destinationBytesPerImage:out.length];
+	[blit endEncoding];
+}
 
 // Shows or hides our layer. After a hide, the first new picture is drawn while still
 // hidden and shown on the next refresh, so the old picture never flashes up.
@@ -1500,9 +1633,14 @@ static void show_warp(int show)
 			drawn_while_hidden = 1;
 	}
 
+	ts_cross_mask cross = {0};
+	int ready = ts_cross_ready();   // before that it may be half found, and nothing is turned
+	if (atomic_load(&ts_cross_on) && ready)
+		cross = ts_cross_get();
+
 	ts_model m = ts_model_get();
 	mouse_sample f = ts_mouse_at(frame_t - m.latency), c = mouse_newest();
-	if (!m.active || now < hold_until)
+	if (!m.active || now < hold_until || !ready)
 		c = f;
 	double w = src.width, h = src.height;
 	warp_uniforms u = {
@@ -1519,6 +1657,8 @@ static void show_warp(int show)
 		.tint = (uint32_t)atomic_load(&ts_tint),
 		.hud_mode = hud_mode,
 		.mask_size = {mask ? (float)mask.width : 1, mask ? (float)mask.height : 1},
+		.cross_at = {(float)cross.x, (float)cross.y},
+		.cross_side = cross.pixels ? (float)cross.side : 0,
 	};
 
 	id<MTLCommandBuffer> cb = [ts_queue commandBuffer];
@@ -1534,6 +1674,7 @@ static void show_warp(int show)
 	[enc setFragmentTexture:pano_time atIndex:2];
 	[enc setFragmentTexture:src atIndex:3];
 	[enc setFragmentTexture:mask ?: src atIndex:4];
+	[enc setFragmentTexture:cross.tex ?: src atIndex:5];
 	[enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
 	[enc endEncoding];
 
@@ -1560,14 +1701,20 @@ static void show_warp(int show)
 
 	[cb addCompletedHandler:^(id<MTLCommandBuffer> done) {
 		double ms = (done.GPUEndTime - done.GPUStartTime) * 1000;
+		last_warp_ms = ms;
 		os_unfair_lock_lock(&stats_lock);
 		acc.warp_n++;
 		acc.warp_ms += ms;
 		acc.warp_max = fmax(acc.warp_max, ms);
 		os_unfair_lock_unlock(&stats_lock);
 	}];
+	if (test_picture != nil)
+		copy_out(cb, drawable.texture, test_picture);
 	[cb presentDrawable:drawable];
 	[cb commit];
+	pictures_drawn++;
+	if (test_picture != nil)
+		[cb waitUntilCompleted];
 
 	os_unfair_lock_lock(&stats_lock);
 	acc.ticks++;
@@ -1594,11 +1741,11 @@ static void log_stats(void)
 	ts_model m = ts_model_get();
 	static const char *hud_names[] = {"none", "exact", "Vision"};
 	ts_log("warp %.1f Hz, game %.1f fps | warp GPU %.3f ms avg %.3f max | per-frame GPU %.3f ms, CPU %.2f ms | "
-	       "gain x %.4f y %.4f deg/count, hfov %.1f, latency %.0f ms, active %d, holds %d | HUD %s",
+	       "gain x %.4f y %.4f deg/count, hfov %.1f, latency %.0f ms, active %d, holds %d | HUD %s, crosshair %.0f px",
 	       shown_warp_hz, shown_src_hz, shown.warp_n ? shown.warp_ms / shown.warp_n : 0, shown.warp_max,
 	       shown.proc_n ? shown.proc_ms / shown.proc_n : 0, shown.proc_n ? shown.learn_ms / shown.proc_n : 0,
 	       m.gx * 180 / M_PI, m.gy * 180 / M_PI, m.hfov * 180 / M_PI, m.latency * 1000, m.active,
-	       atomic_load(&holds), hud_names[atomic_load(&hud_used) % 3]);
+	       atomic_load(&holds), hud_names[atomic_load(&hud_used) % 3], turn_smoothing_get("crosshair"));
 }
 
 // Mouse deltas in-process, from the same AppKit events Wine turns into game input.
@@ -1623,6 +1770,39 @@ static char policy_text[768];
 static os_unfair_lock policy_lock = OS_UNFAIR_LOCK_INIT;
 static ts_policy_settings policy_settings;
 static ts_process process;
+
+// Back to the state after loading, for the tests; on the processing queue. The view starts
+// level again. [Claude Opus 5.6, 2026-12-24]
+static void forget_all(void)
+{
+	memset(&L, 0, sizeof L);
+	have_prev = 0;
+	os_unfair_lock_lock(&model_lock);
+	model = (ts_model){0, 0, M_PI / 2, 0.008, 0};
+	os_unfair_lock_unlock(&model_lock);
+	os_unfair_lock_lock(&mouse_lock);
+	mouse_ring[0] = (mouse_sample){0, 0, 0, 0, 0};
+	mouse_count = 1;
+	os_unfair_lock_unlock(&mouse_lock);
+	ts_cross_reset();
+}
+
+// Empties the history as well: its times and its colours. [Claude Opus 5.6, 2026-12-24]
+static void clear_history(void)
+{
+	if (pano_tex == nil)
+		return;
+	id<MTLCommandBuffer> cb = [ts_queue commandBuffer];
+	id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
+	[enc setComputePipelineState:clear_pipe];
+	for (id<MTLTexture> tex in @[pano_time, pano_tex]) {
+		[enc setTexture:tex atIndex:0];
+		[enc dispatchThreads:MTLSizeMake(tex.width, tex.height, 1) threadsPerThreadgroup:MTLSizeMake(16, 16, 1)];
+	}
+	[enc endEncoding];
+	[cb commit];
+	[cb waitUntilCompleted];
+}
 
 #pragma mark - Public API (used by the test app; later by Rosetta-ish settings)
 
@@ -1653,6 +1833,17 @@ __attribute__((visibility("default"))) void turn_smoothing_set(const char *key, 
 		atomic_store(&test_slow_ms, (int)value);
 	else if (!strcmp(key, "test_tick"))      // tests: one refresh, also with the display asleep
 		[ticker tick:nil];
+	else if (!strcmp(key, "crosshair"))
+		atomic_store(&ts_cross_on, value != 0);
+	else if (!strcmp(key, "test_mouse_x"))   // tests: a mouse move, without an event
+		mouse_moved(value, 0);
+	else if (!strcmp(key, "test_mouse_y"))
+		mouse_moved(0, value);
+	else if (!strcmp(key, "test_reset"))     // tests: forget everything learned, or with 2 only the crosshair
+		dispatch_sync(proc_queue, ^{ 
+			value == 2 ? ts_cross_reset() : forget_all();
+			clear_history();
+		});
 	else if (!strcmp(key, "vision_compare"))
 		atomic_store(&ts_vision_compare, value != 0);
 	else
@@ -1699,6 +1890,18 @@ __attribute__((visibility("default"))) double turn_smoothing_get(const char *key
 		return atomic_load(&proc_waiting_max);
 	if (!strcmp(key, "skipped"))
 		return atomic_load(&frames_skipped);
+	if (!strcmp(key, "processed"))
+		return atomic_load(&frames_processed);
+	if (!strcmp(key, "last_gpu_ms"))
+		return last_gpu_ms;
+	if (!strcmp(key, "last_cpu_ms"))
+		return last_cpu_ms;
+	if (!strcmp(key, "last_warp_ms"))
+		return last_warp_ms;
+	if (!strcmp(key, "crosshair"))
+		return atomic_load(&ts_cross_on) ? ts_cross_get().pixels : 0;
+	if (!strcmp(key, "crosshair_ready"))
+		return ts_cross_ready();
 	if (!strcmp(key, "hud_used"))
 		return atomic_load(&hud_used);
 	if (!strcmp(key, "boundary"))
@@ -1712,6 +1915,46 @@ __attribute__((visibility("default"))) double turn_smoothing_get(const char *key
 __attribute__((visibility("default"))) int turn_smoothing_hud_grid(const char *which, uint8_t *out)
 {
 	return ts_vision_grid(which, out);
+}
+
+// For the tests: "crosshair" copies the crosshair mask (2 bytes a pixel: shown, cut) and its
+// place into at (x, y, side); "output" draws one refresh and copies its picture (BGRA8).
+// "history" copies the panorama (RGBA16F). Returns 0 when there is none or size does not
+// fit. Main thread. [Claude Opus 5.6, 2026-12-24]
+__attribute__((visibility("default"))) int turn_smoothing_test_read(const char *what, uint8_t *out, size_t size, int at[3])
+{
+	id<MTLBuffer> buf = [ts_device newBufferWithLength:size options:MTLResourceStorageModeShared];
+	if (!strcmp(what, "crosshair")) {
+		ts_cross_mask m = ts_cross_get();
+		if (m.tex == nil || size != (size_t)(m.side * m.side * 2))
+			return 0;
+		id<MTLCommandBuffer> cb = [ts_queue commandBuffer];
+		copy_out(cb, m.tex, buf);
+		[cb commit];
+		[cb waitUntilCompleted];
+		at[0] = m.x;
+		at[1] = m.y;
+		at[2] = m.side;
+	} else if (!strcmp(what, "history")) {
+		if (pano_tex == nil || size != pano_tex.width * pano_tex.height * 8)
+			return 0;
+		id<MTLCommandBuffer> cb = [ts_queue commandBuffer];
+		copy_out(cb, pano_tex, buf);
+		[cb commit];
+		[cb waitUntilCompleted];
+	} else {
+		CGSize s = warp_layer.drawableSize;
+		if (size != (size_t)(s.width * s.height * 4))
+			return 0;
+		int before = pictures_drawn;
+		test_picture = buf;
+		[ticker tick:nil];
+		test_picture = nil;
+		if (pictures_drawn == before)
+			return 0;
+	}
+	memcpy(out, buf.contents, size);
+	return 1;
 }
 
 // Asks for a PNG of the next warp output. [Claude Opus 5.5, 2026-12-22]
@@ -1802,6 +2045,7 @@ static void start_warp(void)
 	else if (hud && (!strcmp(hud, "vision") || !strcmp(hud, "2")))
 		hud_mode = 2;
 	atomic_store(&ts_hud_mode, hud_mode);
+	atomic_store(&ts_cross_on, env_num("ROSETTAISH_TURNSMOOTHING_CROSSHAIR", 1) != 0);
 	atomic_store(&ts_vision_compare, env_num("ROSETTAISH_TURNSMOOTHING_VISION_COMPARE", 0) != 0);
 	atomic_store(&ts_log_passes, log_passes);
 	atomic_store(&ts_tracking, log_passes || (enable && hud_mode == 1));
