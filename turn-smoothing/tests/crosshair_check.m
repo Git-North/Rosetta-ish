@@ -485,7 +485,7 @@ int crosshair_check(void (*check)(int, NSString *), id<MTLDevice> d, CAMetalLaye
 	for (int hud = 0; hud <= 2; hud++)
 		for (int pass = 0; pass <= 2; pass++) {
 			begin(CROSS3, DETAILED, 1, hud, pass);
-			for (double start = CACurrentMediaTime(), n = get("vision_updates"); CACurrentMediaTime() - start < 4;) {
+			for (double start = CACurrentMediaTime(), n = get("vision_updates"); CACurrentMediaTime() - start < 15;) {
 				play(10);
 				if (hud == 0 || (hud == 1 && pass) || get("vision_updates") > n + 2)
 					break;

@@ -11,6 +11,7 @@
 
 #import "turn_smoothing.h"
 
+#import <stdatomic.h>
 #import <CoreML/CoreML.h>
 #import <CoreVideo/CoreVideo.h>
 #import <Vision/Vision.h>
@@ -40,7 +41,10 @@ static id<MTLBuffer> grid_buf;
 static int ready, failed;
 
 // State machine on the processing queue: 0 idle, 1 take frame A, 2 take frame B, 3 run.
-static int vstate;
+// Atomic because the processing queue and the Vision queue hand over to each other with it.
+// last_run needs no more: it is written before vstate becomes 0 and read only after that was
+// seen. [Claude Opus 5.6, 2026-12-24]
+static atomic_int vstate;
 static double game_aspect = 9.0 / 16;   // height / width of the game's picture
 static double va_t, vb_t, last_run, last_text;
 static int grid_pending, text_due;
