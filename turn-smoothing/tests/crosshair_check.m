@@ -7,6 +7,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <simd/simd.h>
 
+#import <mach/mach.h>
 #import <math.h>
 
 #import "policy_check.h"
@@ -16,13 +17,15 @@
 #define GAIN 0.06          // degrees per mouse count
 #define FOV 90.0
 
-enum { NONE, THIN1, THIN2, CROSS3, DOT, OUTLINE, GLASS, CIRCLE, SOFT, SIGHT, WEAPON };
+enum { NONE, THIN1, THIN2, CROSS3, DOT, OUTLINE, GLASS, CIRCLE, SOFT, SIGHT, WEAPON, TEE };
+enum { SMOOTH, FLAT, BUSY };
+#define NO_WEAPON 1000
 enum { DETAILED, PLAIN };
 
 static NSString *const source = @R"MSL(
 #include <metal_stdlib>
 using namespace metal;
-struct U { float3x3 cam; float2 size; float focal; float grow; float4 colour; int kind; int world; int part; float grain; float seed; };
+struct U { float3x3 cam; float2 size; float focal; float grow; float4 colour; int kind; int world; int part; float grain; float seed; float tip; int skin; };
 struct V { float4 pos [[position]]; };
 vertex V cv(uint i [[vertex_id]])
 {
@@ -72,17 +75,30 @@ static float4 crosshair(float2 q, constant U &u)
 	}
 	if (u.kind == 9) on = (abs(q.x) < 4.0 && q.y > 3.0 && q.y < 60.0) || (abs(abs(q.x) - 28.0) < 6.0 && q.y > 10.0 && q.y < 60.0) || (abs(q.y - 60.0) < 8.0 && a.x < 34.0);
 	if (u.kind == 10) { on = q.y > 40.0 + 0.4 * abs(q.x) && q.x > -60.0; c.rgb = float3(0.2, 0.2, 0.22) + 0.1 * noise(q / 9.0); }
+	if (u.kind == 11) on = across < 1.5 && along > 5.0 && along < 26.0 && !(a.y > a.x && q.y < 0.0);
 	return on ? c : float4(0.0);
+}
+// A weapon that comes up to the crosshair from below, its tip u.tip px under the middle, and
+// goes on past the window's edge. Alpha says whether it covers q. Busy is the worst case for
+// telling its details from a crosshair. [Claude Opus 5.6, 2026-12-24]
+static float4 weapon(float2 q, constant U &u)
+{
+	if (u.tip > 900.0 || q.y <= u.tip + 0.4 * abs(q.x) || q.x < -60.0) return float4(0.0);
+	float3 c = float3(0.2, 0.2, 0.22);
+	if (u.skin == 0) c += 0.1 * noise(q / 9.0);
+	if (u.skin == 2) c = float3(0.1 + 0.6 * hash(floor(q / 3.0)));
+	return float4(c, 1.0);
 }
 fragment float4 cf(V in [[stage_in]], constant U &u [[buffer(0)]])
 {
 	float2 q = in.pos.xy - u.size * 0.5;
 	float4 x = crosshair(q, u);
 	if (u.part == 2) { if (x.a == 0.0) discard_fragment(); return x; }
-	if (u.part == 3) return float4(x.a > 0.3 ? 1.0 : 0.0);
+	float4 gun = weapon(q, u);
+	if (u.part == 3) return float4(0.0, gun.a, x.a > 0.3 ? 1.0 : 0.0, 1.0);   // blue: crosshair, green: weapon
 	float3 d = normalize(u.cam * float3(q.x, -q.y, u.focal));
 	float3 c = world(d, u.world);
-	if (u.part == 0) c = mix(c, x.rgb, x.a);
+	if (u.part == 0) c = mix(mix(c, gun.rgb, gun.a), x.rgb, x.a);
 	c += u.grain * (hash(floor(in.pos.xy) + u.seed) - 0.5);
 	return float4(c, 1.0);
 }
@@ -94,7 +110,8 @@ typedef struct {
 	float focal, grow;
 	simd_float4 colour;
 	int kind, world, part;     // part: 0 both, 1 world only, 2 crosshair only, 3 truth mask
-	float grain, seed;
+	float grain, seed, tip;
+	int skin;
 } uniforms;
 
 static id<MTLDevice> device;
@@ -109,7 +126,8 @@ static void (*report)(int, NSString *);
 static double yaw, pitch;          // the true camera, radians
 static int kind, world;
 static int own_pass;               // 0 scene's pass, 1 its own, 2 scene's pass and a HUD pass that adds nothing
-static double grow, grain;
+static double grow, grain, tip = NO_WEAPON;
+static int skin;
 static int frame_n, turn_n;
 static simd_float4 colour;
 static double gpu_sum, cpu_sum;
@@ -131,7 +149,7 @@ static void encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, int part, int
 	pass.colorAttachments[0].loadAction = load ? MTLLoadActionLoad : MTLLoadActionClear;
 	pass.colorAttachments[0].storeAction = MTLStoreActionStore;
 	id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
-	uniforms u = {rotation(yaw, pitch), {W, H}, (float)(W / 2.0 / tan(FOV * M_PI / 360)), (float)grow, colour, kind, world, part, (float)grain, (float)(frame_n % 97)};
+	uniforms u = {rotation(yaw, pitch), {W, H}, (float)(W / 2.0 / tan(FOV * M_PI / 360)), (float)grow, colour, kind, world, part, (float)grain, (float)(frame_n % 97), (float)tip, skin};
 	[enc setRenderPipelineState:part == 2 ? pipe_blend : pipe_solid];
 	[enc setFragmentBytes:&u length:sizeof u atIndex:0];
 	[enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
@@ -219,13 +237,14 @@ typedef struct {
 	int changed;                     // crosshair pixels not shown exactly as the game drew them
 	int moved_x, moved_y;            // where the crosshair is now, relative to where it was drawn
 	int second, carried;             // pixels of a second crosshair, out of those that could be
+	int gun, gun_turned;             // weapon pixels near the middle, and those that went with the world
 	double beside;                   // error of the world within 12 px of the crosshair, 0 to 255
 } score;
 
 // Reads the mask, then turns the mouse by (x, y) without a new game frame and scores the
 // library's picture. The place of the crosshair is searched within 90 px: the shift where
 // the crosshair's own pixels fit best. [Claude Opus 5.6, 2026-12-24]
-static score measure(int x, int y)
+static score measure_inner(int x, int y)
 {
 	score s = {0};
 	NSData *game = own_picture(0), *truth = own_picture(3), *old_world = own_picture(1);
@@ -277,12 +296,21 @@ static score measure(int x, int y)
 			if (AT(t, i, j)[0] > 127) {
 				s.changed += apart(AT(o, i, j), AT(g, i, j)) > 2;
 				// where the turn would carry this pixel, if that place is not crosshair itself
-				if (AT(t, i + sx, j + sy)[0] < 128 && apart(AT(g, i, j), AT(n, i + sx, j + sy)) > 40) {
+				if (AT(t, i, j)[1] > 127) {   // on the weapon: its own colour must not arrive there
 					s.carried++;
-					s.second += apart(AT(o, i + sx, j + sy), AT(g, i, j)) < apart(AT(o, i + sx, j + sy), AT(n, i + sx, j + sy));
+					s.second += AT(t, i + sx, j + sy)[0] < 128 && apart(AT(o, i + sx, j + sy), AT(g, i, j)) < 40;
+				} else if (AT(t, i + sx, j + sy)[0] < 128 && apart(AT(g, i, j), AT(n, i + sx, j + sy)) > 40) {
+					s.carried++;
+					s.second += apart(AT(o, i + sx, j + sy), AT(g, i, j)) < 40 && apart(AT(o, i + sx, j + sy), AT(g, i, j)) < apart(AT(o, i + sx, j + sy), AT(n, i + sx, j + sy));
 				}
 				continue;
 			}
+			if (AT(t, i, j)[1] > 127 && AT(t, i + sx, j + sy)[0] < 128) {
+				s.gun++;
+				s.gun_turned += apart(AT(o, i + sx, j + sy), AT(g, i, j)) <= (skin == BUSY ? 90 : 12);
+			}
+			if (AT(t, i, j)[1] > 127 || AT(t, i - sx, j - sy)[1] > 127)
+				continue;
 			int beside = 0;
 			for (int b = -12; b <= 12 && !beside; b += 3)
 				for (int a = -12; a <= 12 && !beside; a += 3)
@@ -295,6 +323,36 @@ static score measure(int x, int y)
 		}
 	s.beside = near_n ? (double)near_now / near_n : 0;
 	s.turned = near_now < near_old / 2;
+	return s;
+}
+
+// Ends the check when this process uses more than 2 GB, and notes the most it used. Why: test
+// pictures that were not given back once filled the memory and the disk, and the Mac
+// restarted. [Claude Opus 5.6, 2026-12-24]
+static double peak_mb;
+static void memory_limit(void)
+{
+	task_vm_info_data_t info;
+	mach_msg_type_number_t n = TASK_VM_INFO_COUNT;
+	if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &n) != KERN_SUCCESS)
+		return;
+	peak_mb = fmax(peak_mb, info.phys_footprint / 1048576.0);
+	if (peak_mb > 2048) {
+		printf("FAIL crosshair: the check itself uses %.0f MB, stopped\n", peak_mb);
+		exit(1);
+	}
+}
+
+// measure_inner() with its pictures given back each time. Why: without a pool they all stay
+// until the whole check ends, 7 GB after 14 seconds, and that crashed the Mac.
+// [Claude Opus 5.6, 2026-12-24]
+static score measure(int x, int y)
+{
+	score s;
+	@autoreleasepool {
+		s = measure_inner(x, y);
+		memory_limit();
+	}
 	return s;
 }
 
@@ -326,6 +384,7 @@ static void begin(int k, int in_world, int detector, int hud, int pass)
 	world = DETAILED;
 	own_pass = pass;
 	grow = grain = 0;
+	tip = NO_WEAPON;
 	yaw = 0.3;
 	pitch = 0;
 	turn_n = 0;
@@ -387,7 +446,8 @@ int crosshair_check(void (*check)(int, NSString *), id<MTLDevice> d, CAMetalLaye
 		frame();
 
 	static const char *const kinds[] = {"no crosshair", "1 px lines", "2 px lines", "3 px lines", "dot", "outline",
-	                                    "see-through", "circle and dot", "smooth edges", "iron sight", "weapon"};
+	                                    "see-through", "circle and dot", "smooth edges", "iron sight", "weapon",
+	                                    "T shape"};
 	static const char *const worlds[] = {"detailed", "plain"};
 	for (int in = DETAILED; in <= PLAIN; in++)
 		for (int k = NONE; k <= SOFT; k++) {
@@ -502,10 +562,55 @@ int crosshair_check(void (*check)(int, NSString *), id<MTLDevice> d, CAMetalLaye
 		check(good(s, hard == 3) && (hard != 3 || s.wrong <= 4), [NSString stringWithFormat:@"crosshair: %s: %@", names[hard], text(s)]);
 	}
 
+	// A weapon close to the crosshair. If one fails, the crosshair moves with the world, or
+	// parts of the weapon stay behind, whenever the weapon comes near the middle. end is where
+	// the crosshair's lower arm ends, so end + gap is the weapon's tip. [Claude Opus 5.6, 2026-12-24]
+	static const struct { int kind, end, gap, skin, world; } near[] = {
+		{THIN1, 20, 1, SMOOTH, DETAILED}, {THIN2, 20, 1, SMOOTH, DETAILED}, {DOT, 3, 1, SMOOTH, DETAILED},
+		{OUTLINE, 24, 1, SMOOTH, DETAILED}, {GLASS, 22, 1, SMOOTH, DETAILED}, {CIRCLE, 31, 1, SMOOTH, DETAILED},
+		{SOFT, 25, 1, SMOOTH, DETAILED}, {TEE, 26, 1, SMOOTH, DETAILED}, {CROSS3, 26, 1, SMOOTH, DETAILED},
+		{CROSS3, 26, 2, SMOOTH, DETAILED}, {CROSS3, 26, 5, SMOOTH, DETAILED}, {CROSS3, 26, 1, FLAT, DETAILED},
+		{CROSS3, 26, 1, BUSY, DETAILED}, {CROSS3, 26, 1, SMOOTH, PLAIN}, {CROSS3, 26, -13, SMOOTH, DETAILED},
+		{NONE, 27, 0, SMOOTH, DETAILED}, {NONE, 27, 0, FLAT, DETAILED},
+		{NONE, 27, 0, BUSY, DETAILED},
+		// from here on only the numbers: crosshairs in front of a weapon that covers the middle,
+		// or a very busy one over an arm; gap is the weapon's tip, from the middle down
+		{CROSS3, 0, 13, BUSY, DETAILED},
+		{CROSS3, 0, -10, SMOOTH, DETAILED}, {CROSS3, 0, -70, SMOOTH, DETAILED}, {CROSS3, 0, -70, BUSY, DETAILED},
+		{DOT, 0, -10, SMOOTH, DETAILED}, {DOT, 0, -70, SMOOTH, DETAILED}, {DOT, 0, -70, BUSY, DETAILED}};
+	static const char *const skins[] = {"smooth", "flat", "busy"};
+	for (size_t i = 0; i < sizeof near / sizeof *near; i++) {
+		begin(near[i].kind, DETAILED, 1, 0, 0);
+		tip = near[i].end + near[i].gap;
+		skin = near[i].skin;
+		play(45);
+		world = near[i].world;
+		score worst = {0};
+		int all = 1, held = 0;
+		for (int n = 0; n < 6; n++) {   // slower and faster moments of the turn
+			play(7);
+			score now = measure(-25, 5);
+			mouse(25, -5);
+			int ok = good(now, world) && now.wrong <= 0.0005 * now.area && (world == PLAIN || now.gun_turned >= (skin == BUSY ? 0.9 : 0.95) * now.gun);
+			held = MAX(held, now.wrong);
+			if (n == 0 || (all && !ok))
+				worst = now;
+			all &= ok;
+		}
+		NSString *line = [NSString stringWithFormat:@"%s, %s weapon, its tip %d px %s, %s world: %@, %d of %d weapon px turned, at most %d px held wrongly",
+		                                            kinds[near[i].kind], skins[skin], abs(near[i].gap),
+		                                            !near[i].end ? near[i].gap < 0 ? "above the middle" : "below the middle" : near[i].gap < 0 ? "over its arm" : "away",
+		                                            worlds[world], text(worst), worst.gun_turned, worst.gun, held];
+		if (near[i].end)
+			check(all, [@"crosshair: " stringByAppendingString:line]);
+		else
+			printf("RESULT weapon behind it (%s): %s\n", all ? "fits" : "does not fit", line.UTF8String);
+	}
+
 	// What it does with other things that stay put. Not requirements, only the numbers.
 	for (int k = SIGHT; k <= WEAPON; k++) {
 		begin(k, DETAILED, 1, 0, 0);
-		play(60);
+		play(130);
 		score s = measure(-25, 5);
 		printf("RESULT %s: %s\n", kinds[k], text(s).UTF8String);
 	}
@@ -525,6 +630,7 @@ int crosshair_check(void (*check)(int, NSString *), id<MTLDevice> d, CAMetalLaye
 			warp[on] += get("last_warp_ms") / 60;
 		}
 	}
+	printf("RESULT most memory used by the check: %.0f MB\n", peak_mb);
 	printf("RESULT CPU per game frame: %.2f ms without the detector, %.2f ms with it; GPU per refresh: %.3f and %.3f ms\n",
 	       cpu[0], cpu[1], warp[0], warp[1]);
 	printf("RESULT GPU per game frame at %dx%d: %.3f ms without the detector, %.3f ms with it\n", W, H, ms[0], ms[1]);

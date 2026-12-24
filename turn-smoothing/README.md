@@ -166,6 +166,13 @@ pass, and optical flow smooths over thin lines.
 - A crosshair that changes is found again within a few frames, see "Measured".
 - **Weapons and characters** that reach the window's edge, or fill over 15% of it, are left
   to the world, as before: holding only the part inside the window would tear them.
+  A slow turn finds a weapon only in pieces, so its place is remembered for some seconds.
+- **A weapon close to the crosshair** becomes one shape with it. The crosshair is taken back
+  out, because it is mirrored through the middle of the picture and a weapon isn't. This works
+  from a gap of 1 px on, and mostly when the weapon covers an arm. In front of a weapon that
+  covers the whole middle it is not reliable: a dot on a busy one still moved with the world,
+  and up to 0.25% of the window around it was held by mistake.
+- A shape that isn't mirrored through the middle is held only after about 60 game frames.
 - **Anything smaller that stays put in the window** is held like a crosshair: a floating
   sight, a hit marker, a small text. An iron sight joined to a weapon counts as the weapon.
 - **A scope's lines** that run across the whole picture reach the window's edge too, so they
@@ -230,11 +237,12 @@ warp, run the demo with `--hud shared`, injected the same way. `--draws N` adds 
 empty draws per frame, to time the draw-call hooks.
 
 ```bash
-make -j2 turn-smoothing-check
+make turn-smoothing-check
 ```
 
 This checks the per-game switch, the folder check and the crosshair on arm64 and x86_64,
-without a window, so it also works with the display asleep. It takes a bit over a minute. It makes stand-in game folders (clean, Easy
+without a window, so it also works with the display asleep. It takes a few minutes, uses about 0.5 GB of memory, and
+stops itself above 2 GB. Don't run several copies at once. It makes stand-in game folders (clean, Easy
 Anti-Cheat, BattlEye, odd upper and lower case, unreadable, link loop, too many files). It
 then starts copies of the test app with the library loaded, draws 30 frames and looks for
 hooked methods, warp layers and mouse monitors: none may exist for an "off" game, and all
@@ -245,7 +253,7 @@ Another copy checks the crosshair (`tests/crosshair_check.m`): a stand-in game d
 the scene's pass, turns its camera, and the library's turned picture is compared pixel by
 pixel with what it must be. It covers lines of 1, 2 and 3 pixels, a dot, an outline, a
 see-through one, a circle, smooth edges and none, over a detailed and a plain world, in every
-HUD mode, and while the crosshair changes. With the detector off, the same comparison must fail.
+HUD mode, while the crosshair changes, and with a weapon 1 px or more away. With the detector off, the same comparison must fail.
 
 Run by hand, the test app needs `STEAM_COMPAT_INSTALL_PATH` set to a folder without
 anti-cheat files, or turn smoothing stays off. `--fps`, `--hfov`, `--gain` and `--latency` set the
@@ -307,7 +315,8 @@ Crosshair (2026-12-24, 2560x1440, no window, the same numbers on arm64 and x86_6
 | Film grain, view 40° up, slow turning | 100% found, 0 px moved |
 | 1920x1080, 3440x1440, 3840x2160 (arm64) | all of these checks pass |
 | Floating iron sight / weapon reaching the window's edge | held still / turned with the world |
-| GPU per game frame | about +0.19 ms (0.13-0.16 ms before, 0.32-0.35 ms with it) |
+| Weapon 1, 2 or 5 px from the crosshair, or over one arm (smooth) | crosshair 100% found, 0 px moved; under 0.05% of the window held by mistake |
+| GPU per game frame | about +0.17 ms (0.13-0.17 ms before, 0.30-0.34 ms with it), nearly all of it the search through earlier pictures |
 | CPU per game frame, background queue | +0.1 to +0.8 ms |
 | GPU per refresh | no clear difference (0.18-0.39 ms, varies more between runs) |
 

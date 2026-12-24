@@ -721,8 +721,8 @@ turn-smoothing-demo: $(TURN_SMOOTHING) $(TURN_SMOOTHING_DEMO)
 # The per-game switch and the anti-cheat folder check, without a window, on both
 # architectures: Wine is x86_64 in most runners and arm64 in the FEX ones.
 # [Claude Opus 5.6, 2026-12-23]
-# It also checks that the crosshair stays still. One target per architecture, so that
-# make -j2 runs them side by side. [Claude Opus 5.6, 2026-12-24]
+# It also checks that the crosshair stays still. One target per architecture;
+# run them one after the other, each needs about 0.5 GB of memory. [Claude Opus 5.6, 2026-12-24]
 turn-smoothing-check: turn-smoothing-check-arm64 turn-smoothing-check-x86_64
 
 turn-smoothing-check-arm64 turn-smoothing-check-x86_64: turn-smoothing-check-%: $(TURN_SMOOTHING) $(TURN_SMOOTHING_DEMO)

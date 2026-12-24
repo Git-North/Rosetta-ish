@@ -26,6 +26,15 @@
 #define XH_CELLS 64
 #define XH_STEP 8.0
 #define XH_MAX_SHARE 0.15
+#define XH_REMEMBER 600   // frames, some seconds
+#define XH_SETTLE 60
+// For take_back(): its square is half the window, at most 640 / 2. Lines and dots up to 16 px
+// thick at 1440 lines, colours up to 30 of 255 apart count as the same, and four outlined arms
+// with soft edges and a dot are about 24 pieces. [Claude Opus 5.6, 2026-12-24]
+#define XH_BOX 320
+#define XH_THICK 16
+#define XH_SAME 30
+#define XH_PIECES 24
 
 static NSString *const cross_source = @R"MSL(
 #include <metal_stdlib>
@@ -98,19 +107,25 @@ kernel void ts_cross(constant CrossU &u [[buffer(0)]], constant Past *past [[buf
 		s = float4(now, 1.0);
 	else if (s.a > 0.0 && (apart(now, s.rgb) > 0.12 || (still == 0 && carriedN >= 5)))
 		s.a = s.a > 0.4 ? s.a - 0.334 : 0.0;
+	if (s.a <= 0.0)
+		s.rgb = now;
 	after.write(s, gid);
 }
 
 // The mask for the warp: r is what is shown at its own place, g (one pixel wider, because
 // the warp reads between pixels) is what is cut out of the world. keep is the CPU's answer
-// for each cell from the frame before; cells receives the pixel counts for the next one.
+// for each cell from the frame before, hold the pixels it takes back out of dropped cells;
+// cells receives the pixel counts for the next one, and seen every pixel's colour (a: found).
 kernel void ts_cross_out(constant CrossU &u [[buffer(0)]], device atomic_uint *cells [[buffer(1)]],
-                         constant uint8_t *keep [[buffer(2)]], texture2d<float> state [[texture(0)]],
+                         constant uint8_t *keep [[buffer(2)]], device uint *seen [[buffer(3)]],
+                         constant uint8_t *hold [[buffer(4)]], texture2d<float> state [[texture(0)]],
                          texture2d<float, access::write> out [[texture(1)]], uint2 gid [[thread_position_in_grid]])
 {
 	int side = int(u.side);
 	if (any(int2(gid) >= side))
 		return;
+	float4 own = state.read(gid);
+	seen[gid.y * uint(side) + gid.x] = pack_float_to_unorm4x8(float4(own.rgb, own.a > 0.0 ? 1.0 : 0.0));
 	float shown = 0.0, cut = 0.0;
 	for (int j = -1; j <= 1; j++)
 		for (int i = -1; i <= 1; i++) {
@@ -121,7 +136,7 @@ kernel void ts_cross_out(constant CrossU &u [[buffer(0)]], device atomic_uint *c
 			uint n = cell.y * u.cells + cell.x;
 			if (i == 0 && j == 0)
 				atomic_fetch_add_explicit(&cells[n], 1, memory_order_relaxed);
-			if (keep[n] == 0)
+			if (keep[n] == 0 && hold[q.y * side + q.x] == 0)
 				continue;
 			cut = 1.0;
 			if (i == 0 && j == 0)
@@ -155,8 +170,8 @@ typedef struct {
 atomic_int ts_cross_on = 1;
 static id<MTLComputePipelineState> find_pipe, out_pipe;
 static id<MTLTexture> old_tex, state_tex[2], out_tex;
-static id<MTLBuffer> cell_buf, keep_buf;
-static int side, state_cur, past_count;
+static id<MTLBuffer> cell_buf, keep_buf, seen_buf, hold_buf;
+static int side, state_cur, past_count, weapon_known;
 static NSUInteger src_w, src_h;
 static past_picture past[XH_N], *order[XH_N];   // order[0] is the newest
 static mouse_sample last_cam;
@@ -251,10 +266,14 @@ static int prepare(id<MTLTexture> world)
 	state_tex[0] = make_texture(MTLPixelFormatRGBA16Float, 0);
 	state_tex[1] = make_texture(MTLPixelFormatRGBA16Float, 0);
 	out_tex = make_texture(MTLPixelFormatRG8Unorm, 0);
-	memset(keep_buf.contents, 1, XH_CELLS * XH_CELLS);
+	seen_buf = [ts_device newBufferWithLength:(NSUInteger)(side * side) * 4 options:MTLResourceStorageModeShared];
+	hold_buf = [ts_device newBufferWithLength:(NSUInteger)(side * side) options:MTLResourceStorageModeShared];
+	memset(keep_buf.contents, 0, XH_CELLS * XH_CELLS);
+	memset(hold_buf.contents, 0, hold_buf.length);
+	weapon_known = 0;
 	past_count = 0;
 	publish(0, 0);
-	return old_tex && state_tex[0] && state_tex[1] && out_tex;
+	return old_tex && state_tex[0] && state_tex[1] && out_tex && seen_buf && hold_buf;
 }
 
 // The turn since an earlier picture as a rotation plus what it leaves over at the centre.
@@ -277,43 +296,244 @@ static past_uniforms turn_since(const past_picture *p, mouse_sample cam, ts_mode
 
 // Decides which shapes are kept, from the pixel counts per cell: a shape that reaches the
 // window's edge or fills too much of it is a weapon, a character or a cockpit. Holding only
-// the part inside the window would tear it, so it stays with the world, as before.
-// Returns the pixels kept. [Claude Opus 5.6, 2026-12-24]
+// the part inside the window would tear it, so it stays with the world, as before. In a slow
+// turn a weapon is found only in pieces, and some don't reach the edge, so its place is
+// remembered: a shape that lies mostly there belongs to it as well. Until a weapon has been
+// seen whole, its pieces are told from a crosshair by the mirror image through the middle; a
+// shape without one is kept only after it has been there for a second. The answer is used for the
+// next picture, so cells that were empty count as world until there is one, except right
+// beside a kept shape, which may grow. Returns the pixels kept.
+// [Claude Opus 5.6, 2026-12-24]
 static int choose_shapes(void)
 {
 	const uint32_t *count = cell_buf.contents;
 	uint8_t *keep = keep_buf.contents;
 	static uint8_t seen[XH_CELLS * XH_CELLS];
 	static int stack[XH_CELLS * XH_CELLS];
+	static uint16_t weapon[XH_CELLS * XH_CELLS];   // frames left to remember it
+	static uint8_t age[XH_CELLS * XH_CELLS];        // frames something was found there
 	int kept = 0;
+	if (!weapon_known) {
+		memset(weapon, 0, sizeof weapon);
+		memset(age, 0, sizeof age);
+	}
+	weapon_known = 1;
+	for (int i = 0; i < XH_CELLS * XH_CELLS; i++) {
+		weapon[i] -= weapon[i] > 0;
+		age[i] = count[i] ? age[i] + (age[i] < XH_SETTLE) : 0;
+	}
 	memset(seen, 0, sizeof seen);
-	memset(keep, 1, sizeof seen);
+	memset(keep, 0, sizeof seen);
 	for (int start = 0; start < XH_CELLS * XH_CELLS; start++) {
 		if (!count[start] || seen[start])
 			continue;
-		int n = 1, edge = 0, pixels = 0;
+		int n = 1, edge = 0, pixels = 0, there = 0, sure = 0;
 		stack[0] = start;
 		seen[start] = 1;
 		for (int i = 0; i < n; i++) {
-			int x = stack[i] % XH_CELLS, y = stack[i] / XH_CELLS;
+			int x = stack[i] % XH_CELLS, y = stack[i] / XH_CELLS, near = 0, mirrored = 0;
 			pixels += (int)count[stack[i]];
 			edge |= x == 0 || y == 0 || x == XH_CELLS - 1 || y == XH_CELLS - 1;
 			for (int j = -1; j <= 1; j++)
 				for (int k = -1; k <= 1; k++) {
 					int qx = x + k, qy = y + j, q = qy * XH_CELLS + qx;
-					if (qx < 0 || qy < 0 || qx >= XH_CELLS || qy >= XH_CELLS || seen[q] || !count[q])
+					if (qx < 0 || qy < 0 || qx >= XH_CELLS || qy >= XH_CELLS)
+						continue;
+					near |= weapon[q] > 0;
+					mirrored |= count[XH_CELLS * XH_CELLS - 1 - q] > 0;
+					if (seen[q] || !count[q])
 						continue;
 					seen[q] = 1;
 					stack[n++] = q;
 				}
+			there += near ? (int)count[stack[i]] : 0;
+			sure += mirrored || age[stack[i]] == XH_SETTLE ? (int)count[stack[i]] : 0;
 		}
-		if (edge || pixels > XH_MAX_SHARE * side * side)
-			for (int i = 0; i < n; i++)
+		int whole = edge || pixels > XH_MAX_SHARE * side * side;
+		if (whole || 2 * there > pixels || 5 * sure < 3 * pixels)
+			for (int i = 0; i < n; i++) {
 				keep[stack[i]] = 0;
-		else
+				if (whole)
+					weapon[stack[i]] = XH_REMEMBER;
+			}
+		else {
 			kept += pixels;
+			for (int i = 0; i < n; i++) {
+				int x = stack[i] % XH_CELLS, y = stack[i] / XH_CELLS;   // never at the edge
+				for (int q = 0; q < 9; q++) {
+					int next = (y + q / 3 - 1) * XH_CELLS + x + q % 3 - 1;
+					keep[next] |= next == stack[i] || !count[next];
+				}
+			}
+		}
 	}
 	return kept;
+}
+
+// Largest difference of the three colours of two packed pixels, 0 to 255. [Claude Opus 5.6, 2026-12-24]
+static inline int colour_gap(uint32_t a, uint32_t b)
+{
+	int m = 0;
+	for (int i = 0; i < 24; i += 8) {
+		int d = abs((int)(a >> i & 255) - (int)(b >> i & 255));
+		m = d > m ? d : m;
+	}
+	return m;
+}
+
+// Which pixel of a mirrored pair take_back() looks for: opposite through the middle, or
+// left against right. [Claude Opus 5.6, 2026-12-24]
+enum { THROUGH, THROUGH_COLOUR, SIDEWAYS_COLOUR };
+
+// The middle square of the window, n by n pixels, for take_back(): every pixel's colour with
+// 255 on top when something was found there, which of those choose_shapes() left to the
+// world, and which are taken back, now and in the picture before. [Claude Opus 5.6, 2026-12-24]
+typedef struct {
+	int n;
+	uint32_t now[XH_BOX * XH_BOX];
+	uint8_t dropped[XH_BOX * XH_BOX], hold[XH_BOX * XH_BOX], before[XH_BOX * XH_BOX];
+} middle_square;
+
+#define FOUND(p) ((p) >> 24)
+
+// Whether a colour is already part of what is held still. [Claude Opus 5.6, 2026-12-24]
+static int known_colour(const middle_square *m, uint32_t c)
+{
+	for (int i = 0; i < m->n * m->n; i++)
+		if (FOUND(m->now[i]) && (!m->dropped[i] || m->hold[i]) && colour_gap(c, m->now[i]) <= XH_SAME)
+			return 1;
+	return 0;
+}
+
+// One look for mirrored shapes; (mx, my) is the sum of a pixel's place and its mirror image's.
+// A shape is taken only when it
+// - lies within the square, and most of it is part of a line or dot, not of an area;
+// - ends where the picture shows an edge. A part of a weapon whose mirror image happens to
+//   be weapon as well goes on beyond the mirrored part in the same colour. A shape that was
+//   held before needn't: the world behind it may have its colour for a moment.
+// With colour, a shape ends where its colour does; that finds a crosshair in front of a
+// weapon, but not a see-through one, which takes on the colours behind it.
+// Returns the pixels taken, 0 when there are more pieces than a crosshair has.
+// [Claude Opus 5.6, 2026-12-24]
+static int take_mirrored(middle_square *m, int mx, int my, int how)
+{
+	static uint8_t pair[XH_BOX * XH_BOX];
+	static int list[XH_BOX * XH_BOX];
+	const uint32_t *now = m->now;
+	int n = m->n, colour = how != THROUGH, taken = 0, pieces = 0, thick = (int)fmax(6, src_h * XH_THICK / 1440.0);
+	for (int y = 0; y < n; y++)
+		for (int x = 0; x < n; x++) {
+			int i = y * n + x, qx = mx - x, qy = how == SIDEWAYS_COLOUR ? y : my - y;
+			pair[i] = 0;
+			if (!m->dropped[i] || m->hold[i] || qx < 0 || qy < 0 || qx >= n || qy >= n)
+				continue;
+			uint32_t other = now[qy * n + qx];
+			pair[i] = FOUND(other) && (!colour || colour_gap(now[i], other) <= XH_SAME);
+		}
+	for (int start = 0; start < n * n; start++) {
+		if (pair[start] != 1)
+			continue;
+		int count = 1, rim = 0, open = 0, wide = 0, out = 0, old = 0;
+		list[0] = start;
+		pair[start] = 2;
+		for (int k = 0; k < count; k++) {
+			int i = list[k], x = i % n, y = i / n, at_rim = 0, at_open = 0;
+			old += m->before[i];
+			if (x == 0 || y == 0 || x == n - 1 || y == n - 1) {
+				out = 1;
+				continue;
+			}
+			for (int b = -1; b <= 1; b++)
+				for (int a = -1; a <= 1; a++) {
+					int q = i + b * n + a, like = colour_gap(now[i], now[q]) <= XH_SAME;
+					if (pair[q] && (!colour || like)) {
+						if (pair[q] == 1) {
+							pair[q] = 2;
+							list[count++] = q;
+						}
+					} else if (!a || !b) {
+						at_rim = 1;
+						at_open |= like && !m->hold[q];
+					}
+				}
+			rim += at_rim;
+			open += at_open;
+			int row = 1, column = 1;
+			for (int q = i - 1; q >= y * n && pair[q] && row <= thick; q--) row++;
+			for (int q = i + 1; q < (y + 1) * n && pair[q] && row <= thick; q++) row++;
+			for (int q = i - n; q >= 0 && pair[q] && column <= thick; q -= n) column++;
+			for (int q = i + n; q < n * n && pair[q] && column <= thick; q += n) column++;
+			wide += row > thick && column > thick;
+		}
+		if (out || 2 * wide > count || (5 * open > rim && 2 * old < count))
+			continue;
+		// Left against right alone also fits a weapon held in the middle, so there the colour
+		// must be one that is held already.
+		if (how == SIDEWAYS_COLOUR && !known_colour(m, now[start]))
+			continue;
+		pieces++;
+		taken += count;
+		for (int k = 0; k < count; k++)
+			pair[list[k]] = 3;
+	}
+	if (pieces > XH_PIECES)
+		return 0;
+	for (int i = 0; i < n * n; i++)
+		if (pair[i] == 3)
+			m->hold[i] = 1;
+	return taken;
+}
+
+// Takes a crosshair back out of the shapes that choose_shapes() dropped. Why: a weapon that
+// comes close to the crosshair, or lies behind it, becomes one shape with it. What tells
+// them apart is that a crosshair is the same on both sides of the picture's middle, and a
+// weapon isn't. Why not finer cells or pixels: a weapon is found in pieces, and the pieces
+// that don't reach the edge would then be held while the rest of it turns. Only the middle
+// half of the window is searched. Returns the pixels taken. [Claude Opus 5.6, 2026-12-24]
+static int take_back(void)
+{
+	static middle_square m, other;
+	static int was, middle, next;
+	const uint32_t *seen = seen_buf.contents;
+	const uint8_t *keep = keep_buf.contents;
+	uint8_t *out = hold_buf.contents;
+	int n = side / 2 & ~1, at = (side - n) / 2, any = 0;
+	m.n = n;
+	for (int y = 0; y < n; y++)
+		for (int x = 0; x < n; x++) {
+			int i = y * n + x, px = x + at, py = y + at;
+			m.now[i] = seen[py * side + px];
+			m.dropped[i] = FOUND(m.now[i]) && !keep[py * XH_CELLS / side * XH_CELLS + px * XH_CELLS / side];
+			any += m.dropped[i];
+			m.before[i] = out[py * side + px];
+		}
+	if (!any && !was)
+		return 0;
+	was = any;
+	memset(m.hold, 0, sizeof m.hold);
+	int taken = 0;
+	if (any) {
+		// The middle is between two pixels, or on one when the lines have an odd width, so
+		// there are nine places. Trying them all in every picture costs too much: the best so
+		// far competes with one other each time.
+		next = (next + 1) % 9;
+		other = m;
+		for (int how = THROUGH; how <= SIDEWAYS_COLOUR; how++)
+			taken += take_mirrored(&m, n - 2 + (middle + 1) % 3, n - 2 + (middle / 3 + 1) % 3, how);
+		if (next != middle) {
+			int more = 0;
+			for (int how = THROUGH; how <= SIDEWAYS_COLOUR; how++)
+				more += take_mirrored(&other, n - 2 + (next + 1) % 3, n - 2 + (next / 3 + 1) % 3, how);
+			if (more > taken) {
+				taken = more;
+				middle = next;
+				memcpy(m.hold, other.hold, sizeof m.hold);
+			}
+		}
+	}
+	for (int y = 0; y < n; y++)
+		memcpy(&out[(y + at) * side + at], &m.hold[y * n], (size_t)n);
+	return taken;
 }
 
 // One processed frame: updates how far the world moved since each earlier picture, runs the
@@ -370,6 +590,8 @@ void ts_cross_frame(id<MTLCommandBuffer> cb, id<MTLTexture> world, const float *
 	[enc setComputePipelineState:out_pipe];
 	[enc setBuffer:cell_buf offset:0 atIndex:1];
 	[enc setBuffer:keep_buf offset:0 atIndex:2];
+	[enc setBuffer:seen_buf offset:0 atIndex:3];
+	[enc setBuffer:hold_buf offset:0 atIndex:4];
 	[enc setTexture:state_tex[state_cur] atIndex:0];
 	[enc setTexture:out_tex atIndex:1];
 	[enc dispatchThreads:grid threadsPerThreadgroup:group];
@@ -400,5 +622,5 @@ void ts_cross_after_frame(void)
 	os_unfair_lock_lock(&out_lock);
 	ready = shared_ready;
 	os_unfair_lock_unlock(&out_lock);
-	publish(choose_shapes(), ready || past_count == XH_N);
+	publish(choose_shapes() + take_back(), ready || past_count == XH_N);
 }
